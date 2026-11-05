@@ -1,0 +1,142 @@
+{
+  "id": "ghost-sovereign",
+  "name": "Ghost Sovereign",
+  "author": "Ghost Sovereign",
+  "isOfficial": true,
+  "category": "sovereign",
+  "coverUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f512.png",
+  "stickers": [
+    {
+      "id": "sov-01",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f512.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f512.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🔒",
+      "description": "locked secure",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-02",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e1.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e1.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🛡️",
+      "description": "shield sovereign",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-03",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f511.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f511.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🔑",
+      "description": "key private",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-04",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f575.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f575.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🕵️",
+      "description": "spy private",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-05",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f441.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f441.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "👁️",
+      "description": "watchful eye",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-06",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f916.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f916.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🤖",
+      "description": "bot secure",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-07",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f310.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f310.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🌐",
+      "description": "globe sovereign",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-08",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f48e.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f48e.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "💎",
+      "description": "gem quantum",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-09",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2699.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2699.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "⚙️",
+      "description": "gear sovereign",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-10",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9ec.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9ec.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🧬",
+      "description": "dna quantum",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-11",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e1.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4e1.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "📡",
+      "description": "satellite mesh",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "sov-12",
+      "packId": "ghost-sovereign",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3f4.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3f4.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🏴",
+      "description": "flag sovereign",
+      "mimeType": "image/png"
+    }
+  ]
+}

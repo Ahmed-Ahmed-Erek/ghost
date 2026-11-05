@@ -1,0 +1,110 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../services/rust_service.dart';
+
+class LiveLocationManager {
+  LiveLocationManager({
+    required RustService rustService,
+    required this.peerId,
+    required this.conversationId,
+    this.duration = const Duration(minutes: 15),
+  }) : _rustService = rustService;
+
+  final RustService _rustService;
+  final String peerId;
+  final String conversationId;
+  final Duration duration;
+  final ValueNotifier<Position?> position = ValueNotifier(null);
+  final String _liveLocationId = const Uuid().v4();
+  Timer? _timer;
+  DateTime? _expiresAt;
+  int _sequence = 0;
+  bool _sending = false;
+  bool _stopped = true;
+
+  bool get isSharing => !_stopped;
+  DateTime? get expiresAt => _expiresAt;
+
+  Future<void> start() async {
+    if (isSharing) return;
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw StateError('Location services are disabled');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      throw StateError('Location permission was not granted');
+    }
+    _expiresAt = DateTime.now().add(duration);
+    _stopped = false;
+    await _sendUpdate();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      unawaited(_sendUpdate().catchError((Object error, StackTrace stackTrace) {
+        _stopped = true;
+        _timer?.cancel();
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stackTrace,
+            library: 'live location',
+            context: ErrorDescription('while sending a live-location update'),
+          ),
+        );
+      }));
+    });
+  }
+
+  Future<void> _sendUpdate() async {
+    if (_stopped || _sending) return;
+    final expiresAt = _expiresAt;
+    if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) {
+      await stop();
+      return;
+    }
+    _sending = true;
+    try {
+      final current = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      if (_stopped) return;
+      final remainingDuration = expiresAt.difference(DateTime.now());
+      if (remainingDuration <= Duration.zero) {
+        await stop();
+        return;
+      }
+      position.value = current;
+      await _rustService.sendLiveLocationUpdate(
+        peerId: peerId,
+        conversationId: conversationId,
+        liveLocationId: _liveLocationId,
+        sequence: _sequence++,
+        latitude: current.latitude,
+        longitude: current.longitude,
+        remainingDuration: remainingDuration,
+      );
+    } finally {
+      _sending = false;
+    }
+  }
+
+  Future<void> stop() async {
+    _stopped = true;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void dispose() {
+    unawaited(stop());
+    position.dispose();
+  }
+}

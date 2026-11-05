@@ -1,0 +1,68 @@
+# .gitignore
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+# NOTE P0-3: Do NOT ignore *.lock — pubspec.lock and Cargo.lock must be committed for reproducible builds
+# Previously `*.lock` broke determinism and CI cache keys. Keep locks tracked.
+*.g.dart
+*.freezed.dart
+
+# Rust
+/target
+core/target
+rust/**/target/
+
+# Gradle
+.gradle/
+android/.gradle/
+
+# Android build artifacts
+android/app/src/main/jniLibs/
+android/local.properties
+android/app/src/main/java/**/GeneratedPluginRegistrant.java
+*.so
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Environment
+.env
+/ghost-release-local.jks
+/ghost-release-local.env
+node_modules/
+# Firebase config — real google-services.json must be injected via CI secret (FIREBASE_JSON_B64)
+# See .github/workflows/build.yml: Restore Firebase config step
+android/app/google-services.json
+!android/app/google-services.json.example
+# TURN secure config (contains time-limited credentials / secrets)
+assets/config/turn.json
+!assets/config/turn.json.example
+
+rust/target/
+build/
+.dart_tool/
+ios/Pods/
+ios/Flutter/ephemeral/
+ios/FlutterRustBridge/Frameworks/
+
+# Pub cache
+.pub-cache/
+
+# Rust backup files
+**/*.rs.bk
+target/
+
+# IDE
+.vscode/
+*.swp

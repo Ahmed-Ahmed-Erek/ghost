@@ -1,0 +1,49 @@
+[package]
+name = "p2p_network"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["mlkem-aws-lc"]
+# Enable `mlkem-aws-lc` for FIPS 203 ML-KEM-768 (post-quantum KEM).
+# Disable to compile X25519-only (no post-quantum KEM).
+mlkem-aws-lc = ["core_crypto/mlkem-aws-lc"]
+
+[dependencies]
+core_crypto = { path = "../core_crypto", default-features = false }
+libp2p = { version = "0.57.0", features = [
+    "identify",
+    "kad",
+    "gossipsub",
+    "noise",
+    "yamux",
+    "tcp",
+    "mdns",
+    "relay",
+    "macros",
+    "tokio",
+    "quic",
+    "autonat",
+    "dcutr"
+] }
+tokio = { version = "1.38", features = ["full"] }
+futures = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+# KT gossip envelopes use the bincode 2.x control codec (same version +
+# features as the app crate so the build stays unified; no new crates).
+bincode = { version = "2.0.1", features = ["serde"] }
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+log = "0.4"
+uuid = { version = "1.0", features = ["v4"] }
+hmac = "0.12"
+sha2 = "0.10"
+chrono = { version = "0.4", features = ["serde"] }
+ed25519-dalek = { version = "2.2.0", features = ["rand_core"] }
+zeroize = "1.8"
+subtle = "2.5"
+
+[dev-dependencies]
+tempfile = "3"

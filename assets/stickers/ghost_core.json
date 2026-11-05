@@ -1,0 +1,142 @@
+{
+  "id": "ghost-core",
+  "name": "Ghost Core",
+  "author": "Ghost Sovereign",
+  "isOfficial": true,
+  "category": "core",
+  "coverUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f47b.png",
+  "stickers": [
+    {
+      "id": "core-01",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f47b.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f47b.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "👻",
+      "description": "ghost hello",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-02",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f600.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f600.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "😀",
+      "description": "grin",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-03",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f602.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f602.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "😂",
+      "description": "joy tears",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-04",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f97a.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f97a.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🥺",
+      "description": "pleading face",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-05",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f60d.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f60d.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "😍",
+      "description": "heart eyes",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-06",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f60e.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f60e.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "😎",
+      "description": "cool sunglasses",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-07",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f92f.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f92f.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🤯",
+      "description": "mind blown",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-08",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f970.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f970.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🥰",
+      "description": "smiling hearts",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-09",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f607.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f607.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "😇",
+      "description": "angel",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-10",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f914.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f914.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🤔",
+      "description": "thinking",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-11",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f642.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f642.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "🙂",
+      "description": "slight smile",
+      "mimeType": "image/png"
+    },
+    {
+      "id": "core-12",
+      "packId": "ghost-core",
+      "imageUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f62d.png",
+      "staticUrl": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f62d.png",
+      "width": 512,
+      "height": 512,
+      "emoji": "😭",
+      "description": "loud cry",
+      "mimeType": "image/png"
+    }
+  ]
+}

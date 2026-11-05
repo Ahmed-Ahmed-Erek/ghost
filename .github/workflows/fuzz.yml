@@ -1,0 +1,48 @@
+# .github/workflows/fuzz.yml
+name: Fuzz Testing
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'rust/**'
+      - '.github/workflows/fuzz.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'rust/**'
+      - '.github/workflows/fuzz.yml'
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # pinned v4
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: nightly
+          cache: false
+      - name: Cache cargo-fuzz binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-fuzz
+          key: cargo-fuzz-nightly-${{ runner.os }}
+      - run: cargo install cargo-fuzz --locked --force
+      - name: Run fuzz targets
+        run: |
+          cd rust
+          cargo +nightly fuzz run double_ratchet_decryption -- -max_total_time=300
+          cargo +nightly fuzz run hybrid_x3dh_decode -- -max_total_time=300
+      - name: Upload crash artifacts if failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # pinned v4
+        with:
+          name: fuzz-artifacts
+          path: rust/fuzz/artifacts/

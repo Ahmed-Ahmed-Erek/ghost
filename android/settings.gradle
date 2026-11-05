@@ -1,0 +1,39 @@
+pluginManagement {
+    def flutterSdkPath = {
+        def properties = new Properties()
+        file("local.properties").withInputStream { properties.load(it) }
+        def path = properties.getProperty("flutter.sdk")
+        assert path != null, "flutter.sdk not set in local.properties"
+        return path
+    }()
+
+    includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
+
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id "dev.flutter.flutter-plugin-loader" version "1.0.0"
+    id "com.android.application" version "9.3.2" apply false
+    // P1-7: KGP 2.3.20 supports Gradle only up to 9.3.0 and AGP up to 9.0.0
+    // (kotlinlang.org/docs/gradle-configure-project), while this build uses
+    // Gradle 9.7.1 + AGP 9.3.2 — outside the supported range. 2.4.20 (Sep 2026
+    // stable) supports Gradle through 9.7.x and tracks current AGP.
+    id "org.jetbrains.kotlin.android" version "2.4.20" apply false
+    id "com.google.gms.google-services" version "4.4.2" apply false
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "ghost_sovereign"
+include ":app"

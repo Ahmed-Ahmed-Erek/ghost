@@ -1,0 +1,660 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		194BC5D778033F843CDB44D2 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D01DCF7D359C44EB270935D7 /* LaunchScreen.storyboard */; };
+		22EA71C693611B53BAFC2B65 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 2A1462EE27F915E634CCC8ED /* GeneratedPluginRegistrant.m */; };
+		2A4F98D73A8C1819A7FF8F62 /* GhostScreenCaptureExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 65A47A42CF66E05995EDAEC6 /* GhostScreenCaptureExtension.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		35867E3E7ED6BE4C99DB8E41 /* iOSScreenCapturePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E9A4BE51791750B0D23A09 /* iOSScreenCapturePlugin.swift */; };
+		5A139538B69DB3B485E56BDA /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24B1640FA6486BBA1B9FE91 /* SampleHandler.swift */; };
+		72EA7CCD2F8C1ED345E341EE /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D26C6C82F89F005F6A5E07C5 /* Main.storyboard */; };
+		7FF79624B778661898B2A854 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E76CB52C3A8C0757AB48119F /* Foundation.framework */; };
+		D811826D86C6EBA86047F152 /* Flutter.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DD9D890F01AB3837D2C8E13 /* Flutter.framework */; };
+		D86A5162B86B4F679F025ED3 /* iOSScreenCaptureHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 308C10FC7C81B1DCDDA283C4 /* iOSScreenCaptureHandler.swift */; };
+		D931E1D07ABCCEF753B7D0D3 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E76CB52C3A8C0757AB48119F /* Foundation.framework */; };
+		E28DC395B5DE2C62D3AB81F0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBC2E22EAE75278A06A406D /* AppDelegate.swift */; };
+		F379B9C97D2CB0906E01F453 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A69D6EE36FA779D69E998356 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		04E8392A9E7DDA473132328D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 45B8C3C961DC86AFA72CE73D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F3DF5D6887AB107189F7E1F0;
+			remoteInfo = GhostScreenCaptureExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		6DA7E536687A414052F190D6 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				2A4F98D73A8C1819A7FF8F62 /* GhostScreenCaptureExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		053DD095A95E5E2CF451A258 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0F86B4BED071345797C8DF5B /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		14E9A4BE51791750B0D23A09 /* iOSScreenCapturePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iOSScreenCapturePlugin.swift; sourceTree = "<group>"; };
+		22942C0039B5182C2C620FC1 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2A1462EE27F915E634CCC8ED /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		308C10FC7C81B1DCDDA283C4 /* iOSScreenCaptureHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iOSScreenCaptureHandler.swift; sourceTree = "<group>"; };
+		4954E779F5D21FF1CB4E9F9A /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
+		5DD9D890F01AB3837D2C8E13 /* Flutter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Flutter.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		65A47A42CF66E05995EDAEC6 /* GhostScreenCaptureExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GhostScreenCaptureExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		67AA00D42F11A6FCC1FF740F /* GhostScreenCaptureExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = GhostScreenCaptureExtension.entitlements; sourceTree = "<group>"; };
+		709382BB60A222E9A1084A16 /* App.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = App.xcconfig; path = Flutter/App.xcconfig; sourceTree = "<group>"; };
+		7D4D1EF7C7744127535897A8 /* Debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
+		84026A72FF004F8D1625BFDB /* Release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		A67FC2ED9F0AD4BFF1794ADA /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A69D6EE36FA779D69E998356 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AB9964608C3E08DA42C43463 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
+		BEBC2E22EAE75278A06A406D /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		D01DCF7D359C44EB270935D7 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		D26C6C82F89F005F6A5E07C5 /* Main.storyboard */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file.storyboard; path = Main.storyboard; sourceTree = "<group>"; };
+		E76CB52C3A8C0757AB48119F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		F24B1640FA6486BBA1B9FE91 /* SampleHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3157A5B66583F1981C9BBEF6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D931E1D07ABCCEF753B7D0D3 /* Foundation.framework in Frameworks */,
+				D811826D86C6EBA86047F152 /* Flutter.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		464F877848A7EC616CA48061 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7FF79624B778661898B2A854 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		14C3D6D4221184BDADB348F6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A67FC2ED9F0AD4BFF1794ADA /* Runner.app */,
+				65A47A42CF66E05995EDAEC6 /* GhostScreenCaptureExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1755555EF1CC855FA17DB8B1 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				EF9D7C9B7CE5BCD5EE911416 /* iOS */,
+				5DD9D890F01AB3837D2C8E13 /* Flutter.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		19CF35F1FF8656C267C3F530 /* Flutter */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Flutter;
+			path = Flutter;
+			sourceTree = "<group>";
+		};
+		5EB5B9F4BE56FB0F180FE239 = {
+			isa = PBXGroup;
+			children = (
+				14C3D6D4221184BDADB348F6 /* Products */,
+				1755555EF1CC855FA17DB8B1 /* Frameworks */,
+				6125D7FF5CCBCE0D04649CF9 /* Runner */,
+				19CF35F1FF8656C267C3F530 /* Flutter */,
+				7F909B87BF37D7EF9D64531C /* GhostScreenCaptureExtension */,
+				709382BB60A222E9A1084A16 /* App.xcconfig */,
+				7D4D1EF7C7744127535897A8 /* Debug.xcconfig */,
+				84026A72FF004F8D1625BFDB /* Release.xcconfig */,
+			);
+			sourceTree = "<group>";
+		};
+		6125D7FF5CCBCE0D04649CF9 /* Runner */ = {
+			isa = PBXGroup;
+			children = (
+				BEBC2E22EAE75278A06A406D /* AppDelegate.swift */,
+				14E9A4BE51791750B0D23A09 /* iOSScreenCapturePlugin.swift */,
+				308C10FC7C81B1DCDDA283C4 /* iOSScreenCaptureHandler.swift */,
+				2A1462EE27F915E634CCC8ED /* GeneratedPluginRegistrant.m */,
+				D26C6C82F89F005F6A5E07C5 /* Main.storyboard */,
+				D01DCF7D359C44EB270935D7 /* LaunchScreen.storyboard */,
+				A69D6EE36FA779D69E998356 /* Assets.xcassets */,
+				4954E779F5D21FF1CB4E9F9A /* GeneratedPluginRegistrant.h */,
+				0F86B4BED071345797C8DF5B /* Runner.entitlements */,
+				AB9964608C3E08DA42C43463 /* Runner-Bridging-Header.h */,
+				053DD095A95E5E2CF451A258 /* Info.plist */,
+			);
+			name = Runner;
+			path = Runner;
+			sourceTree = "<group>";
+		};
+		7F909B87BF37D7EF9D64531C /* GhostScreenCaptureExtension */ = {
+			isa = PBXGroup;
+			children = (
+				F24B1640FA6486BBA1B9FE91 /* SampleHandler.swift */,
+				67AA00D42F11A6FCC1FF740F /* GhostScreenCaptureExtension.entitlements */,
+				22942C0039B5182C2C620FC1 /* Info.plist */,
+			);
+			name = GhostScreenCaptureExtension;
+			path = GhostScreenCaptureExtension;
+			sourceTree = "<group>";
+		};
+		EF9D7C9B7CE5BCD5EE911416 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				E76CB52C3A8C0757AB48119F /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		91FD653AF7840505B9062F82 /* Runner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0030DCDF7B77C20FBE3FCCA /* Build configuration list for PBXNativeTarget "Runner" */;
+			buildPhases = (
+				D40B695D7AA3A03FC53B9126 /* Run Script */,
+				33B8E3D7E75F53C5D1639537 /* Sources */,
+				3157A5B66583F1981C9BBEF6 /* Frameworks */,
+				A4E58CF16C9D83328D3AAA49 /* Resources */,
+				6DA7E536687A414052F190D6 /* Embed App Extensions */,
+				A38F59AAFEEDEF86C0301B20 /* Thin Binary */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				56017E36D0AD6AF7FB7CF055 /* PBXTargetDependency */,
+			);
+			name = Runner;
+			productName = Runner;
+			productReference = A67FC2ED9F0AD4BFF1794ADA /* Runner.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F3DF5D6887AB107189F7E1F0 /* GhostScreenCaptureExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 58ABE1E201E9E446FF23C306 /* Build configuration list for PBXNativeTarget "GhostScreenCaptureExtension" */;
+			buildPhases = (
+				42C1FF1DC2E4C8A79F309E31 /* Sources */,
+				464F877848A7EC616CA48061 /* Frameworks */,
+				BF20024D249D49E49778625B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GhostScreenCaptureExtension;
+			productName = GhostScreenCaptureExtension;
+			productReference = 65A47A42CF66E05995EDAEC6 /* GhostScreenCaptureExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		45B8C3C961DC86AFA72CE73D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					91FD653AF7840505B9062F82 = {
+						SystemCapabilities = {
+							com.apple.ApplicationGroups.iOS = {
+								enabled = 1;
+							};
+							com.apple.Push = {
+								enabled = 1;
+							};
+						};
+					};
+					F3DF5D6887AB107189F7E1F0 = {
+						SystemCapabilities = {
+							com.apple.ApplicationGroups.iOS = {
+								enabled = 1;
+							};
+						};
+					};
+				};
+			};
+			buildConfigurationList = F3FA1AB61B93385305A6B791 /* Build configuration list for PBXProject "Runner" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5EB5B9F4BE56FB0F180FE239;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 14C3D6D4221184BDADB348F6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				91FD653AF7840505B9062F82 /* Runner */,
+				F3DF5D6887AB107189F7E1F0 /* GhostScreenCaptureExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A4E58CF16C9D83328D3AAA49 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72EA7CCD2F8C1ED345E341EE /* Main.storyboard in Resources */,
+				194BC5D778033F843CDB44D2 /* LaunchScreen.storyboard in Resources */,
+				F379B9C97D2CB0906E01F453 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BF20024D249D49E49778625B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A38F59AAFEEDEF86C0301B20 /* Thin Binary */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Thin Binary";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin\\n";
+		};
+		D40B695D7AA3A03FC53B9126 /* Run Script */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Run Script";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build\\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		33B8E3D7E75F53C5D1639537 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E28DC395B5DE2C62D3AB81F0 /* AppDelegate.swift in Sources */,
+				35867E3E7ED6BE4C99DB8E41 /* iOSScreenCapturePlugin.swift in Sources */,
+				D86A5162B86B4F679F025ED3 /* iOSScreenCaptureHandler.swift in Sources */,
+				22EA71C693611B53BAFC2B65 /* GeneratedPluginRegistrant.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		42C1FF1DC2E4C8A79F309E31 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A139538B69DB3B485E56BDA /* SampleHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		56017E36D0AD6AF7FB7CF055 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = GhostScreenCaptureExtension;
+			target = F3DF5D6887AB107189F7E1F0 /* GhostScreenCaptureExtension */;
+			targetProxy = 04E8392A9E7DDA473132328D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		087A406EF8EC05285DCCD352 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = GhostScreenCaptureExtension/GhostScreenCaptureExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GhostScreenCaptureExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ghost.ghost_sovereign.ScreenCaptureExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
+		0CDA4EAE267210E1AB1B6EA1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7D4D1EF7C7744127535897A8 /* Debug.xcconfig */;
+			buildSettings = {
+				APS_ENVIRONMENT = development;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_BITCODE = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Flutter/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ghost.ghost_sovereign;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1FCD84D71FE79249F05F8B51 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		459DED56FC61F3D6730CA1D6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = GhostScreenCaptureExtension/GhostScreenCaptureExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GhostScreenCaptureExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ghost.ghost_sovereign.ScreenCaptureExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6D80B178518017B83880CB5F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 84026A72FF004F8D1625BFDB /* Release.xcconfig */;
+			buildSettings = {
+				APS_ENVIRONMENT = production;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_BITCODE = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Flutter/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ghost.ghost_sovereign;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7E83998352340E4D281CC1DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D9A18E32E75019F114E00A69 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 84026A72FF004F8D1625BFDB /* Release.xcconfig */;
+			buildSettings = {
+				APS_ENVIRONMENT = production;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_BITCODE = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Flutter/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ghost.ghost_sovereign;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
+		E47B63067F28EBDEF2E69AAE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = GhostScreenCaptureExtension/GhostScreenCaptureExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GhostScreenCaptureExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ghost.ghost_sovereign.ScreenCaptureExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		58ABE1E201E9E446FF23C306 /* Build configuration list for PBXNativeTarget "GhostScreenCaptureExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E47B63067F28EBDEF2E69AAE /* Release */,
+				459DED56FC61F3D6730CA1D6 /* Debug */,
+				087A406EF8EC05285DCCD352 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A0030DCDF7B77C20FBE3FCCA /* Build configuration list for PBXNativeTarget "Runner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D80B178518017B83880CB5F /* Release */,
+				0CDA4EAE267210E1AB1B6EA1 /* Debug */,
+				D9A18E32E75019F114E00A69 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F3FA1AB61B93385305A6B791 /* Build configuration list for PBXProject "Runner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FCD84D71FE79249F05F8B51 /* Debug */,
+				7E83998352340E4D281CC1DF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 45B8C3C961DC86AFA72CE73D /* Project object */;
+}

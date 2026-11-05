@@ -1,0 +1,956 @@
+name: Build & Test Pipeline
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  GRADLE_OPTS: >-
+    -Dorg.gradle.daemon=false
+    -Dorg.gradle.vfs.watch=false
+    -Dorg.gradle.jvmargs=-Xmx4096m -Xms512m
+    -Dfile.encoding=UTF-8
+    -Dorg.gradle.caching=true
+    -Dorg.gradle.parallel=true
+    -Dorg.gradle.configureondemand=true
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────
+  # Job 1: Rust workspace tests (crypto, P2P, telemetry, and group signaling)
+  # ────────────────────────────────────────────────────────────────────
+  rust-tests:
+    name: Rust Tests (crypto + P2P)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Verify production readiness checklist exists
+        run: test -f docs/PRODUCTION_READINESS.md
+
+      - name: Setup Rust toolchain (stable)
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+          # P0-3: cache enabled for deterministic builds (remove cache:false)
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: rust
+          cache-all-crates: true
+          cache-on-failure: true
+
+      - name: Cargo fmt (check only)
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: Cargo clippy
+        working-directory: rust
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Check Rust-native SFU relay crate
+        working-directory: rust
+        run: cargo check --locked -p ghost_sfu_relay
+
+      - name: Install cargo-audit (pinned v0.22.2)
+        working-directory: rust
+        run: |
+          cd /tmp
+          curl -LsSf https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-x86_64-unknown-linux-gnu-v0.22.2.tgz -o cargo-audit.tgz
+          echo "ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39  cargo-audit.tgz" | sha256sum -c -
+          tar xzf cargo-audit.tgz -C ~/.cargo/bin --strip-components=1
+
+      - name: Run cargo audit
+        working-directory: rust
+        run: cargo audit --locked
+
+      - name: Install cargo-deny (pinned v0.16.3)
+        run: |
+          cargo install cargo-deny --version 0.16.3 --locked
+
+      - name: Run cargo deny
+        working-directory: rust
+        run: cargo deny check
+
+      - name: Install cargo-nextest (pinned v0.9.145)
+        working-directory: rust
+        run: |
+          cd /tmp
+          curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.145/cargo-nextest-0.9.145-x86_64-unknown-linux-gnu.tar.gz -o cargo-nextest.tar.gz
+          echo "32aa82416099eb12fffae9cf1a279ad201fecbd3f74826c613e32e9006b29867  cargo-nextest.tar.gz" | sha256sum -c -
+          tar xzf cargo-nextest.tar.gz -C ~/.cargo/bin
+
+      - name: Run Rust tests
+        working-directory: rust
+        run: >
+          cargo nextest run --locked --release
+          -p ghost_sovereign_core
+          -p core_crypto
+          -p session_store
+          -p p2p_network
+          -p ghost_telemetry
+          -p ghost_sfu_relay
+
+  mlkem-acvp-cross-platform:
+    name: ML-KEM-768 FIPS 203 ACVP (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            uname: x86_64
+          - arch: ARM64
+            runner: ubuntu-24.04-arm
+            uname: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Rust toolchain (stable)
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+
+      - name: Verify native runner architecture
+        env:
+          EXPECTED_UNAME: ${{ matrix.uname }}
+        run: test "$(uname -m)" = "$EXPECTED_UNAME"
+
+      - name: Run official ML-KEM-768 FIPS 203 ACVP vectors
+        working-directory: rust
+        run: cargo test --locked -p core_crypto official_acvp_mlkem_768_fips203 -- --nocapture
+
+  # ────────────────────────────────────────────────────────────────────
+  # Job 2: Flutter analyze + tests
+  #
+  # The FFI integration tests load the native library from
+  # `rust/target/release/` (see kDefaultExternalLibraryLoaderConfig in
+  # lib/src/rust/frb_generated.dart), so a host release build of the
+  # cdylib must exist before `flutter test` runs.
+  # ────────────────────────────────────────────────────────────────────
+  flutter-tests:
+    name: Flutter Analyze + Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Rust toolchain (stable) for host dylib
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+          # P0-3: cache enabled
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: rust
+          cache-all-crates: true
+          cache-on-failure: true
+
+      - name: Verify committed Cargo.lock
+        working-directory: rust
+        run: test -f Cargo.lock
+
+      - name: Build host native library for FFI tests
+        working-directory: rust
+        run: cargo build --locked --release --lib
+
+      - name: Setup Flutter SDK (latest stable)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Cache Flutter pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Flutter localizations
+        run: flutter gen-l10n
+
+      - name: Cache Flutter Rust Bridge code generator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: frb-${{ runner.os }}-2.13.0
+
+      - name: Install Flutter Rust Bridge code generator
+        run: |
+          if ! command -v flutter_rust_bridge_codegen >/dev/null 2>&1 || ! flutter_rust_bridge_codegen --version 2>/dev/null | grep -q '2.13.0'; then
+            cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          fi
+
+      - name: Generate Rust bindings
+        run: flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Build host native library for FFI tests
+        working-directory: rust
+        run: cargo build --locked --release --lib
+
+      - name: Generate Mockito test mocks
+        run: dart run build_runner build --build-filter="test/**/*.mocks.dart"
+
+      - name: Flutter analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Flutter test
+        run: flutter test --reporter expanded
+
+  webrtc-integration-test:
+    name: WebRTC Media Integration (Android Emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Rust toolchain (stable)
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+
+      - name: Setup Flutter SDK (stable)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Flutter localizations
+        run: flutter gen-l10n
+
+      - name: Generate Rust bridge bindings
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Run fake camera/microphone WebRTC integration test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: |
+            SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+            if [ -z "$SDK_ROOT" ] || [ -z "$FLUTTER_ROOT" ]; then
+              echo "::error::Android SDK or Flutter SDK path is unavailable."
+              exit 1
+            fi
+            yes | sdkmanager --install \
+              "platforms;android-37.2" \
+              "build-tools;37.0.0" \
+              "ndk;28.2.13676358" || \
+              yes | sdkmanager --install \
+                "platforms;android-37" \
+                "build-tools;37.0.0" \
+                "ndk;28.2.13676358"
+            if [ -d "$SDK_ROOT/platforms/android-37.2" ] && \
+              [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+              ln -s "$SDK_ROOT/platforms/android-37.2" "$SDK_ROOT/platforms/android-37"
+            fi
+            export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
+            if [ ! -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android24-clang" ]; then
+              echo "::error::Android NDK 28.2.13676358 toolchain is missing."
+              exit 1
+            fi
+            export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+            {
+              echo "sdk.dir=$SDK_ROOT"
+              echo "flutter.sdk=$FLUTTER_ROOT"
+            } > android/local.properties
+            rustup target add x86_64-linux-android
+            cargo install cargo-ndk --version 3.3.0 --locked
+            cd rust
+            cargo ndk -t x86_64 -o ../android/app/src/main/jniLibs build --release
+            cd ..
+            flutter build apk --debug
+            adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm grant com.ghost.ghost_sovereign android.permission.CAMERA
+            adb shell pm grant com.ghost.ghost_sovereign android.permission.RECORD_AUDIO
+            flutter test integration_test/webrtc_call_test.dart
+
+  desktop-build:
+    name: Desktop Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-latest
+            bundle: build/linux/x64/release/bundle/
+            rust_library: rust/target/release/libghost_sovereign_core.so
+          - platform: windows
+            runner: windows-latest
+            bundle: build/windows/x64/runner/Release/
+            rust_library: rust/target/release/ghost_sovereign_core.dll
+          - platform: macos
+            runner: macos-latest
+            bundle: build/macos/Build/Products/Release/
+            rust_library: rust/target/release/libghost_sovereign_core.dylib
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install Linux desktop build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Setup Rust toolchain (stable)
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+
+      - name: Build Rust native cdylib
+        working-directory: rust
+        run: cargo build --locked --release --lib
+
+      - name: Setup Flutter SDK (stable)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create selected Flutter desktop runner
+        run: flutter create --platforms=${{ matrix.platform }} --project-name ghost_sovereign .
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Flutter localizations
+        run: flutter gen-l10n
+
+      - name: Generate Rust bridge bindings
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Build unsigned, feature-gated desktop bundle
+        run: flutter build ${{ matrix.platform }} --release --dart-define=GHOST_DESKTOP_ENABLED=true
+
+      - name: Package Rust cdylib beside desktop bundle
+        shell: bash
+        run: |
+          mkdir -p "${{ matrix.bundle }}/rust/target/release"
+          cp "${{ matrix.rust_library }}" "${{ matrix.bundle }}/rust/target/release/"
+
+      - name: Upload desktop bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-desktop-${{ matrix.platform }}-unsigned
+          path: ${{ matrix.bundle }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # ────────────────────────────────────────────────────────────────────
+  # Job 3: Release Android APK (per-ABI splits: arm64-v8a, armeabi-v7a, x86_64) + AAB
+  #
+  # Secrets are mapped to env below — without this mapping `$KEYSTORE_B64`
+  # etc. are ALWAYS empty in shell steps and every release failed.
+  # PRs, main-branch pushes, and manual runs build an unsigned DEBUG APK.
+  # Only version-tag pushes may access signing/release secrets.
+  # ────────────────────────────────────────────────────────────────────
+  android-release:
+    name: Android Release (Per-ABI APK + AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    needs: [ rust-tests, mlkem-acvp-cross-platform, flutter-tests, webrtc-integration-test, desktop-build, ios-build, web-build ]
+    environment:
+      name: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && 'production-release' || 'ci' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Require release tag commit to be on main
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Production release tag must point to a commit reachable from main."
+            exit 1
+          fi
+
+      - name: Detect signing availability
+        id: availability
+        env:
+          # Only v* tag pushes may use release credentials; all other events
+          # receive empty values.
+          KEYSTORE_B64: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_B64 || '' }}
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_PASSWORD || '' }}
+          FIREBASE_JSON_B64: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.FIREBASE_JSON_B64 || '' }}
+          GHOST_CLOUD_PROJECT_NUMBER: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.GHOST_CLOUD_PROJECT_NUMBER || '' }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.ANDROID_SIGNING_CERT_SHA256 || '' }}
+          IS_SIGNED_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          missing=""
+          [ -z "$KEYSTORE_B64" ] && missing="$missing KEYSTORE_B64"
+          [ -z "$KEYSTORE_PASSWORD" ] && missing="$missing KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && missing="$missing KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && missing="$missing KEY_PASSWORD"
+          if [ -z "$missing" ]; then
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets present."
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release signing secrets missing:$missing"
+          fi
+          if [ -n "$FIREBASE_JSON_B64" ]; then
+            echo "has_firebase=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_firebase=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::FIREBASE_JSON_B64 missing — building without FCM (P2P polling only)."
+          fi
+          # Only configured version-tag pushes may produce signed builds.
+          require_signed="false"
+          if [ "$IS_SIGNED_RELEASE" = "true" ]; then require_signed="true"; fi
+          echo "require_signed=$require_signed" >> "$GITHUB_OUTPUT"
+          if [ "$require_signed" = "true" ] && [ -n "$missing" ]; then
+            echo "::error::Signed release required for $GITHUB_EVENT_NAME $GITHUB_REF, but secrets missing:$missing. Provide KEYSTORE_B64 + KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD as GitHub Secrets (USER-owned keystore). Generate: keytool -genkey -v -keystore ~/ghost-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias ghost-sovereign"
+            exit 1
+          fi
+          if [ "$require_signed" = "true" ] && [ -z "$FIREBASE_JSON_B64" ]; then
+            echo "::error::Signed release requires FIREBASE_JSON_B64 for production FCM wake-up notifications."
+            exit 1
+          fi
+          if [ -n "$KEYSTORE_B64" ] && [ -z "$ANDROID_SIGNING_CERT_SHA256" ]; then
+            echo "::error::Signed Android builds require the expected ANDROID_SIGNING_CERT_SHA256 repository variable."
+            exit 1
+          fi
+
+      - name: Restore Firebase config from secret (FCM wake-up only)
+        if: steps.availability.outputs.has_firebase == 'true'
+        env:
+          FIREBASE_JSON_B64: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.FIREBASE_JSON_B64 || '' }}
+        run: |
+          if ! printf '%s' "$FIREBASE_JSON_B64" | base64 --decode > android/app/google-services.json; then
+            echo "::error::FIREBASE_JSON_B64 is not valid base64."
+            exit 1
+          fi
+          echo "Firebase config restored from FIREBASE_JSON_B64 secret."
+          # Validate JSON and reject dummy/template
+          if grep -q "000000000000\|DummyKey\|REPLACE_WITH" android/app/google-services.json; then
+            echo "::error::Restored google-services.json appears to be dummy/template — refusing to build. Provide real Firebase config via FIREBASE_JSON_B64."
+            exit 1
+          fi
+          # Basic JSON sanity
+          if ! python3 -m json.tool android/app/google-services.json >/dev/null 2>&1; then
+            echo "::error::Restored google-services.json is not valid JSON."
+            exit 1
+          fi
+          echo "Firebase google-services.json validated."
+
+      - name: Setup Java 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle (with dependency caching)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
+
+      - name: Configure Android SDK and NDK toolchain
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error::Android SDK root is not configured on this runner."
+            exit 1
+          fi
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK_ROOT" > android/local.properties
+
+      - name: Install Android SDK platform 37 and build-tools
+        run: |
+          echo "Installing Android 37 platform and modern build-tools..."
+          # The SDK repository publishes API 37 as minor-versioned platforms
+          # (android-37.x); plain "platforms;android-37" no longer resolves.
+          SDKROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358" || yes | sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358"
+          # Fallback for environments where sdkmanager is not on PATH
+          if command -v sdkmanager >/dev/null 2>&1; then
+            echo "sdkmanager install attempted"
+          else
+            if [ -f "/usr/local/lib/android/cmdline-tools/latest/bin/sdkmanager" ]; then
+              yes | "$SDKROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358"
+            fi
+          fi
+          # AGP resolves compileSdk 37 from platforms/android-37 — symlink the
+          # minor-versioned dir when only android-37.x was published.
+          if [ -d "$SDKROOT/platforms/android-37.2" ] && [ ! -e "$SDKROOT/platforms/android-37" ]; then
+            ln -s "$SDKROOT/platforms/android-37.2" "$SDKROOT/platforms/android-37"
+            echo "Symlinked platforms/android-37 -> android-37.2"
+          fi
+          sdkmanager --list | grep -E "platforms;android-37|build-tools;3[67]" || true
+          echo "$SDKROOT/platforms/android-37" > /dev/null
+
+      - name: Setup Rust toolchain (stable) with Android targets
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+          target: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+          # P0-3: cache enabled
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: rust
+          cache-all-crates: true
+          cache-on-failure: true
+          prefix-key: rust-android
+
+      - name: Verify committed Cargo.lock
+        working-directory: rust
+        run: test -f Cargo.lock
+
+      - name: Cache cargo-ndk binary
+        id: cargo-ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-3.3.0-${{ runner.os }}
+
+      - name: Install cargo-ndk
+        if: steps.cargo-ndk-cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-ndk --version 3.3.0 --locked --force
+
+      - name: Install Android Rust targets (explicit)
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+
+      - name: Add Android NDK linkers to PATH
+        run: |
+          NDK_ROOT="$ANDROID_SDK_ROOT/ndk/28.2.13676358"
+          TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [ ! -x "$TOOLCHAIN/aarch64-linux-android24-clang" ]; then
+            echo "::error::Android NDK 28.2.13676358 toolchain not found at $TOOLCHAIN."
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "$TOOLCHAIN" >> "$GITHUB_PATH"
+
+      - name: Build Rust library for Android ABIs
+        working-directory: rust
+        run: >
+          cargo ndk
+          -t arm64-v8a
+          -t armeabi-v7a
+          -t x86_64
+          -o ../android/app/src/main/jniLibs
+          build --locked --release
+
+      - name: Verify Android Rust shared libraries
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            library="android/app/src/main/jniLibs/$abi/libghost_sovereign_core.so"
+            if [ ! -s "$library" ]; then
+              echo "::error::Rust Android shared library missing: $library"
+              exit 1
+            fi
+          done
+          for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
+            archive="rust/target/$target/release/libghost_sovereign_core.a"
+            if [ ! -s "$archive" ]; then
+              echo "::error::Rust Android static library missing: $archive"
+              exit 1
+            fi
+          done
+
+      - name: Setup Flutter SDK (latest stable)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Finalize Android local.properties
+        run: |
+          if [ -z "$FLUTTER_ROOT" ] || [ ! -d "$FLUTTER_ROOT/packages/flutter_tools/gradle" ]; then
+            echo "::error::Flutter SDK was not initialized; FLUTTER_ROOT is invalid."
+            exit 1
+          fi
+          {
+            echo "sdk.dir=$ANDROID_SDK_ROOT"
+            echo "flutter.sdk=$FLUTTER_ROOT"
+          } > android/local.properties
+
+      - name: Cache Flutter pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Flutter localizations
+        run: flutter gen-l10n
+
+      - name: Generate Rust bindings
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Restore keystore from base64 secret (USER-owned — release only)
+        if: steps.availability.outputs.has_signing == 'true'
+        env:
+          KEYSTORE_B64: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_B64 || '' }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::KEYSTORE_B64 is required for release build. Provide your USER-owned keystore via GitHub Secrets (base64 -w 0 ~/ghost-release.jks → KEYSTORE_B64). The dummy /tmp/ghost-release.jks is strictly for local dev, NOT for release. Generate: keytool -genkey -v -keystore ~/ghost-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias ghost-sovereign"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > /tmp/release.keystore
+          echo "KEYSTORE_PATH=/tmp/release.keystore" >> $GITHUB_ENV
+          echo "Keystore restored from KEYSTORE_B64 to /tmp/release.keystore (USER-owned, not dummy)."
+          # Basic JKS sanity: file must be non-empty and start with JKS magic (or PKCS12)
+          if [ ! -s /tmp/release.keystore ]; then
+            echo "::error::Decoded keystore is empty — KEYSTORE_B64 may be invalid."
+            exit 1
+          fi
+
+      - name: Validate release signing env (P0-1 — fail if KEYSTORE_PATH missing)
+        if: steps.availability.outputs.has_signing == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_PASSWORD || '' }}
+        run: |
+          if [ -z "$KEYSTORE_PATH" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::P0-1: Release signing env missing. Set KEYSTORE_B64 + KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD as GitHub Secrets (USER-owned keystore). No fallback to /tmp dummy. Refusing to build release with debug key."
+            exit 1
+          fi
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            echo "::error::P0-1: KEYSTORE_PATH file not found at $KEYSTORE_PATH — KEYSTORE_B64 decode may have failed."
+            exit 1
+          fi
+          echo "Release signing env validated (USER-owned keystore, not dummy)."
+
+      - name: Validate production TURN endpoint
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TURN_CONFIG_URL: ${{ vars.TURN_CONFIG_URL }}
+        run: |
+          if [[ "$TURN_CONFIG_URL" != https://* ]]; then
+            echo "::error::Set the TURN_CONFIG_URL repository variable to the HTTPS endpoint owned by the deployment."
+            exit 1
+          fi
+
+      - name: Reject development Key Transparency anchors
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if grep -Eq 'id: b"mirror-[^"]+-dev"' rust/p2p_network/src/kt_anchors.rs; then
+            echo "::error::Production releases must not ship development Key Transparency anchors. Complete the production anchor ceremony and update rust/p2p_network/src/kt_anchors.rs."
+            exit 1
+          fi
+
+      - name: Build APK (Release) — Per-ABI Splits
+        if: steps.availability.outputs.has_signing == 'true'
+        env:
+          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_PASSWORD || '' }}
+          GHOST_CLOUD_PROJECT_NUMBER: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.GHOST_CLOUD_PROJECT_NUMBER || '' }}
+          TURN_CONFIG_URL: ${{ vars.TURN_CONFIG_URL }}
+        run: flutter build apk --release --split-per-abi --dart-define=TURN_CONFIG_URL="$TURN_CONFIG_URL"
+
+      - name: Build App Bundle (Release) for Play Store
+        if: steps.availability.outputs.has_signing == 'true'
+        env:
+          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.KEY_PASSWORD || '' }}
+          GHOST_CLOUD_PROJECT_NUMBER: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && secrets.GHOST_CLOUD_PROJECT_NUMBER || '' }}
+          TURN_CONFIG_URL: ${{ vars.TURN_CONFIG_URL }}
+        run: flutter build appbundle --release --dart-define=TURN_CONFIG_URL="$TURN_CONFIG_URL"
+
+      - name: Build APK (Debug) — unsigned compile verification for PRs/forks
+        if: github.event_name == 'pull_request' || steps.availability.outputs.has_signing != 'true'
+        run: flutter build apk --debug
+
+      - name: Verify per-ABI APK sizes (arm64-v8a ≤ 55 MB)
+        if: steps.availability.outputs.has_signing == 'true'
+        run: |
+          echo "Per-ABI APK artifacts:"
+          ls -lh build/app/outputs/flutter-apk/*.apk
+          for apk in build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-x86_64-release.apk; do
+            if [ -f "$apk" ]; then
+              size=$(stat -c%s "$apk")
+              mb=$(awk "BEGIN {printf \"%.2f\", $size/1024/1024}")
+              echo "$apk: $mb MB ($size bytes)"
+            else
+              echo "Missing expected APK: $apk"
+              exit 1
+            fi
+          done
+          # Enforce 55 MB ceiling for arm64-v8a (production critical path).
+          # Fixed costs: WebRTC libjingle ~12 MB + ML Kit barcode ~6 MB +
+          # Flutter engine ~12 MB + Rust P2P core ~8 MB (all opt-z/LTO/stripped).
+          # Still leaner than WhatsApp (~70 MB) / Signal (~100 MB).
+          arm64_size=$(stat -c%s build/app/outputs/flutter-apk/app-arm64-v8a-release.apk)
+          max=$((55*1024*1024))
+          if [ "$arm64_size" -gt "$max" ]; then
+            echo "ERROR: arm64-v8a APK $arm64_size bytes exceeds 55 MB ceiling"
+            exit 1
+          fi
+          ls -lh build/app/outputs/bundle/release/*.aab || true
+
+      - name: Verify signed APKs
+        if: steps.availability.outputs.has_signing == 'true'
+        env:
+          ANDROID_SIGNING_CERT_SHA256: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.ANDROID_SIGNING_CERT_SHA256 || '' }}
+        run: |
+          expected="$(printf '%s' "$ANDROID_SIGNING_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          if ! printf '%s' "$expected" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::ANDROID_SIGNING_CERT_SHA256 must contain a SHA-256 certificate fingerprint."
+            exit 1
+          fi
+          for apk in build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-x86_64-release.apk; do
+            signature="$(apksigner verify --verbose --print-certs "$apk")"
+            printf '%s\n' "$signature" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
+            actual="$(printf '%s\n' "$signature" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::APK signer fingerprint does not match ANDROID_SIGNING_CERT_SHA256: $apk"
+              exit 1
+            fi
+          done
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose -certs "$bundle" >/dev/null
+          actual="$(keytool -printcert -jarfile "$bundle" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::AAB signer fingerprint does not match ANDROID_SIGNING_CERT_SHA256."
+            exit 1
+          fi
+
+      - name: Upload Per-ABI APK artifacts
+        if: steps.availability.outputs.has_signing == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-sovereign-release-apks-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload App Bundle artifact
+        if: steps.availability.outputs.has_signing == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-sovereign-release-aab-${{ github.sha }}
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload Debug APK artifact (PR/fork verification)
+        if: steps.availability.outputs.has_signing != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-sovereign-debug-apk-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  # ────────────────────────────────────────────────────────────────────
+  # Job 4: iOS Build (requires macOS runner)
+  # ────────────────────────────────────────────────────────────────────
+  ios-build:
+    name: iOS Build (Unsigned Compile Validation)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    needs: [ rust-tests, flutter-tests, webrtc-integration-test, desktop-build ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Rust toolchain (stable)
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+          target: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: rust
+          cache-all-crates: true
+          cache-on-failure: true
+          prefix-key: rust-ios
+
+      - name: Setup Flutter SDK (stable)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Cache Flutter pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Flutter localizations
+        run: flutter gen-l10n
+
+      - name: Generate Rust bindings
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Build Rust iOS XCFramework
+        run: bash scripts/build_ios_rust_framework.sh
+
+      - name: Install CocoaPods
+        run: |
+          sudo gem install cocoapods --version 1.15.2
+          cd ios && pod install
+
+      - name: Validate production TURN endpoint
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TURN_CONFIG_URL: ${{ vars.TURN_CONFIG_URL }}
+        run: |
+          if [[ "$TURN_CONFIG_URL" != https://* ]]; then
+            echo "::error::Set the TURN_CONFIG_URL repository variable to the HTTPS endpoint owned by the deployment."
+            exit 1
+          fi
+
+      - name: Build iOS (Debug)
+        run: |
+          flutter build ios --debug --no-codesign
+          mkdir -p build/ios/artifacts/debug
+          ditto build/ios/iphoneos/Runner.app build/ios/artifacts/debug/Runner.app
+
+      - name: Build iOS Simulator (Debug)
+        run: flutter build ios --debug --simulator --no-codesign
+
+      - name: Build iOS (Release)
+        if: github.event_name == 'push' || github.ref_type == 'tag'
+        env:
+          TURN_CONFIG_URL: ${{ vars.TURN_CONFIG_URL }}
+        run: |
+          flutter build ios --release --no-codesign --dart-define=TURN_CONFIG_URL="$TURN_CONFIG_URL"
+          mkdir -p build/ios/artifacts/release
+          ditto build/ios/iphoneos/Runner.app build/ios/artifacts/release/Runner.app
+
+      - name: Upload iOS Debug Build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-sovereign-ios-debug-${{ github.sha }}
+          path: build/ios/artifacts/debug/Runner.app
+          retention-days: 7
+
+      - name: Upload iOS Release Build
+        if: github.event_name == 'push' || github.ref_type == 'tag'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-sovereign-ios-release-unsigned-${{ github.sha }}
+          path: build/ios/artifacts/release/Runner.app
+          retention-days: 14
+
+  # ────────────────────────────────────────────────────────────────────
+  # Job 5: Web Build
+  # ────────────────────────────────────────────────────────────────────
+  web-build:
+    name: Web Build (Release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [ flutter-tests, webrtc-integration-test, desktop-build ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Flutter SDK (stable)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Cache Flutter pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate Flutter localizations
+        run: flutter gen-l10n
+
+      - name: Generate Rust bindings for Web
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Build Web (Release)
+        run: |
+          flutter build web --release --wasm
+
+      - name: Verify web security response-header configuration
+        run: |
+          test -f build/web/_headers
+          grep -q "frame-ancestors 'none'" build/web/_headers
+          grep -q "X-Frame-Options: DENY" build/web/_headers
+          grep -q "X-Content-Type-Options: nosniff" build/web/_headers
+
+      - name: Upload Web Build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ghost-sovereign-web-${{ github.sha }}
+          path: build/web/
+          retention-days: 14

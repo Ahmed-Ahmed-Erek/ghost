@@ -1,0 +1,6 @@
+[package]
+name = "ghost_sfu_relay"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Signaling mesh router (NOT an SFU)"

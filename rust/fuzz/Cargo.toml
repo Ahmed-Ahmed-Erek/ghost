@@ -1,0 +1,33 @@
+[workspace]
+
+[package]
+name = "ghost-sovereign-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[lib]
+name = "ghost_sovereign_fuzz"
+path = "src/lib.rs"
+
+[[bin]]
+name = "double_ratchet_decryption"
+path = "fuzz_targets/double_ratchet_decryption.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hybrid_x3dh_decode"
+path = "fuzz_targets/hybrid_x3dh_decode.rs"
+test = false
+doc = false
+bench = false
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+core_crypto = { path = "../core_crypto" }

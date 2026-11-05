@@ -1,0 +1,6 @@
+{
+  "_comment": "Copy to turn.json (git-ignored) and supply URLs plus short-lived credentials from your TURN provider. Never commit TURN secrets. Production builds should use TURN_CONFIG_URL to fetch expiring credentials.",
+  "urls": [],
+  "username": "",
+  "credential": ""
+}

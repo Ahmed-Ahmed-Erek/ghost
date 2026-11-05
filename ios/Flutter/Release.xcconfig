@@ -1,0 +1,10 @@
+// Release configuration for GhostSovereign
+
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
+#include "App.xcconfig"
+
+DEBUG = 0
+ENABLE_TESTABILITY = NO
+SWIFT_OPTIMIZATION_LEVEL = -O
+GCC_OPTIMIZATION_LEVEL = s
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym

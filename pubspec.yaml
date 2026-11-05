@@ -1,0 +1,66 @@
+name: ghost_sovereign
+description: Peer-to-peer communication node
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  flutter_riverpod: ^2.6.1
+  sqflite: ^2.4.2
+  path_provider: ^2.1.5
+  google_fonts: ^6.2.1
+  crypto: ^3.0.7
+  flutter_rust_bridge: 2.13.0
+  ffi: ^2.2.0
+  mobile_scanner: ^7.4.0
+  qr_flutter: ^4.1.0
+  image_picker: ^1.1.2
+  file_picker: ^10.1.0
+  local_auth: ^2.3.0
+  share_plus: ^12.0.0
+  uuid: ^4.5.1
+  hex: ^0.2.0
+  fast_contacts: ^5.0.0
+  permission_handler: ^11.3.1
+  record: ^6.1.0
+  flutter_webrtc: ^1.6.1
+  video_player: ^2.9.2
+  audioplayers: ^6.1.0
+  flutter_local_notifications: ^18.0.1
+  flutter_secure_storage: ^10.3.4
+  firebase_messaging: ^15.1.0
+  firebase_core: ^3.6.0
+  flutter_map: ^7.0.2
+  geolocator: ^14.0.2
+  window_manager: ^0.4.3
+  latlong2: ^0.9.1
+  emoji_picker_flutter: ^4.3.0
+  collection: ^1.18.0
+  encrypt: ^5.0.3
+  app_links: ^6.4.1
+  http: ^1.2.2
+  cached_network_image: ^3.3.1
+
+  path: ^1.9.1
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.16.2
+  mockito: ^5.8.1
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/stickers/
+    - assets/config/
