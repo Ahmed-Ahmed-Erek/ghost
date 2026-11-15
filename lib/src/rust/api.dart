@@ -9,9 +9,9 @@ import 'frb_generated.dart';
 import 'lib.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `active_identity`, `add_mls_member`, `as_ref_tuple`, `blocked_status_for_sender`, `bot_to_info`, `broadcast_group_commit`, `build`, `channel_sessions`, `commit_rotation_keys`, `core_identity`, `decode_public_one_time_prekeys`, `derive_device_link_key`, `device_link_record_key`, `device_link_request_signing_bytes`, `distribute_sender_key_to_members`, `encrypt_group_distribution`, `encrypt_group_payload`, `encrypt_group_welcome_distribution`, `ensure_session_for_peer`, `ensure_trusted_bot_sender`, `envelope_base64_matches`, `expected_message_aad`, `generate_apns_jwt`, `get_ghost_node`, `group_packet_log_summary`, `group_sessions`, `handle_mls_key_package_packet`, `identity_from_profile`, `inbox_sender`, `init_database_with_key_bytes`, `initiate_session_rotation_inner`, `is_blocked_sender`, `is_duplicate_message`, `load_channel_session`, `load_group_session_for_welcome`, `load_group_session`, `load_session_key_for_pair`, `local_identity_public_key`, `local_user_id`, `mailbox_store`, `map_mls_load_error`, `media_chunk_aad`, `media_chunk_nonce`, `message_dedup`, `message_packet_envelope`, `message_packet_signing_data`, `mls_group_aad`, `mls_key_package_waiters`, `mls_member_ids`, `open_story_caption`, `pairwise_root_key`, `payment_to_info`, `peer_x25519_public`, `persist_channel_session`, `persist_group_session_with_membership`, `persist_group_session`, `persist_mailbox`, `prekey_dht_key`, `prepare_encrypted_message`, `prepared_message_envelope`, `process_group_commit_packet`, `public_prekey_bundle_from_data`, `push_test_endpoint`, `push_to_dart_outbox`, `receive_mls_group_packet`, `record_mls_epoch`, `request_mls_key_package`, `rotate_expired_group_keys_task`, `rotate_expired_group_keys`, `rotation_pending`, `seal_story_caption`, `seal_story_payload`, `send_apns_notification`, `send_fcm_notification`, `send_group_wire`, `send_mls_packet`, `send_to_dart`, `session_manager`, `session_storage_key`, `set_active_identity`, `should_drop_blocked_sender`, `should_drop_on_block_status`, `sign_group_bytes`, `start_group_key_rotation_scheduler`, `start_offline_retry_scheduler`, `story_storage_key`, `unprotect_session_material`, `validate_hybrid_prekey_bundle`, `validate_profile_mlkem`, `verify_device_link_request`, `verify_message_signature_internal`
+// These functions are ignored because they are not marked as `pub`: `active_identity`, `add_mls_member`, `blocked_status_for_sender`, `build`, `channel_sessions`, `commit_rotation_keys`, `decode_public_one_time_prekeys`, `derive_device_link_key`, `device_link_record_key`, `device_link_request_signing_bytes`, `distribute_sender_key_to_members`, `encode_mailbox_delivery`, `encrypt_group_distribution`, `encrypt_group_payload`, `ensure_session_for_peer`, `envelope_base64_matches`, `expected_message_aad`, `generate_apns_jwt`, `get_ghost_node`, `group_packet_log_summary`, `group_sessions`, `handle_mls_key_package_packet`, `hybrid_device_fingerprint`, `identity_from_profile`, `inbox_sender`, `init_database_with_key_bytes`, `initiate_session_rotation_inner`, `is_blocked_sender`, `is_duplicate_message`, `load_channel_session`, `load_group_session_for_welcome`, `load_group_session`, `load_session_key_for_pair`, `local_user_id`, `mailbox_store`, `make_mailbox_deletion_receipt`, `map_mls_load_error`, `media_chunk_aad`, `media_chunk_nonce`, `message_dedup`, `message_packet_signing_data`, `mls_group_aad`, `mls_identity_for`, `mls_key_package_waiters`, `mls_member_ids`, `pairwise_root_key`, `peer_x25519_public`, `persist_channel_session`, `persist_group_session_with_membership`, `persist_group_session`, `persist_mailbox`, `prekey_dht_key`, `prepare_encrypted_message`, `prepared_message_envelope`, `process_group_commit_packet`, `process_mailbox_payload`, `public_prekey_bundle_from_data`, `push_test_endpoint`, `push_to_dart_outbox`, `receive_mls_group_packet`, `record_mls_epoch`, `request_mls_key_package`, `required_json_str`, `rotate_expired_group_keys_task`, `rotate_expired_group_keys`, `rotation_pending`, `send_apns_notification`, `send_fcm_notification`, `send_group_wire`, `send_mls_packet`, `send_to_dart`, `session_manager`, `session_storage_key`, `set_active_identity`, `should_drop_blocked_sender`, `should_drop_on_block_status`, `sign_group_bytes`, `start_group_key_rotation_scheduler`, `start_offline_retry_scheduler`, `unprotect_session_material`, `validate_hybrid_prekey_bundle`, `validate_profile_mlkem`, `verify_device_link_request`, `verify_message_signature_internal`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChannelWirePacket`, `ChatMessage`, `DeviceLinkRequest`, `DisappearingMessageConfig`, `EncryptedDeviceLinkState`, `GroupCommitData`, `GroupWelcomePacket`, `GroupWirePacket`, `MediaChunkContext`, `PeerUpdate`, `PendingMlsKeyPackage`, `PendingRotation`, `PreparedMessage`, `Reaction`, `Reply`, `StoredPublicOneTimePrekey`, `TypingIndicator`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `connect_to_node`, `init_network_runtime`, `load_conversation_history`, `load_messages`, `save_encrypted_conversation`, `save_message`
 
 /// Derive the PIN verification hash and the private-key encryption key from a
@@ -75,6 +75,10 @@ Future<void> saveGroupMemberRoles({
 /// Load the oldest pending outbox items in insertion order.
 Future<List<OutboxMessage>> getPendingOutboxMessages({required int limit}) =>
     RustLib.instance.api.crateApiGetPendingOutboxMessages(limit: limit);
+
+/// Load durable mailbox deliveries pending local Dart persistence.
+Future<List<OutboxMessage>> getPendingMailboxDeliveries({required int limit}) =>
+    RustLib.instance.api.crateApiGetPendingMailboxDeliveries(limit: limit);
 
 /// Acknowledge items only after Dart has processed them.
 Future<void> acknowledgeOutboxMessages({required List<String> ids}) =>
@@ -726,6 +730,7 @@ Future<PrekeyBundle?> fetchPrekeyBundle({required String peerId}) =>
 
 /// Perform async X3DH handshake using pre-key bundle
 ///
+/// P0-1: the DH identity is `identity_x25519_key` (X25519). `identity_key`
 /// (Ed25519) is ONLY the signature identity. Mixing them yields mismatched
 /// roots that can never decrypt, so a missing/invalid X key fails closed.
 (X3DhSessionKeys, Uint8List, String) initiateAsyncX3Dh({
@@ -740,6 +745,7 @@ Future<PrekeyBundle?> fetchPrekeyBundle({required String peerId}) =>
   bobKyberPublic: bobKyberPublic,
 );
 
+/// P0-1 responder side: complete the hybrid X3DH handshake with
 /// `core_crypto::x3dh::respond_hybrid_x3dh` and persist the agreed root.
 ///
 /// `bob_signed_prekey_secret` / `bob_onetime_prekey_secret` are this device's
@@ -996,6 +1002,7 @@ Future<void> verifySyncConsistencyWithRemote({
 /// Contact Discovery via DHT.
 /// Search for peers by their identity public key fingerprint.
 ///
+/// P2-6: this is explicitly NOT part of the "QR code or link only" onboarding
 /// (README). DHT records are self-published and unauthenticated — a result
 /// must be verified out-of-band (QR re-scan / fingerprint comparison) before
 /// `add_contact`, which still requires manual user confirmation. No UI calls
@@ -1007,6 +1014,7 @@ Future<String?> discoverContactByFingerprint({required String fingerprint}) =>
 
 /// Publish local contact info to DHT for discovery.
 ///
+/// P2-6: opt-in only — publishing is never done automatically, precisely to
 /// preserve the "QR code or link only" onboarding guarantee. Callers must get
 /// explicit user consent first; no UI calls this today.
 Future<String> publishContactInfo({required String fingerprint}) =>
@@ -1118,47 +1126,50 @@ Future<String> getCurrentVersion({
   entityType: entityType,
 );
 
-/// Derive blind mailbox slot for a given recipient ephemeral public key.
-/// Slot = HMAC-SHA256(key=RecipientEphemeralPublicKey, msg=EpochSalt)
+/// Derive a mailbox routing token from a pairwise X25519 shared secret.
+/// A public key is not a secret and must not be used as the input.
 Uint8List deriveMailboxSlot({
-  required List<int> recipientEphemeralPub,
+  required List<int> sharedSecret,
   required List<int> epochSalt,
 }) => RustLib.instance.api.crateApiDeriveMailboxSlot(
-  recipientEphemeralPub: recipientEphemeralPub,
+  sharedSecret: sharedSecret,
   epochSalt: epochSalt,
 );
 
 /// Store an offline envelope for an offline recipient.
-/// `recipient_ephemeral_pub` – 32-byte recipient ephemeral X25519/Ed25519 pub.
+/// `shared_secret` – 32-byte pairwise X25519 shared secret.
+/// `recipient_ed25519_pub` – Ed25519 key bound to signed delete receipts.
 /// `payload` – opaque Double-Ratchet ciphertext (max 64 KiB).
 /// `ttl_secs` – TTL seconds (max 7 days, 604800).
+/// P1-1: this sync entry point writes the durable *local* cache only. The
 /// cross-device DHT relay happens in the async send path
 /// (`send_private_message` → `relay_envelope_to_dht`); callers needing relay
 /// must use that path.
 Future<String> storeOfflineEnvelope({
-  required List<int> recipientEphemeralPub,
+  required List<int> sharedSecret,
+  required List<int> recipientEd25519Pub,
   required List<int> payload,
   required int ttlSecs,
 }) => RustLib.instance.api.crateApiStoreOfflineEnvelope(
-  recipientEphemeralPub: recipientEphemeralPub,
+  sharedSecret: sharedSecret,
+  recipientEd25519Pub: recipientEd25519Pub,
   payload: payload,
   ttlSecs: ttlSecs,
 );
 
-/// Poll blind mailboxes for the currently authenticated local identity.
-/// Derives query tokens for the current epoch + 7-day window, batched retrieves
-/// across the local cache plus the Kademlia DHT relay, returns inner
-/// Double-Ratchet ciphertexts, and purges each local envelope via signed Blind
-/// Deletion Receipt (DHT copies expire by TTL and are suppressed per-session
-/// via the consumed-ID cache).
+/// Poll mailbox routing tokens for the currently authenticated local identity.
+/// Verifies, decrypts, and transactionally stores each valid message before
+/// acknowledging the local or DHT copy. Failed validation or persistence leaves
+/// the source available for a later retry.
+/// The pairwise-secret routing token is not PIR and does not hide access patterns.
 Future<List<Uint8List>> pollBlindMailboxes() =>
     RustLib.instance.api.crateApiPollBlindMailboxes();
 
-/// Poll mailboxes for an arbitrary recipient public key (useful for tests / PIR).
-Future<List<Uint8List>> pollBlindMailboxesByPub({
-  required List<int> recipientEphemeralPub,
-}) => RustLib.instance.api.crateApiPollBlindMailboxesByPub(
-  recipientEphemeralPub: recipientEphemeralPub,
+/// Poll the local mailbox for an arbitrary pairwise X25519 shared secret (tests only).
+Future<List<Uint8List>> pollBlindMailboxesBySharedSecret({
+  required List<int> sharedSecret,
+}) => RustLib.instance.api.crateApiPollBlindMailboxesBySharedSecret(
+  sharedSecret: sharedSecret,
 );
 
 /// Clear all mailbox store (test helper)
@@ -1223,80 +1234,6 @@ Future<List<(String, String, PlatformInt64)>> getPollResults({
 
 Future<void> closePollApi({required String pollId}) =>
     RustLib.instance.api.crateApiClosePollApi(pollId: pollId);
-
-Future<String> createStoryApi({
-  required String mediaType,
-  required List<int> encryptedPayload,
-  required List<int> nonce,
-  String? caption,
-}) => RustLib.instance.api.crateApiCreateStoryApi(
-  mediaType: mediaType,
-  encryptedPayload: encryptedPayload,
-  nonce: nonce,
-  caption: caption,
-);
-
-Future<String> createStoryWithPrivacyApi({
-  required String mediaType,
-  required List<int> encryptedPayload,
-  required List<int> nonce,
-  String? caption,
-  required String privacy,
-}) => RustLib.instance.api.crateApiCreateStoryWithPrivacyApi(
-  mediaType: mediaType,
-  encryptedPayload: encryptedPayload,
-  nonce: nonce,
-  caption: caption,
-  privacy: privacy,
-);
-
-Future<List<(String, String, String, String?, PlatformInt64, PlatformInt64)>>
-getMyStories() => RustLib.instance.api.crateApiGetMyStories();
-
-Future<
-  List<
-    (
-      String,
-      String,
-      String,
-      String?,
-      PlatformInt64,
-      PlatformInt64,
-      String,
-      String,
-    )
-  >
->
-getAllStories() => RustLib.instance.api.crateApiGetAllStories();
-
-Future<void> deleteStoryApi({required String storyId}) =>
-    RustLib.instance.api.crateApiDeleteStoryApi(storyId: storyId);
-
-Future<void> markStoryViewedApi({required String storyId}) =>
-    RustLib.instance.api.crateApiMarkStoryViewedApi(storyId: storyId);
-
-Future<List<(String, PlatformInt64)>> getStoryViewersApi({
-  required String storyId,
-}) => RustLib.instance.api.crateApiGetStoryViewersApi(storyId: storyId);
-
-Future<void> muteStoryCreatorApi({required String creatorId}) =>
-    RustLib.instance.api.crateApiMuteStoryCreatorApi(creatorId: creatorId);
-
-Future<void> unmuteStoryCreatorApi({required String creatorId}) =>
-    RustLib.instance.api.crateApiUnmuteStoryCreatorApi(creatorId: creatorId);
-
-Future<List<String>> getMutedStoryCreatorsApi() =>
-    RustLib.instance.api.crateApiGetMutedStoryCreatorsApi();
-
-Future<String> replyToStoryApi({
-  required String storyId,
-  required String text,
-}) =>
-    RustLib.instance.api.crateApiReplyToStoryApi(storyId: storyId, text: text);
-
-Future<List<(String, String, String, PlatformInt64)>> getStoryRepliesApi({
-  required String storyId,
-}) => RustLib.instance.api.crateApiGetStoryRepliesApi(storyId: storyId);
 
 Future<String> scheduleMessageApi({
   required String conversationId,
@@ -1760,148 +1697,6 @@ Future<List<String>> getBroadcastRecipientsApi({required String broadcastId}) =>
       broadcastId: broadcastId,
     );
 
-Future<BotInfo> createBot({required String name, String? token}) =>
-    RustLib.instance.api.crateApiCreateBot(name: name, token: token);
-
-Future<void> deleteBot({required String botId}) =>
-    RustLib.instance.api.crateApiDeleteBot(botId: botId);
-
-Future<List<BotInfo>> listBots() => RustLib.instance.api.crateApiListBots();
-
-Future<List<BotCommand>> getBotCommands({required String botId}) =>
-    RustLib.instance.api.crateApiGetBotCommands(botId: botId);
-
-Future<void> setBotCommands({
-  required String botId,
-  required List<BotCommand> commands,
-}) => RustLib.instance.api.crateApiSetBotCommands(
-  botId: botId,
-  commands: commands,
-);
-
-Future<void> grantBotPermission({
-  required String botId,
-  required String userId,
-  required String permission,
-}) => RustLib.instance.api.crateApiGrantBotPermission(
-  botId: botId,
-  userId: userId,
-  permission: permission,
-);
-
-Future<void> revokeBotPermission({
-  required String botId,
-  required String userId,
-  required String permission,
-}) => RustLib.instance.api.crateApiRevokeBotPermission(
-  botId: botId,
-  userId: userId,
-  permission: permission,
-);
-
-Future<bool> checkBotPermission({
-  required String botId,
-  required String userId,
-  required String permission,
-}) => RustLib.instance.api.crateApiCheckBotPermission(
-  botId: botId,
-  userId: userId,
-  permission: permission,
-);
-
-Future<String> handleBotMessage({
-  required String botId,
-  required String senderId,
-  required String text,
-  required String signatureB64,
-}) => RustLib.instance.api.crateApiHandleBotMessage(
-  botId: botId,
-  senderId: senderId,
-  text: text,
-  signatureB64: signatureB64,
-);
-
-Future<String> handleBotMessageAsync({
-  required String botId,
-  required String senderId,
-  required String text,
-  required String signatureB64,
-}) => RustLib.instance.api.crateApiHandleBotMessageAsync(
-  botId: botId,
-  senderId: senderId,
-  text: text,
-  signatureB64: signatureB64,
-);
-
-Future<PaymentInfo> createInvoice({
-  required String recipientId,
-  required PlatformInt64 amount,
-  required String currency,
-}) => RustLib.instance.api.crateApiCreateInvoice(
-  recipientId: recipientId,
-  amount: amount,
-  currency: currency,
-);
-
-Future<PaymentInfo> payInvoice({required String invoiceId, String? senderId}) =>
-    RustLib.instance.api.crateApiPayInvoice(
-      invoiceId: invoiceId,
-      senderId: senderId,
-    );
-
-Future<List<PaymentInfo>> getPaymentHistory({
-  String? userId,
-  PlatformInt64? limit,
-}) => RustLib.instance.api.crateApiGetPaymentHistory(
-  userId: userId,
-  limit: limit,
-);
-
-Future<PaymentInfo?> getPaymentByInvoice({required String invoiceId}) =>
-    RustLib.instance.api.crateApiGetPaymentByInvoice(invoiceId: invoiceId);
-
-Future<String> stripeCreatePaymentIntentStub({
-  required PlatformInt64 amount,
-  required String currency,
-}) => RustLib.instance.api.crateApiStripeCreatePaymentIntentStub(
-  amount: amount,
-  currency: currency,
-);
-
-Future<String> solanaCreatePayRequestStub({
-  required String recipient,
-  required PlatformInt64 amount,
-}) => RustLib.instance.api.crateApiSolanaCreatePayRequestStub(
-  recipient: recipient,
-  amount: amount,
-);
-
-/// Payer attaches external settlement proof (Stripe PI ID / Solana tx
-/// signature / manual receipt ref). Format-validated only; funds verified
-/// outside the app. Moves invoice to awaiting_verification.
-Future<PaymentInfo> submitSettlementProof({
-  required String invoiceId,
-  required String provider,
-  required String settlementRef,
-}) => RustLib.instance.api.crateApiSubmitSettlementProof(
-  invoiceId: invoiceId,
-  provider: provider,
-  settlementRef: settlementRef,
-);
-
-/// Recipient confirms after verifying the external settlement.
-/// Only the invoice recipient can complete.
-Future<PaymentInfo> confirmSettlement({required String invoiceId}) =>
-    RustLib.instance.api.crateApiConfirmSettlement(invoiceId: invoiceId);
-
-/// Cancel a pending / awaiting_verification invoice (payer or recipient).
-Future<PaymentInfo> cancelInvoice({required String invoiceId}) =>
-    RustLib.instance.api.crateApiCancelInvoice(invoiceId: invoiceId);
-
-/// Real settlement instructions for an invoice (no fabrication).
-Future<String> settlementInstructions({required String invoiceId}) =>
-    RustLib.instance.api.crateApiSettlementInstructions(invoiceId: invoiceId);
-
 String aiSummarize({required String text, int? maxSentences}) => RustLib
     .instance
     .api
@@ -2154,70 +1949,6 @@ abstract class X3DhSessionKeys implements RustOpaqueInterface {}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<fn (String)>>
 abstract class FnString implements RustOpaqueInterface {}
-
-class BotCommand {
-  final String name;
-  final String description;
-  final String permission;
-
-  const BotCommand({
-    required this.name,
-    required this.description,
-    required this.permission,
-  });
-
-  @override
-  int get hashCode =>
-      name.hashCode ^ description.hashCode ^ permission.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is BotCommand &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          description == other.description &&
-          permission == other.permission;
-}
-
-class BotInfo {
-  final String botId;
-  final String name;
-  final String token;
-  final String ownerId;
-  final List<BotCommand> commands;
-  final bool isActive;
-
-  const BotInfo({
-    required this.botId,
-    required this.name,
-    required this.token,
-    required this.ownerId,
-    required this.commands,
-    required this.isActive,
-  });
-
-  @override
-  int get hashCode =>
-      botId.hashCode ^
-      name.hashCode ^
-      token.hashCode ^
-      ownerId.hashCode ^
-      commands.hashCode ^
-      isActive.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is BotInfo &&
-          runtimeType == other.runtimeType &&
-          botId == other.botId &&
-          name == other.name &&
-          token == other.token &&
-          ownerId == other.ownerId &&
-          commands == other.commands &&
-          isActive == other.isActive;
-}
 
 /// Call Signaling Types
 enum CallSignalType {
@@ -2523,62 +2254,10 @@ class ParticipantMediaState {
           joinedAt == other.joinedAt;
 }
 
-class PaymentInfo {
-  final String paymentId;
-  final String invoiceId;
-  final String senderId;
-  final String recipientId;
-  final PlatformInt64 amount;
-  final String currency;
-  final String status;
-  final PlatformInt64 createdAt;
-  final PlatformInt64? completedAt;
-
-  const PaymentInfo({
-    required this.paymentId,
-    required this.invoiceId,
-    required this.senderId,
-    required this.recipientId,
-    required this.amount,
-    required this.currency,
-    required this.status,
-    required this.createdAt,
-    this.completedAt,
-  });
-
-  @override
-  int get hashCode =>
-      paymentId.hashCode ^
-      invoiceId.hashCode ^
-      senderId.hashCode ^
-      recipientId.hashCode ^
-      amount.hashCode ^
-      currency.hashCode ^
-      status.hashCode ^
-      createdAt.hashCode ^
-      completedAt.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PaymentInfo &&
-          runtimeType == other.runtimeType &&
-          paymentId == other.paymentId &&
-          invoiceId == other.invoiceId &&
-          senderId == other.senderId &&
-          recipientId == other.recipientId &&
-          amount == other.amount &&
-          currency == other.currency &&
-          status == other.status &&
-          createdAt == other.createdAt &&
-          completedAt == other.completedAt;
-}
-
-/// Pre-key bundle for async X3DH handshake
+/// FFI DTO for publishing and transporting a complete pre-key bundle.
 ///
-/// signed prekey); `identity_x25519_key` is the X25519 DH identity that
-/// hybrid X3DH actually runs DH over. The two curves MUST NOT be confused:
-/// passing the Ed key as an X key silently produces mismatched roots.
+/// This remains distinct from `core_crypto::x3dh::PreKeyBundle`, which is a
+/// reduced core-domain input to a handshake and intentionally omits FFI fields.
 class PrekeyBundle {
   final String bundleId;
   final Uint8List identityKey;

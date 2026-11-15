@@ -9,6 +9,7 @@ mod tests {
     use core_crypto::x3dh::{initiate_hybrid_x3dh, respond_hybrid_x3dh, verify_prekey_bundle};
     use rand::RngCore;
     use std::sync::Arc;
+    use x25519_dalek::{PublicKey, StaticSecret};
     use zeroize::Zeroize;
 
     fn initialize_session_test_db() -> tempfile::TempDir {
@@ -28,6 +29,26 @@ mod tests {
         let bob_pub = bob.d_h_pub.to_bytes();
         let alice = DoubleRatchet::new(root, true, Some(bob_pub)).unwrap();
         (alice, bob)
+    }
+
+    #[test]
+    fn mailbox_pairwise_slot_is_equal_for_both_x25519_endpoints() {
+        let alice_private = [3u8; 32];
+        let bob_private = [9u8; 32];
+        let alice_secret = StaticSecret::from(alice_private);
+        let bob_secret = StaticSecret::from(bob_private);
+        let alice_public = PublicKey::from(&alice_secret);
+        let bob_public = PublicKey::from(&bob_secret);
+
+        let alice_shared =
+            crate::crypto::x25519_shared_secret(&alice_private, bob_public.as_bytes()).unwrap();
+        let bob_shared =
+            crate::crypto::x25519_shared_secret(&bob_private, alice_public.as_bytes()).unwrap();
+        assert_eq!(alice_shared, bob_shared);
+
+        let alice_slot = p2p_network::mailbox::derive_mailbox_slot_default(&alice_shared).unwrap();
+        let bob_slot = p2p_network::mailbox::derive_mailbox_slot_default(&bob_shared).unwrap();
+        assert_eq!(alice_slot, bob_slot);
     }
 
     #[test]

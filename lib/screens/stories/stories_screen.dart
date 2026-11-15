@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'package:ghost_sovereign/src/rust/api.dart' as rust;
+import 'package:ghost_sovereign/src/rust/api/stories.dart' as rust_stories;
 
 // ---------------------------------------------------------------------------
 // Models & helpers
@@ -158,7 +159,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
     try {
       // My stories (stable) + peer feed (previously dead code path).
       // Merge by storyId so own + contacts' 24h stories both render.
-      final rawMine = await rust.getMyStories();
+      final rawMine = await rust_stories.getMyStories();
       final mine = rawMine
           .map((s) {
             final caption = s.$4;
@@ -176,7 +177,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
       final all = <StoryEntry>[...mine];
       final seen = all.map((s) => s.storyId).toSet();
       try {
-        final rawAll = await rust.getAllStories();
+        final rawAll = await rust_stories.getAllStories();
         for (final s in rawAll) {
           if (seen.contains(s.$1)) continue;
           final entry = StoryEntry(
@@ -200,7 +201,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
       // Merge local muted state
       _mutedLocal.addAll(ref.read(mutedCreatorsProvider));
       try {
-        final muted = await rust.getMutedStoryCreatorsApi();
+        final muted = await rust_stories.getMutedStoryCreatorsApi();
         _mutedLocal.addAll(muted);
       } catch (e) {
         final _ = e;
@@ -449,7 +450,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
     final payload = caption
         .codeUnits; // Rust seals the payload with XChaCha20-Poly1305 before storage.
     try {
-      final sid = await rust.createStoryWithPrivacyApi(
+      final sid = await rust_stories.createStoryWithPrivacyApi(
         mediaType: 'text',
         encryptedPayload: payload,
         nonce: nonce,
@@ -523,7 +524,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
     final nonce = _randomNonce();
     // Rust seals the payload with XChaCha20-Poly1305. Size was validated above.
     try {
-      final sid = await rust.createStoryWithPrivacyApi(
+      final sid = await rust_stories.createStoryWithPrivacyApi(
         mediaType: mediaType,
         encryptedPayload: bytes,
         nonce: nonce,
@@ -585,7 +586,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
       list.add(ViewerRecord(me, DateTime.now().millisecondsSinceEpoch));
     }
     try {
-      await rust.markStoryViewedApi(storyId: storyId);
+      await rust_stories.markStoryViewedApi(storyId: storyId);
     } catch (_) {
       // Keep the local marker for immediate UX; Rust remains authoritative.
     }
@@ -640,7 +641,7 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen>
     );
     if (confirm != true) return;
     try {
-      await rust.deleteStoryApi(storyId: storyId);
+      await rust_stories.deleteStoryApi(storyId: storyId);
       // Durable Rust deletion cascades viewers/replies; local purge is for instant UX.
       _stories.removeWhere((s) => s.storyId == storyId);
       _viewers.remove(storyId);
@@ -2315,7 +2316,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   Future<void> _showViewers(String storyId) async {
     final list = <ViewerRecord>[...(widget.viewers[storyId] ?? [])];
     try {
-      final persisted = await rust.getStoryViewersApi(storyId: storyId);
+      final persisted = await rust_stories.getStoryViewersApi(storyId: storyId);
       list
         ..clear()
         ..addAll(

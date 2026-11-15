@@ -13,6 +13,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:ghost_sovereign/src/legacy_mailbox_migration.dart';
 import 'package:ghost_sovereign/src/rust/api.dart' as rust;
+import 'package:ghost_sovereign/src/rust/api/stories.dart' as rust_stories;
 import 'package:ghost_sovereign/models/channel.dart';
 import 'package:ghost_sovereign/services/notification_service.dart';
 import 'package:ghost_sovereign/models/message.dart' as message_model;
@@ -602,19 +603,17 @@ class RustService {
       }),
     );
     _scheduledTimer?.cancel();
-    _scheduledTimer = Timer.periodic(
-      const Duration(seconds: 15),
-      (_) {
-        unawaited(
-          _checkScheduledDue().catchError((
-            Object error,
-            StackTrace stackTrace,
-          ) {
-            _reportRustServiceError('Scheduled message processing', error, stackTrace);
-          }),
-        );
-      },
-    );
+    _scheduledTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      unawaited(
+        _checkScheduledDue().catchError((Object error, StackTrace stackTrace) {
+          _reportRustServiceError(
+            'Scheduled message processing',
+            error,
+            stackTrace,
+          );
+        }),
+      );
+    });
   }
 
   void _scheduleInboxReconnect() {
@@ -634,9 +633,7 @@ class RustService {
       final senderId = d.$3;
       final plaintextBytes = d.$4;
       if (senderId != _state.myPeerId) continue;
-      final peerId = convId.startsWith('conv_')
-          ? convId.substring(5)
-          : convId;
+      final peerId = convId.startsWith('conv_') ? convId.substring(5) : convId;
       final plaintext = String.fromCharCodes(plaintextBytes);
       if (plaintext.trim().isEmpty) continue;
       await sendTextAction(peerId, plaintext);
@@ -2536,7 +2533,9 @@ class RustService {
 
     final first = sessionKeys.first;
     if (first is! Map) {
-      throw const FormatException('Rust returned an invalid session-key record');
+      throw const FormatException(
+        'Rust returned an invalid session-key record',
+      );
     }
     final sessionKeyId = first['sessionKeyId'];
     if (sessionKeyId is! String || sessionKeyId.trim().isEmpty) {
@@ -2545,13 +2544,8 @@ class RustService {
     return sessionKeyId;
   }
 
-  Future<String?> _getSessionKeyBase64(
-    String sessionKeyId,
-    String peerId,
-  ) => rust.getSessionKeyBase64(
-    sessionKeyId: sessionKeyId,
-    peerId: peerId,
-  );
+  Future<String?> _getSessionKeyBase64(String sessionKeyId, String peerId) =>
+      rust.getSessionKeyBase64(sessionKeyId: sessionKeyId, peerId: peerId);
 
   // P1: Durable conversation pin/mute/archive/folder/unread (DB-backed + in-memory cache + hydration)
   final Map<String, bool> _pinned = {};
@@ -2632,7 +2626,8 @@ class RustService {
     final norm = conversationId.startsWith('conv_')
         ? conversationId.substring(5)
         : conversationId;
-    final cached = _state.messages[norm] ?? _state.messages[conversationId] ?? [];
+    final cached =
+        _state.messages[norm] ?? _state.messages[conversationId] ?? [];
     // SimMessage.id is stableMessageId(wireId), so send a conversation-level
     // read marker; callers with wire IDs can send individual receipts.
     if (cached.any((m) => m.senderId != _state.myPeerId)) {
@@ -2719,11 +2714,10 @@ class RustService {
   Future<int> indexMessageTokens(
     String messageId,
     String decryptedContent,
-  ) async =>
-      (await rust.indexMessageTokens(
-        messageId: messageId,
-        decryptedContent: decryptedContent,
-      )).toInt();
+  ) async => (await rust.indexMessageTokens(
+    messageId: messageId,
+    decryptedContent: decryptedContent,
+  )).toInt();
 
   Future<List<String>> getSearchTokens(String messageId) =>
       rust.getSearchTokensForMessage(messageId: messageId);
@@ -2920,7 +2914,7 @@ class RustService {
   Future<List<(String, String, String, String?, int, int)>>
   getMyStoriesList() async {
     try {
-      return await rust.getMyStories();
+      return await rust_stories.getMyStories();
     } catch (_) {
       return [];
     }
@@ -2932,7 +2926,7 @@ class RustService {
     required List<int> nonce,
     String? caption,
   }) async {
-    return rust.createStoryApi(
+    return rust_stories.createStoryApi(
       mediaType: mediaType,
       encryptedPayload: encryptedPayload,
       nonce: nonce,
@@ -3070,10 +3064,8 @@ class RustService {
     _channelsCache.remove(channelId);
   }
 
-  Future<String> createBroadcastList(
-    String name,
-    List<String> recipients,
-  ) => rust.createBroadcastList(name: name, recipientIds: recipients);
+  Future<String> createBroadcastList(String name, List<String> recipients) =>
+      rust.createBroadcastList(name: name, recipientIds: recipients);
 
   Future<String> sendBroadcastMessage(String broadcastId, String text) =>
       rust.sendBroadcastMessage(broadcastId: broadcastId, text: text);
@@ -3199,9 +3191,7 @@ class RustService {
   }
 
   Future<bool> getConversationReadReceipts(String conversationId) async {
-    return rust.getConversationReadReceipts(
-      conversationId: conversationId,
-    );
+    return rust.getConversationReadReceipts(conversationId: conversationId);
   }
 
   // --- Typing Indicators (per-conversation + global) ---
@@ -3333,10 +3323,7 @@ class RustService {
     String username,
     List<int> signature,
   ) async {
-    return rust.verifyUsernameClaim(
-      username: username,
-      signature: signature,
-    );
+    return rust.verifyUsernameClaim(username: username, signature: signature);
   }
 
   Future<void> consumeUsernameClaim(String username) async {

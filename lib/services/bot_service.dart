@@ -1,5 +1,5 @@
-
 import 'package:ghost_sovereign/src/rust/api.dart' as rust;
+import 'package:ghost_sovereign/src/rust/api/bots.dart' as rust_bots;
 
 /// Dart wrapper for Rust Bot Platform.
 /// Provides register bot, send command, list bots. Falls back to local cache if Rust not init.
@@ -8,7 +8,11 @@ class BotCommandModel {
   final String name;
   final String description;
   final String permission;
-  const BotCommandModel({required this.name, required this.description, this.permission = 'any'});
+  const BotCommandModel({
+    required this.name,
+    required this.description,
+    this.permission = 'any',
+  });
 }
 
 class BotModel {
@@ -18,7 +22,14 @@ class BotModel {
   final String ownerId;
   final List<BotCommandModel> commands;
   final bool isActive;
-  const BotModel({required this.botId, required this.name, required this.token, required this.ownerId, this.commands = const [], this.isActive = true});
+  const BotModel({
+    required this.botId,
+    required this.name,
+    required this.token,
+    required this.ownerId,
+    this.commands = const [],
+    this.isActive = true,
+  });
 }
 
 class BotService {
@@ -27,7 +38,7 @@ class BotService {
   /// Register a new bot. Optionally provide a custom token.
   static Future<BotModel> registerBot(String name, {String? token}) async {
     if (name.trim().isEmpty) throw ArgumentError('Bot name cannot be empty');
-    final bot = await rust.createBot(name: name.trim(), token: token);
+    final bot = await rust_bots.createBot(name: name.trim(), token: token);
     final model = BotModel(
       botId: bot.botId,
       name: bot.name,
@@ -50,7 +61,7 @@ class BotService {
 
   static Future<List<BotModel>> listBots() async {
     try {
-      final bots = await rust.listBots();
+      final bots = await rust_bots.listBots();
       final mapped = bots
           .map(
             (bot) => BotModel(
@@ -83,7 +94,7 @@ class BotService {
 
   static Future<void> deleteBot(String botId) async {
     if (botId.trim().isEmpty) throw ArgumentError('botId cannot be empty');
-    await rust.deleteBot(botId: botId);
+    await rust_bots.deleteBot(botId: botId);
     _cache.remove(botId);
   }
 
@@ -100,7 +111,7 @@ class BotService {
       messageData: text.trim(),
       userId: senderId,
     );
-    return rust.handleBotMessage(
+    return rust_bots.handleBotMessage(
       botId: botId,
       senderId: senderId,
       text: text.trim(),
@@ -110,7 +121,7 @@ class BotService {
 
   static Future<List<BotCommandModel>> getCommands(String botId) async {
     try {
-      final commands = await rust.getBotCommands(botId: botId);
+      final commands = await rust_bots.getBotCommands(botId: botId);
       return commands
           .map(
             (command) => BotCommandModel(
@@ -126,12 +137,15 @@ class BotService {
     }
   }
 
-  static Future<void> setCommands(String botId, List<BotCommandModel> commands) async {
-    await rust.setBotCommands(
+  static Future<void> setCommands(
+    String botId,
+    List<BotCommandModel> commands,
+  ) async {
+    await rust_bots.setBotCommands(
       botId: botId,
       commands: commands
           .map(
-            (command) => rust.BotCommand(
+            (command) => rust_bots.BotCommand(
               name: command.name,
               description: command.description,
               permission: command.permission,
@@ -152,8 +166,12 @@ class BotService {
     }
   }
 
-  static Future<void> grantPermission(String botId, String userId, String permission) async {
-    await rust.grantBotPermission(
+  static Future<void> grantPermission(
+    String botId,
+    String userId,
+    String permission,
+  ) async {
+    await rust_bots.grantBotPermission(
       botId: botId,
       userId: userId,
       permission: permission,

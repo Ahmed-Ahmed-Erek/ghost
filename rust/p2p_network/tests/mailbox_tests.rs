@@ -65,11 +65,11 @@ fn test_alice_deposits_to_three_relays() {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// 2. Zero-knowledge: relay cannot inspect sender/recipient/plaintext
+// 2. The relay stores opaque ciphertext; routing tokens are publicly derived.
 // ──────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn test_relay_zero_knowledge() {
+fn test_relay_stores_ciphertext_without_plaintext() {
     let plaintext = b"top secret message for bob";
     let recipient_pub = recipient_ephemeral_pub();
     let (mut alice2, _bob2) = paired_ratchet([11u8; 32]).expect("paired ratchet setup");
@@ -183,8 +183,18 @@ fn test_bob_retrieves_and_deletes_with_ratchet() {
     payload2.extend_from_slice(&n2.to_be_bytes());
     payload2.extend_from_slice(&p_n2.to_be_bytes());
     payload2.extend_from_slice(&ct2);
-    let env2 = SealedEnvelope::new(slot_for_deletion, payload2, 3600).unwrap();
+    let shared_secret = [0x72; 32];
+    let env2 = SealedEnvelope::new_for_recipient(
+        slot_for_deletion,
+        payload2,
+        3600,
+        bob_ed_pub,
+        &shared_secret,
+    )
+    .unwrap();
     let env2_id = env2.envelope_id.clone();
+    let receipt_signing_key =
+        p2p_network::mailbox::derive_mailbox_receipt_signing_key(&shared_secret, &env2_id).unwrap();
     for r in fresh_relays.iter_mut() {
         r.store(env2.clone()).unwrap();
     }
@@ -195,10 +205,16 @@ fn test_bob_retrieves_and_deletes_with_ratchet() {
         let mut receipt = BlindDeletionReceipt {
             envelope_id: env.envelope_id.clone(),
             slot: env.slot,
-            recipient_pub: bob_ed_pub,
+            recipient_pub: receipt_signing_key.verifying_key().to_bytes(),
+            recipient_salt: Some(
+                p2p_network::mailbox::derive_recipient_salt(&shared_secret, &env.envelope_id)
+                    .unwrap(),
+            ),
+            recipient_binding: env.recipient_binding,
+            expires_at_ms: env.expires_at_ms,
             signature: Vec::new(),
         };
-        let sig = bob_signing_key.sign(&receipt.signing_bytes());
+        let sig = receipt_signing_key.sign(&receipt.signing_bytes());
         receipt.signature = sig.to_bytes().to_vec();
         assert!(receipt.verify().is_ok());
         let deleted = relay
@@ -230,6 +246,8 @@ fn test_storage_boundary_limits() {
     let big_payload = vec![0u8; MAX_ENVELOPE_BYTES + 1];
     let env_big = SealedEnvelope {
         slot,
+        recipient_pub: None,
+        recipient_binding: None,
         envelope_id: uuid::Uuid::new_v4().to_string(),
         created_at_ms: chrono::Utc::now().timestamp_millis(),
         expires_at_ms: chrono::Utc::now().timestamp_millis() + 3600 * 1000,
@@ -296,24 +314,41 @@ fn test_ttl_expiration_pruning() {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// 6. Additional zero-knowledge: slot derivation is HMAC with epoch salt
+// 6. Routing-token derivation is deterministic over a pairwise secret.
 // ──────────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn test_slot_epoch_isolation() {
-    let pk = [0x42; 32];
-    let slot_default = derive_mailbox_slot(&pk, DEFAULT_EPOCH_SALT).unwrap();
-    let slot_other = derive_mailbox_slot(&pk, b"other-epoch").unwrap();
+fn test_slot_derivation_is_deterministic_for_shared_secret() {
+    let shared_secret = [0x42; 32];
+    let slot_default = derive_mailbox_slot(&shared_secret, DEFAULT_EPOCH_SALT).unwrap();
+    let slot_other = derive_mailbox_slot(&shared_secret, b"other-epoch").unwrap();
     assert_ne!(slot_default, slot_other);
 
-    let pk2 = [0x43; 32];
-    let slot_pk2 = derive_mailbox_slot(&pk2, DEFAULT_EPOCH_SALT).unwrap();
-    assert_ne!(slot_default, slot_pk2);
+    let other_secret = [0x43; 32];
+    let other_slot = derive_mailbox_slot(&other_secret, DEFAULT_EPOCH_SALT).unwrap();
+    assert_ne!(slot_default, other_slot);
 
-    let window = derive_mailbox_slots_window(&pk, DEFAULT_EPOCH_SALT, 3).unwrap();
+    let window = derive_mailbox_slots_window(&shared_secret, DEFAULT_EPOCH_SALT, 3).unwrap();
     assert_eq!(window.len(), 3);
     assert_ne!(window[0], window[1]);
     assert_ne!(window[1], window[2]);
+}
+
+#[test]
+fn test_repeated_retrieval_keeps_envelope_available() {
+    let slot = derive_mailbox_slot(&[0x61; 32], DEFAULT_EPOCH_SALT).unwrap();
+    let payload = b"retry until durably stored".to_vec();
+    let envelope = SealedEnvelope::new(slot, payload.clone(), 3600).unwrap();
+    let envelope_id = envelope.envelope_id.clone();
+    let mut store = MailboxStore::new();
+    store.store(envelope).unwrap();
+
+    for _ in 0..2 {
+        let retrieved = store.retrieve(&[slot]);
+        assert_eq!(retrieved.len(), 1);
+        assert_eq!(retrieved[0].envelope_id, envelope_id);
+        assert_eq!(retrieved[0].unpadded_ciphertext().unwrap(), payload);
+    }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -323,16 +358,16 @@ fn test_slot_epoch_isolation() {
 #[test]
 fn test_ffi_store_and_poll_window() {
     let mut store = MailboxStore::new();
-    let recipient_pub = [0x55; 32];
-    let slot = derive_mailbox_slot(&recipient_pub, DEFAULT_EPOCH_SALT).unwrap();
+    let shared_secret = [0x55; 32];
+    let slot = derive_mailbox_slot(&shared_secret, DEFAULT_EPOCH_SALT).unwrap();
     let payload = b"ffi payload".to_vec();
     let env = SealedEnvelope::new(slot, payload.clone(), 86400).unwrap();
     // Verify padding occurred
     assert!(BUCKET_TIERS.contains(&env.ciphertext.len()));
     store.store(env).unwrap();
 
-    let mut query_slots = vec![derive_mailbox_slot(&recipient_pub, DEFAULT_EPOCH_SALT).unwrap()];
-    query_slots.extend(derive_mailbox_slots_window(&recipient_pub, DEFAULT_EPOCH_SALT, 7).unwrap());
+    let mut query_slots = vec![derive_mailbox_slot(&shared_secret, DEFAULT_EPOCH_SALT).unwrap()];
+    query_slots.extend(derive_mailbox_slots_window(&shared_secret, DEFAULT_EPOCH_SALT, 7).unwrap());
     query_slots.sort_unstable();
     query_slots.dedup();
     assert!(query_slots.contains(&slot));
@@ -343,16 +378,33 @@ fn test_ffi_store_and_poll_window() {
     let sk = SigningKey::from_bytes(&[0x99; 32]);
     let vk = sk.verifying_key();
     let slot2 = derive_mailbox_slot(&vk.to_bytes(), DEFAULT_EPOCH_SALT).unwrap();
-    let env2 = SealedEnvelope::new(slot2, b"second".to_vec(), 3600).unwrap();
+    let env2 = SealedEnvelope::new_for_recipient(
+        slot2,
+        b"second".to_vec(),
+        3600,
+        vk.to_bytes(),
+        &[0x73; 32],
+    )
+    .unwrap();
     let env2_id = env2.envelope_id.clone();
-    store.store(env2).unwrap();
+    let receipt_signing_key =
+        p2p_network::mailbox::derive_mailbox_receipt_signing_key(&[0x73; 32], &env2_id).unwrap();
+    store.store(env2.clone()).unwrap();
     let mut receipt = BlindDeletionReceipt {
         envelope_id: env2_id.clone(),
         slot: slot2,
-        recipient_pub: vk.to_bytes(),
+        recipient_pub: receipt_signing_key.verifying_key().to_bytes(),
+        recipient_salt: Some(
+            p2p_network::mailbox::derive_recipient_salt(&[0x73; 32], &env2_id).unwrap(),
+        ),
+        recipient_binding: env2.recipient_binding,
+        expires_at_ms: env2.expires_at_ms,
         signature: Vec::new(),
     };
-    receipt.signature = sk.sign(&receipt.signing_bytes()).to_bytes().to_vec();
+    receipt.signature = receipt_signing_key
+        .sign(&receipt.signing_bytes())
+        .to_bytes()
+        .to_vec();
     let deleted = store.delete_with_receipt(&receipt).unwrap();
     assert_eq!(deleted.envelope_id, env2_id);
 }

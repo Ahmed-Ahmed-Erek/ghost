@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     as frb;
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:ghost_sovereign/src/rust/api.dart' as rust;
+import 'package:ghost_sovereign/src/rust/api/payments.dart' as rust_payments;
 
 class PaymentModel {
   final String paymentId;
@@ -11,10 +11,12 @@ class PaymentModel {
   final String recipientId;
   final int amount;
   final String currency;
-  final String status; // pending|awaiting_verification|completed|failed|cancelled|expired
+  final String
+  status; // pending|awaiting_verification|completed|failed|cancelled|expired
   final int createdAt;
   final int? completedAt;
-  final String provider; // manual|stripe|solana (local, Rust authoritative after regen)
+  final String
+  provider; // manual|stripe|solana (local, Rust authoritative after regen)
   final String? settlementRef;
   const PaymentModel({
     required this.paymentId,
@@ -30,7 +32,13 @@ class PaymentModel {
     this.settlementRef,
   });
 
-  PaymentModel copyWith({String? status, int? completedAt, String? provider, String? settlementRef, String? senderId}) {
+  PaymentModel copyWith({
+    String? status,
+    int? completedAt,
+    String? provider,
+    String? settlementRef,
+    String? senderId,
+  }) {
     return PaymentModel(
       paymentId: paymentId,
       invoiceId: invoiceId,
@@ -53,7 +61,7 @@ class PaymentsService {
   static final Map<String, String> _proofByInvoice = {};
 
   static PaymentModel _fromRust(
-    rust.PaymentInfo p, {
+    rust_payments.PaymentInfo p, {
     String? provider,
     String? settlementRef,
   }) {
@@ -105,7 +113,9 @@ class PaymentsService {
     if (r.isEmpty) throw ArgumentError('settlement reference required');
     if (r.length > 256) throw ArgumentError('settlement reference too long');
     if (p == 'stripe') {
-      if (!(r.startsWith('pi_') || r.startsWith('ch_') || r.startsWith('in_'))) {
+      if (!(r.startsWith('pi_') ||
+          r.startsWith('ch_') ||
+          r.startsWith('in_'))) {
         throw ArgumentError('stripe reference must start with pi_, ch_ or in_');
       }
       if (r.length < 8 || !RegExp(r'^[A-Za-z0-9_]+$').hasMatch(r)) {
@@ -132,11 +142,12 @@ class PaymentsService {
     String currency = 'USD',
     String provider = 'manual',
   }) async {
-    if (recipientId.trim().isEmpty) throw ArgumentError('recipientId cannot be empty');
+    if (recipientId.trim().isEmpty)
+      throw ArgumentError('recipientId cannot be empty');
     validateAmount(amount);
     final cur = normalizeCurrency(currency);
     final prov = normalizeProvider(provider);
-    final result = await rust.createInvoice(
+    final result = await rust_payments.createInvoice(
       recipientId: recipientId.trim(),
       amount: frb.PlatformInt64Util.from(amount),
       currency: cur,
@@ -148,9 +159,13 @@ class PaymentsService {
 
   /// Payer step: submit a pending invoice for verification.
   /// Rust moves pending -> awaiting_verification (never auto-completes).
-  static Future<PaymentModel> payInvoice(String invoiceId, {String? senderId}) async {
-    if (invoiceId.trim().isEmpty) throw ArgumentError('invoiceId cannot be empty');
-    final result = await rust.payInvoice(
+  static Future<PaymentModel> payInvoice(
+    String invoiceId, {
+    String? senderId,
+  }) async {
+    if (invoiceId.trim().isEmpty)
+      throw ArgumentError('invoiceId cannot be empty');
+    final result = await rust_payments.payInvoice(
       invoiceId: invoiceId.trim(),
       senderId: senderId,
     );
@@ -177,7 +192,7 @@ class PaymentsService {
     validateSettlementRef(provider, settlementRef);
     final prov = normalizeProvider(provider);
     final normalizedRef = settlementRef.trim();
-    final result = await rust.submitSettlementProof(
+    final result = await rust_payments.submitSettlementProof(
       invoiceId: invoiceId.trim(),
       provider: prov,
       settlementRef: normalizedRef,
@@ -196,7 +211,7 @@ class PaymentsService {
     String? userId,
     int limit = 50,
   }) async {
-    final rows = await rust.getPaymentHistory(
+    final rows = await rust_payments.getPaymentHistory(
       userId: userId,
       limit: frb.PlatformInt64Util.from(limit),
     );
@@ -215,7 +230,9 @@ class PaymentsService {
   static Future<PaymentModel?> getByInvoice(String invoiceId) async {
     final invoiceKey = invoiceId.trim();
     if (invoiceKey.isEmpty) throw ArgumentError('invoiceId cannot be empty');
-    final result = await rust.getPaymentByInvoice(invoiceId: invoiceKey);
+    final result = await rust_payments.getPaymentByInvoice(
+      invoiceId: invoiceKey,
+    );
     if (result == null) return null;
     return _fromRust(
       result,
@@ -232,7 +249,8 @@ class PaymentsService {
   /// Parse a ghost_pay:// QR back into fields. Throws on malformed input.
   static Map<String, String> parseQrData(String data) {
     final raw = data.trim();
-    if (!raw.startsWith('ghost_pay://')) throw ArgumentError('not a ghost_pay QR');
+    if (!raw.startsWith('ghost_pay://'))
+      throw ArgumentError('not a ghost_pay QR');
     final rest = raw.substring('ghost_pay://'.length);
     final qIdx = rest.indexOf('?');
     final invoiceId = (qIdx == -1 ? rest : rest.substring(0, qIdx)).trim();
@@ -241,7 +259,8 @@ class PaymentsService {
     if (qIdx != -1) {
       for (final part in rest.substring(qIdx + 1).split('&')) {
         final kv = part.split('=');
-        if (kv.length == 2 && kv[0].isNotEmpty) out[kv[0]] = Uri.decodeComponent(kv[1]);
+        if (kv.length == 2 && kv[0].isNotEmpty)
+          out[kv[0]] = Uri.decodeComponent(kv[1]);
       }
     }
     return out;
@@ -263,7 +282,7 @@ class PaymentsService {
   static Future<String> stripeIntent(int amount, String currency) async {
     validateAmount(amount);
     final cur = normalizeCurrency(currency);
-    return rust.stripeCreatePaymentIntentStub(
+    return rust_payments.stripeCreatePaymentIntentStub(
       amount: frb.PlatformInt64Util.from(amount),
       currency: cur,
     );
@@ -272,7 +291,7 @@ class PaymentsService {
   static Future<String> solanaRequest(String recipient, int amount) async {
     validateAmount(amount);
     if (recipient.trim().isEmpty) throw ArgumentError('recipient required');
-    return rust.solanaCreatePayRequestStub(
+    return rust_payments.solanaCreatePayRequestStub(
       recipient: recipient.trim(),
       amount: frb.PlatformInt64Util.from(amount),
     );

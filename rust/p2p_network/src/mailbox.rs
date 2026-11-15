@@ -1,13 +1,18 @@
-//! Zero-Knowledge Blind Mailbox Routing Protocol
-//! Offline Asynchronous Message Delivery defeating centralized servers.
+//! Mailbox Routing
+//! Offline asynchronous message delivery via local storage and a DHT relay.
 //!
 //! Design:
-//! - Slot = HMAC-SHA256(key=RecipientEphemeralPublicKey (32), msg=EpochSalt)
-//!   Single-use token per epoch; relay nodes see only opaque 32-byte slot.
+//! - Slot = HMAC-SHA256(key=pairwise X25519 shared secret, msg=domain || epoch salt).
+//!   This prevents observers without either endpoint's private X25519 key from
+//!   deriving the slot, but does not provide PIR or hide access patterns.
 //! - SealedEnvelope: outer TTL container (max 7 days) around inner Double-Ratchet ciphertext.
 //! - Relay storage: 200 MiB aggregate, 64 KiB per envelope, FIFO eviction + expiration pruning.
-//! - PIR-like retrieval: recipient derives query tokens for recent epochs and batched fetch.
-//! - Blind Deletion Receipt: Ed25519 signature over (envelope_id || slot) by recipient.
+//! - Batched retrieval checks multiple routing tokens; this is not PIR.
+//! - Blind Deletion Receipt: recipient Ed25519 signature bound to envelope ID,
+//!   slot, expiry, and a per-envelope secret salt.
+//!
+//! Pairwise-secret routing prevents passive computation of a slot from public
+//! identities, but does not provide PIR or production-grade DHT deletion.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -15,7 +20,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 type HmacSha256 = Hmac<Sha256>;
@@ -120,15 +125,14 @@ pub enum MailboxError {
 
 pub type Result<T> = std::result::Result<T, MailboxError>;
 
-/// Derive ephemeral single-use mailbox slot identifier.
-/// MailboxSlot = HMAC-SHA256(key=RecipientEphemeralPublicKey, msg=EpochSalt)
-/// Ensures relay zero-knowledge of sender/recipient identities.
-pub fn derive_mailbox_slot(
-    recipient_ephemeral_pub: &[u8; 32],
-    epoch_salt: &[u8],
-) -> Result<[u8; 32]> {
-    let mut mac = HmacSha256::new_from_slice(recipient_ephemeral_pub)
-        .map_err(|_| MailboxError::InvalidKeyLength)?;
+/// Derive a mailbox routing token from a pairwise X25519 shared secret.
+///
+/// The caller must pass a secret established between the sender and recipient;
+/// public keys or other public values are not valid substitutes.
+pub fn derive_mailbox_slot(shared_secret: &[u8; 32], epoch_salt: &[u8]) -> Result<[u8; 32]> {
+    let mut mac =
+        HmacSha256::new_from_slice(shared_secret).map_err(|_| MailboxError::InvalidKeyLength)?;
+    mac.update(b"ghost:mailbox-slot:v2:");
     mac.update(epoch_salt);
     let res = mac.finalize().into_bytes();
     let mut out = [0u8; 32];
@@ -136,15 +140,75 @@ pub fn derive_mailbox_slot(
     Ok(out)
 }
 
-/// Convenience: derive with default epoch salt (current epoch).
-pub fn derive_mailbox_slot_default(recipient_ephemeral_pub: &[u8; 32]) -> Result<[u8; 32]> {
-    derive_mailbox_slot(recipient_ephemeral_pub, DEFAULT_EPOCH_SALT)
+/// Derive with the fixed default epoch salt.
+pub fn derive_mailbox_slot_default(shared_secret: &[u8; 32]) -> Result<[u8; 32]> {
+    derive_mailbox_slot(shared_secret, DEFAULT_EPOCH_SALT)
 }
 
-/// Derive slots for a window of epoch salts (e.g., last 7 daily salts) for polling.
-/// Each salt is `base_salt || epoch_index_be`.
+/// Bind a recipient identity to one envelope without publishing the identity
+/// key in the relay record. The pairwise secret makes the binding
+/// unguessable to observers who know the recipient's public identity.
+pub fn derive_recipient_salt(shared_secret: &[u8; 32], envelope_id: &str) -> Result<[u8; 32]> {
+    let mut mac =
+        HmacSha256::new_from_slice(shared_secret).map_err(|_| MailboxError::InvalidKeyLength)?;
+    mac.update(b"ghost:mailbox-recipient-salt:v1:");
+    mac.update(&(envelope_id.len() as u64).to_be_bytes());
+    mac.update(envelope_id.as_bytes());
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&mac.finalize().into_bytes());
+    Ok(out)
+}
+
+/// Commit to one recipient identity using its per-envelope secret salt.
+pub fn recipient_binding_for(
+    envelope_id: &str,
+    recipient_public_key: &[u8; 32],
+    recipient_salt: &[u8; 32],
+) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update(b"ghost:mailbox-recipient-binding:v1:");
+    hash.update(&(envelope_id.len() as u64).to_be_bytes());
+    hash.update(envelope_id.as_bytes());
+    hash.update(recipient_public_key);
+    hash.update(recipient_salt);
+    hash.finalize().into()
+}
+
+/// Derive an envelope-scoped signing identity from the pairwise secret. Its
+/// public key is unlinkable across envelopes and is not the user's identity.
+pub fn derive_mailbox_receipt_signing_key(
+    shared_secret: &[u8; 32],
+    envelope_id: &str,
+) -> Result<ed25519_dalek::SigningKey> {
+    let mut mac =
+        HmacSha256::new_from_slice(shared_secret).map_err(|_| MailboxError::InvalidKeyLength)?;
+    mac.update(b"ghost:mailbox-receipt-signing-key:v1:");
+    mac.update(&(envelope_id.len() as u64).to_be_bytes());
+    mac.update(envelope_id.as_bytes());
+    let seed: [u8; 32] = mac.finalize().into_bytes().into();
+    Ok(ed25519_dalek::SigningKey::from_bytes(&seed))
+}
+
+/// Derive an old public-key mailbox token for a bounded compatibility read.
+/// New envelopes must never be published using this derivation.
+pub fn derive_legacy_public_mailbox_slot(
+    recipient_public_key: &[u8; 32],
+    epoch_salt: &[u8],
+) -> Result<[u8; 32]> {
+    let mut mac = HmacSha256::new_from_slice(recipient_public_key)
+        .map_err(|_| MailboxError::InvalidKeyLength)?;
+    mac.update(epoch_salt);
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&mac.finalize().into_bytes());
+    Ok(out)
+}
+
+/// Derive tokens for indexed salts, each `base_salt || index_be`.
+///
+/// The indices are not timestamps; a time-based rotation scheme must supply
+/// and synchronize its own epoch value.
 pub fn derive_mailbox_slots_window(
-    recipient_ephemeral_pub: &[u8; 32],
+    shared_secret: &[u8; 32],
     base_salt: &[u8],
     window: usize,
 ) -> Result<Vec<[u8; 32]>> {
@@ -152,7 +216,7 @@ pub fn derive_mailbox_slots_window(
         .map(|i| {
             let mut salt = base_salt.to_vec();
             salt.extend_from_slice(&(i as u64).to_be_bytes());
-            derive_mailbox_slot(recipient_ephemeral_pub, &salt)
+            derive_mailbox_slot(shared_secret, &salt)
         })
         .collect()
 }
@@ -172,8 +236,14 @@ fn now_ms() -> i64 {
 /// Inner `ciphertext` is opaque Double-Ratchet payload; relay never inspects.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SealedEnvelope {
-    /// Blind slot token derived from recipient ephemeral pub + epoch salt.
+    /// Routing token derived from a pairwise X25519 shared secret and epoch salt.
     pub slot: [u8; 32],
+    /// Recipient identity stored by the legacy public-binding format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient_pub: Option<[u8; 32]>,
+    /// Per-envelope identity binding keyed by the pairwise X25519 secret.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient_binding: Option<[u8; 32]>,
     /// Unique envelope identifier (UUID v4 string).
     pub envelope_id: String,
     /// Creation timestamp (unix ms).
@@ -203,12 +273,37 @@ impl SealedEnvelope {
         let expires = created + (ttl_secs as i64) * 1000;
         Ok(Self {
             slot,
+            recipient_pub: None,
+            recipient_binding: None,
             envelope_id: uuid::Uuid::new_v4().to_string(),
             created_at_ms: created,
             expires_at_ms: expires,
             ttl_secs,
             ciphertext: padded,
         })
+    }
+
+    /// Create an envelope with a pairwise-secret binding to the recipient.
+    /// The identity parameter remains for source compatibility but is never
+    /// serialized; a per-envelope public key is derived from the shared secret.
+    pub fn new_for_recipient(
+        slot: [u8; 32],
+        ciphertext: Vec<u8>,
+        ttl_secs: u32,
+        _recipient_identity_pub: [u8; 32],
+        shared_secret: &[u8; 32],
+    ) -> Result<Self> {
+        let mut envelope = Self::new(slot, ciphertext, ttl_secs)?;
+        let recipient_salt = derive_recipient_salt(shared_secret, &envelope.envelope_id)?;
+        let receipt_pub = derive_mailbox_receipt_signing_key(shared_secret, &envelope.envelope_id)?
+            .verifying_key()
+            .to_bytes();
+        envelope.recipient_binding = Some(recipient_binding_for(
+            &envelope.envelope_id,
+            &receipt_pub,
+            &recipient_salt,
+        ));
+        Ok(envelope)
     }
 
     /// Create from already-padded ciphertext (used for persistence reload without re-padding).
@@ -228,6 +323,8 @@ impl SealedEnvelope {
         }
         Ok(Self {
             slot,
+            recipient_pub: None,
+            recipient_binding: None,
             envelope_id,
             created_at_ms,
             expires_at_ms,
@@ -260,22 +357,55 @@ impl SealedEnvelope {
     }
 }
 
-/// Signed Blind Deletion Receipt – proves recipient ownership of slot.
+/// Signed mailbox deletion receipt.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BlindDeletionReceipt {
     pub envelope_id: String,
     pub slot: [u8; 32],
     /// Recipient Ed25519 public key (32 bytes)
     pub recipient_pub: [u8; 32],
-    /// Ed25519 signature over (envelope_id || slot) – Vec for serde compat (64 bytes)
+    /// Per-envelope pairwise-secret salt, revealed only in the signed receipt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient_salt: Option<[u8; 32]>,
+    /// Public recipient commitment copied from the original envelope.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipient_binding: Option<[u8; 32]>,
+    /// Expiration of the envelope being acknowledged; zero is legacy format.
+    #[serde(default)]
+    pub expires_at_ms: i64,
+    /// Ed25519 signature over the envelope identity and deletion binding.
     pub signature: Vec<u8>,
 }
 
 impl BlindDeletionReceipt {
     pub fn signing_bytes(&self) -> Vec<u8> {
+        if self.expires_at_ms == 0 && self.recipient_salt.is_none() {
+            let mut legacy = Vec::with_capacity(self.envelope_id.len() + 32);
+            legacy.extend_from_slice(self.envelope_id.as_bytes());
+            legacy.extend_from_slice(&self.slot);
+            return legacy;
+        }
+
         let mut b = Vec::with_capacity(self.envelope_id.len() + 32);
+        b.extend_from_slice(b"ghost:mailbox-delete:v2:");
+        b.extend_from_slice(&(self.envelope_id.len() as u64).to_be_bytes());
         b.extend_from_slice(self.envelope_id.as_bytes());
         b.extend_from_slice(&self.slot);
+        match self.recipient_salt {
+            Some(salt) => {
+                b.push(1);
+                b.extend_from_slice(&salt);
+            }
+            None => b.push(0),
+        }
+        match self.recipient_binding {
+            Some(binding) => {
+                b.push(1);
+                b.extend_from_slice(&binding);
+            }
+            None => b.push(0),
+        }
+        b.extend_from_slice(&self.expires_at_ms.to_be_bytes());
         b
     }
 
@@ -295,11 +425,46 @@ impl BlindDeletionReceipt {
         let sig = Signature::from_bytes(&sig_bytes);
         vk.verify(&self.signing_bytes(), &sig)
             .map_err(|_| MailboxError::InvalidSignature)?;
+        match (self.recipient_binding, self.recipient_salt) {
+            (Some(binding), Some(salt)) if self.expires_at_ms > 0 => {
+                if recipient_binding_for(&self.envelope_id, &self.recipient_pub, &salt) != binding {
+                    return Err(MailboxError::InvalidSignature);
+                }
+            }
+            (None, None) if self.expires_at_ms >= 0 => {}
+            _ => return Err(MailboxError::InvalidSignature),
+        }
         Ok(())
+    }
+
+    /// Check that this signed receipt is bound to this exact envelope.
+    pub fn matches_envelope(&self, envelope: &SealedEnvelope) -> bool {
+        if self.slot != envelope.slot
+            || self.envelope_id != envelope.envelope_id
+            || (self.expires_at_ms != 0 && self.expires_at_ms != envelope.expires_at_ms)
+        {
+            return false;
+        }
+
+        match envelope.recipient_binding {
+            Some(binding) => {
+                self.recipient_binding == Some(binding)
+                    && self.recipient_salt.is_some_and(|salt| {
+                        recipient_binding_for(&envelope.envelope_id, &self.recipient_pub, &salt)
+                            == binding
+                    })
+            }
+            None => {
+                self.recipient_salt.is_none()
+                    && self.recipient_binding.is_none()
+                    && envelope.recipient_pub == Some(self.recipient_pub)
+            }
+        }
     }
 }
 
 /// Mailbox Node Storage Engine – per-relay-node state.
+#[derive(Clone)]
 pub struct MailboxStore {
     /// slot -> list of envelopes (FIFO within slot)
     slots: HashMap<[u8; 32], Vec<SealedEnvelope>>,
@@ -375,7 +540,7 @@ impl MailboxStore {
         Ok(())
     }
 
-    /// Retrieve envelopes for a set of slot query tokens (batched PIR-like).
+    /// Retrieve envelopes for a batch of routing tokens.
     /// Returns clones; does not delete. Expired entries are filtered.
     pub fn retrieve(&mut self, query_slots: &[[u8; 32]]) -> Vec<SealedEnvelope> {
         self.prune_expired(None);
@@ -428,6 +593,9 @@ impl MailboxStore {
                 if env.envelope_id == receipt.envelope_id {
                     // Receipt slot must match stored envelope slot
                     if env.slot != receipt.slot || *slot != receipt.slot {
+                        return Err(MailboxError::InvalidSignature);
+                    }
+                    if !receipt.matches_envelope(env) {
                         return Err(MailboxError::InvalidSignature);
                     }
                     found_slot = Some(*slot);
@@ -539,7 +707,7 @@ impl MailboxStore {
         MAX_AGGREGATE_BYTES.saturating_sub(self.aggregate_bytes)
     }
 
-    /// Inspect helper for zero-knowledge test: returns slot set without plaintext.
+    /// Inspect helper: returns stored slot identifiers without payloads.
     pub fn slot_count(&self) -> usize {
         self.slots.len()
     }
@@ -726,12 +894,13 @@ mod tests {
     use super::*;
     #[test]
     fn test_slot_derivation_deterministic() {
-        let pk = [7u8; 32];
-        let s1 = derive_mailbox_slot(&pk, b"epoch1").unwrap();
-        let s2 = derive_mailbox_slot(&pk, b"epoch1").unwrap();
+        let shared_secret = [7u8; 32];
+        let s1 = derive_mailbox_slot(&shared_secret, b"epoch1").unwrap();
+        let s2 = derive_mailbox_slot(&shared_secret, b"epoch1").unwrap();
         assert_eq!(s1, s2);
-        let s3 = derive_mailbox_slot(&pk, b"epoch2").unwrap();
+        let s3 = derive_mailbox_slot(&shared_secret, b"epoch2").unwrap();
         assert_ne!(s1, s3);
+        assert_ne!(s1, derive_mailbox_slot(&[8u8; 32], b"epoch1").unwrap());
     }
 
     #[test]
@@ -784,22 +953,73 @@ mod tests {
         use ed25519_dalek::{Signer, SigningKey};
         let mut store = MailboxStore::new();
         let slot = [9u8; 32];
-        let env = SealedEnvelope::new(slot, b"secret".to_vec(), 3600).unwrap();
-        let eid = env.envelope_id.clone();
-        store.store(env).unwrap();
         let sk_bytes = [42u8; 32];
         let signing = SigningKey::from_bytes(&sk_bytes);
         let vk = signing.verifying_key();
+        let shared_secret = [0x73; 32];
+        let env = SealedEnvelope::new_for_recipient(
+            slot,
+            b"secret".to_vec(),
+            3600,
+            vk.to_bytes(),
+            &shared_secret,
+        )
+        .unwrap();
+        let eid = env.envelope_id.clone();
+        store.store(env.clone()).unwrap();
+        let receipt_signing_key = derive_mailbox_receipt_signing_key(&shared_secret, &eid).unwrap();
         let mut receipt = BlindDeletionReceipt {
             envelope_id: eid.clone(),
             slot,
-            recipient_pub: vk.to_bytes(),
+            recipient_pub: receipt_signing_key.verifying_key().to_bytes(),
+            recipient_salt: Some(derive_recipient_salt(&shared_secret, &eid).unwrap()),
+            recipient_binding: env.recipient_binding,
+            expires_at_ms: env.expires_at_ms,
             signature: vec![0u8; 64],
         };
-        let sig = signing.sign(&receipt.signing_bytes());
+        let sig = receipt_signing_key.sign(&receipt.signing_bytes());
         receipt.signature = sig.to_bytes().to_vec();
         let deleted = store.delete_with_receipt(&receipt).unwrap();
         assert_eq!(deleted.envelope_id, eid);
         assert_eq!(store.envelope_count(), 0);
+    }
+
+    #[test]
+    fn deletion_receipt_must_be_signed_by_envelope_recipient() {
+        use ed25519_dalek::{Signer, SigningKey};
+        let recipient = SigningKey::from_bytes(&[0x31; 32]);
+        let attacker = SigningKey::from_bytes(&[0x32; 32]);
+        let slot = [0x44; 32];
+        let envelope = SealedEnvelope::new_for_recipient(
+            slot,
+            b"keep this message".to_vec(),
+            3600,
+            recipient.verifying_key().to_bytes(),
+            &[0x74; 32],
+        )
+        .unwrap();
+        let receipt_signing_key =
+            derive_mailbox_receipt_signing_key(&[0x74; 32], &envelope.envelope_id).unwrap();
+        let mut store = MailboxStore::new();
+        store.store(envelope.clone()).unwrap();
+
+        let mut receipt = BlindDeletionReceipt {
+            envelope_id: envelope.envelope_id.clone(),
+            slot,
+            recipient_pub: attacker.verifying_key().to_bytes(),
+            recipient_salt: Some(
+                derive_recipient_salt(&[0x74; 32], &envelope.envelope_id).unwrap(),
+            ),
+            recipient_binding: envelope.recipient_binding,
+            expires_at_ms: envelope.expires_at_ms,
+            signature: Vec::new(),
+        };
+        receipt.signature = attacker.sign(&receipt.signing_bytes()).to_bytes().to_vec();
+        assert_ne!(
+            receipt_signing_key.verifying_key().to_bytes(),
+            attacker.verifying_key().to_bytes()
+        );
+        assert!(store.delete_with_receipt(&receipt).is_err());
+        assert_eq!(store.envelope_count(), 1);
     }
 }

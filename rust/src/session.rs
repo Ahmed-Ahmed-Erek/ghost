@@ -119,12 +119,18 @@ fn open_ratchet_state(sealed: &[u8], key: &[u8; 32]) -> Result<DoubleRatchet> {
     DoubleRatchet::from_state(state).map_err(Into::into)
 }
 
-fn persist_active_session_state(
+struct EncodedRatchetState {
+    root_key: Vec<u8>,
+    chain_key: Vec<u8>,
+    ratchet_state: Vec<u8>,
+}
+
+fn encode_active_session_state(
     identity_secret: &[u8],
     local_id: &str,
     peer_id: &str,
     active: &ActiveSession,
-) -> Result<()> {
+) -> Result<EncodedRatchetState> {
     let storage_key = derive_session_storage_key(identity_secret, local_id, peer_id)?;
     let root = crate::crypto::encrypt_payload(
         &*storage_key,
@@ -149,13 +155,27 @@ fn persist_active_session_state(
     let mut chain_sealed = chain_encrypted.nonce;
     chain_sealed.extend_from_slice(&chain_encrypted.ciphertext);
     let ratchet_state = seal_ratchet_state(&active.ratchet, &storage_key)?;
+    Ok(EncodedRatchetState {
+        root_key: root_sealed,
+        chain_key: chain_sealed,
+        ratchet_state,
+    })
+}
+
+fn persist_active_session_state(
+    identity_secret: &[u8],
+    local_id: &str,
+    peer_id: &str,
+    active: &ActiveSession,
+) -> Result<()> {
+    let encoded = encode_active_session_state(identity_secret, local_id, peer_id, active)?;
     crate::db::store_session_key_with_ratchet_state(
         active.session_id.clone(),
         local_id.to_string(),
         peer_id.to_string(),
-        root_sealed,
-        chain_sealed,
-        ratchet_state,
+        encoded.root_key,
+        encoded.chain_key,
+        encoded.ratchet_state,
         chrono::Utc::now().timestamp_millis(),
         chrono::Utc::now().timestamp_millis() + 30 * 24 * 3600 * 1000,
     )
@@ -494,6 +514,92 @@ impl SessionManager {
             decrypt_ratchet_frame(ratchet, aad, sealed_payload)
         })
         .await
+    }
+
+    /// Decrypt a ratchet frame and atomically persist the message, durable
+    /// deduplication claim, and advanced ratchet state in SQLCipher.
+    pub async fn decrypt_and_store_mailbox_message(
+        &self,
+        peer_id: &str,
+        local_id: &str,
+        aad: &[u8],
+        sealed_payload: &[u8],
+        message_id: &str,
+        sender_id: &str,
+        recipient_id: &str,
+        conversation_id: &str,
+        timestamp: i64,
+        sequence_number: u64,
+        signature: &[u8],
+        session_key_id: &str,
+    ) -> Result<(Vec<u8>, bool)> {
+        self.ensure_active()?;
+        let mut sessions = self.sessions.lock().await;
+        self.ensure_active()?;
+        let active = match sessions.get_mut(peer_id) {
+            Some(SessionState::Active(active)) => active,
+            _ => return Err(anyhow!("Session not active")),
+        };
+        if active.created_at.elapsed() > SESSION_TIMEOUT {
+            return Err(anyhow!("Session expired"));
+        }
+        if active.session_id != session_key_id {
+            return Err(anyhow!(
+                "Mailbox message session ID does not match active session"
+            ));
+        }
+
+        let previous_state = active.ratchet.export_state()?;
+        let plaintext = match decrypt_ratchet_frame(&mut active.ratchet, aad, sealed_payload) {
+            Ok(plaintext) => plaintext,
+            Err(error) => {
+                active.ratchet = DoubleRatchet::from_state(previous_state)?;
+                return Err(error);
+            }
+        };
+        let encoded =
+            match encode_active_session_state(&self.identity.ed_private, local_id, peer_id, active)
+            {
+                Ok(encoded) => encoded,
+                Err(error) => {
+                    active.ratchet = DoubleRatchet::from_state(previous_state)?;
+                    return Err(error);
+                }
+            };
+        let stored = crate::db::store_received_message_envelope(
+            message_id,
+            sender_id,
+            recipient_id,
+            conversation_id,
+            timestamp,
+            sequence_number,
+            sealed_payload,
+            signature,
+            session_key_id,
+            &plaintext,
+            local_id,
+            peer_id,
+            &encoded.root_key,
+            &encoded.chain_key,
+            &encoded.ratchet_state,
+        );
+        match stored {
+            Ok(true) => Ok((plaintext, true)),
+            Ok(false) => {
+                active.ratchet = DoubleRatchet::from_state(previous_state)?;
+                Ok((Vec::new(), false))
+            }
+            Err(error) => {
+                active.ratchet = DoubleRatchet::from_state(previous_state).map_err(
+                    |restore_error| {
+                        anyhow!(
+                            "Inbox transaction failed ({error}); ratchet rollback failed ({restore_error})"
+                        )
+                    },
+                )?;
+                Err(anyhow!("Inbox transaction failed: {error}"))
+            }
+        }
     }
 
     ///

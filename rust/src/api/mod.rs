@@ -37,9 +37,9 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 use zeroize::{Zeroize, Zeroizing};
 
-mod bots;
-mod payments;
-mod stories;
+pub mod bots;
+pub mod payments;
+pub mod stories;
 pub use bots::*;
 pub use payments::*;
 pub use stories::*;
@@ -177,7 +177,9 @@ fn session_manager() -> Option<Arc<crate::session::SessionManager>> {
 }
 
 use crate::dedup::DedupCache;
-use crate::mailbox_relay::{fetch_dht_envelopes_for_slot, relay_envelope_to_dht};
+use crate::mailbox_relay::{
+    acknowledge_dht_envelope, fetch_dht_envelopes_for_slot, relay_envelope_to_dht,
+};
 
 fn message_dedup() -> &'static Arc<tokio::sync::Mutex<DedupCache>> {
     MESSAGE_DEDUP.get_or_init(|| Arc::new(tokio::sync::Mutex::new(DedupCache::new())))
@@ -1323,6 +1325,19 @@ pub fn get_pending_outbox_messages(limit: u32) -> Result<Vec<OutboxMessage>, Str
         .collect())
 }
 
+/// Load durable mailbox deliveries pending local Dart persistence.
+#[frb]
+pub fn get_pending_mailbox_deliveries(limit: u32) -> Result<Vec<OutboxMessage>, String> {
+    let rows = db::get_pending_mailbox_deliveries(limit as usize)?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, message)| OutboxMessage {
+            id: id.to_string(),
+            message,
+        })
+        .collect())
+}
+
 /// Acknowledge items only after Dart has processed them.
 #[frb]
 pub fn acknowledge_outbox_messages(ids: Vec<String>) -> ApiResult<()> {
@@ -1753,32 +1768,57 @@ pub async fn send_private_message(peer_id: String, text: String) -> Result<Strin
             .map_err(|error| format!("Offline message spool task failed: {error}"))?
             .map_err(|error| format!("Message could not be durably queued: {error}"))?;
     }
-    // 2) Blind mailbox (zero-knowledge relay, 64KiB pad, 7-day TTL) — for recipient offline ≥7 days.
-    // Kademlia DHT so the *recipient's* poll can actually retrieve it.
-    if let Ok(recip_pub) = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(&peer_id) {
-        if recip_pub.len() == 32 {
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&recip_pub);
-            if let Ok(slot) = p2p_network::mailbox::derive_mailbox_slot_default(&key) {
-                if let Ok(sealed) =
-                    p2p_network::mailbox::SealedEnvelope::new(slot, payload.clone(), 7 * 24 * 3600)
-                {
-                    {
-                        let store = mailbox_store();
-                        let mut guard = store.lock().await;
-                        if let Err(error) = guard.store(sealed.clone()) {
-                            log::warn!(
-                                "Could not cache queued message in the local mailbox: {error}"
-                            );
-                        }
-                        if let Err(error) = persist_mailbox(&guard) {
-                            log::warn!("Could not persist the local mailbox cache: {error}");
-                        }
-                    }
-                    // Best-effort relay without delaying the send return.
-                    tokio::spawn(async move { relay_envelope_to_dht(&sealed).await });
-                }
+    // The pairwise X25519 secret makes the routing slot unavailable from the
+    // public identity keys alone. It does not provide PIR or hide access patterns.
+    let identity = active_identity()?;
+    let peer_x25519 = peer_x25519_public(&peer_id)?;
+    let shared_secret = Zeroizing::new(
+        crate::crypto::x25519_shared_secret(&identity.x_private, &peer_x25519)
+            .map_err(|error| format!("Mailbox shared-secret derivation failed: {error}"))?,
+    );
+    if shared_secret.iter().all(|byte| *byte == 0) {
+        return Err("Mailbox X25519 shared secret is invalid".to_string());
+    }
+    let slot = p2p_network::mailbox::derive_mailbox_slot_default(&shared_secret)
+        .map_err(|error| format!("Mailbox slot derivation failed: {error}"))?;
+    let recipient_ed: [u8; 32] = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(&peer_id)
+        .map_err(|error| format!("Recipient identity is not valid base64: {error}"))?
+        .try_into()
+        .map_err(|_| "Recipient Ed25519 public key must be 32 bytes".to_string())?;
+    let sealed = p2p_network::mailbox::SealedEnvelope::new_for_recipient(
+        slot,
+        payload.clone(),
+        7 * 24 * 3600,
+        recipient_ed,
+        &shared_secret,
+    )
+    .map_err(|error| format!("Mailbox envelope creation failed: {error}"))?;
+    {
+        let store = mailbox_store();
+        let mut guard = store.lock().await;
+        if let Err(error) = guard.store(sealed.clone()) {
+            log::warn!("Could not cache queued message in the local mailbox: {error}");
+        }
+        if let Err(error) = persist_mailbox(&guard) {
+            log::warn!("Could not persist the local mailbox cache: {error}");
+        }
+    }
+    let relay_job = serde_json::to_vec(&sealed)
+        .map_err(|error| format!("Mailbox relay envelope serialization failed: {error}"))?;
+    db::enqueue_mailbox_relay(&sealed.envelope_id, &relay_job)
+        .map_err(|error| format!("Could not durably queue mailbox DHT relay: {error}"))?;
+    match tokio::time::timeout(Duration::from_secs(10), relay_envelope_to_dht(&sealed)).await {
+        Ok(Ok(())) => {
+            if let Err(error) = db::acknowledge_mailbox_relay(&sealed.envelope_id) {
+                log::error!("Could not clear completed mailbox relay job: {error}");
             }
+        }
+        Ok(Err(error)) => {
+            log::warn!("Mailbox DHT relay failed; durable relay retry is queued: {error}");
+        }
+        Err(error) => {
+            log::warn!("Mailbox DHT relay timed out; durable relay retry is queued: {error}");
         }
     }
     // Return messageId durably (WhatsApp double-check: grey tick until delivery_receipt)
@@ -1855,6 +1895,82 @@ async fn start_offline_retry_scheduler() {
                     }
                     Err(error) => {
                         log::error!("Delivery state task failed: {error}");
+                    }
+                }
+
+                let relay_batch = match tokio::task::spawn_blocking(|| {
+                    db::get_pending_mailbox_relays(50)
+                })
+                .await
+                {
+                    Ok(Ok(batch)) => batch,
+                    Ok(Err(error)) => {
+                        log::error!("Mailbox DHT retry queue scan failed: {error}");
+                        continue;
+                    }
+                    Err(error) => {
+                        log::error!("Mailbox DHT retry queue task failed: {error}");
+                        continue;
+                    }
+                };
+                for (envelope_id, encoded) in relay_batch {
+                    let envelope = match serde_json::from_slice::<
+                        p2p_network::mailbox::SealedEnvelope,
+                    >(&encoded)
+                    {
+                        Ok(envelope) if envelope.envelope_id == envelope_id => envelope,
+                        Ok(_) => {
+                            log::error!(
+                                "Mailbox DHT retry job {envelope_id} contains a mismatched envelope ID"
+                            );
+                            continue;
+                        }
+                        Err(error) => {
+                            log::error!("Mailbox DHT retry job {envelope_id} is corrupt: {error}");
+                            continue;
+                        }
+                    };
+                    if envelope.is_expired(None) {
+                        let expired_id = envelope_id.clone();
+                        if let Err(error) = tokio::task::spawn_blocking(move || {
+                            db::acknowledge_mailbox_relay(&expired_id)
+                        })
+                        .await
+                        .unwrap_or_else(|error| Err(error.to_string()))
+                        {
+                            log::error!("Could not remove expired mailbox relay job: {error}");
+                        }
+                        continue;
+                    }
+
+                    match tokio::time::timeout(
+                        Duration::from_secs(10),
+                        relay_envelope_to_dht(&envelope),
+                    )
+                    .await
+                    {
+                        Ok(Ok(())) => {
+                            let completed_id = envelope_id.clone();
+                            match tokio::task::spawn_blocking(move || {
+                                db::acknowledge_mailbox_relay(&completed_id)
+                            })
+                            .await
+                            {
+                                Ok(Ok(())) => {}
+                                Ok(Err(error)) => log::error!(
+                                    "Could not clear completed mailbox relay job {envelope_id}: {error}"
+                                ),
+                                Err(error) => log::error!(
+                                    "Mailbox relay completion task failed for {envelope_id}: {error}"
+                                ),
+                            }
+                        }
+                        Ok(Err(error)) => {
+                            log::warn!("Mailbox DHT relay retry failed for {envelope_id}: {error}")
+                        }
+                        Err(error) => log::warn!(
+                            "Mailbox DHT relay retry timed out for {envelope_id}: {error}"
+                        ),
                     }
                 }
             }
@@ -8624,33 +8740,33 @@ pub async fn get_current_version(entity_id: String, entity_type: String) -> Resu
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Zero-Knowledge Blind Mailbox Routing Protocol – Offline Async Delivery
+// Mailbox Routing – Offline Async Delivery
 // ──────────────────────────────────────────────────────────────────────────────
 
-/// Derive blind mailbox slot for a given recipient ephemeral public key.
-/// Slot = HMAC-SHA256(key=RecipientEphemeralPublicKey, msg=EpochSalt)
+/// Derive a mailbox routing token from a pairwise X25519 shared secret.
+/// A public key is not a secret and must not be used as the input.
 #[frb(sync)]
-pub fn derive_mailbox_slot(
-    recipient_ephemeral_pub: Vec<u8>,
-    epoch_salt: Vec<u8>,
-) -> Result<Vec<u8>, String> {
-    if recipient_ephemeral_pub.len() != 32 {
-        return Err("Recipient ephemeral public key must be 32 bytes".to_string());
+pub fn derive_mailbox_slot(shared_secret: Vec<u8>, epoch_salt: Vec<u8>) -> Result<Vec<u8>, String> {
+    if shared_secret.len() != 32 {
+        return Err("X25519 shared secret must be 32 bytes".to_string());
     }
-    let pk: [u8; 32] = recipient_ephemeral_pub
+    let secret: [u8; 32] = shared_secret
         .try_into()
-        .map_err(|_| "Invalid pubkey length".to_string())?;
+        .map_err(|_| "Invalid shared-secret length".to_string())?;
     let salt = if epoch_salt.is_empty() {
         p2p_network::mailbox::DEFAULT_EPOCH_SALT.to_vec()
     } else {
         epoch_salt
     };
-    let slot = p2p_network::mailbox::derive_mailbox_slot(&pk, &salt).map_err(|e| e.to_string())?;
+    let slot =
+        p2p_network::mailbox::derive_mailbox_slot(&secret, &salt).map_err(|e| e.to_string())?;
     Ok(slot.to_vec())
 }
 
 /// Store an offline envelope for an offline recipient.
-/// `recipient_ephemeral_pub` – 32-byte recipient ephemeral X25519/Ed25519 pub.
+/// `shared_secret` – 32-byte pairwise X25519 shared secret.
+/// `recipient_ed25519_pub` – retained as a compatibility argument; it is not
+/// written to the relay envelope or used for deletion receipt signing.
 /// `payload` – opaque Double-Ratchet ciphertext (max 64 KiB).
 /// `ttl_secs` – TTL seconds (max 7 days, 604800).
 /// P1-1: this sync entry point writes the durable *local* cache only. The
@@ -8659,12 +8775,16 @@ pub fn derive_mailbox_slot(
 /// must use that path.
 #[frb]
 pub async fn store_offline_envelope(
-    recipient_ephemeral_pub: Vec<u8>,
+    shared_secret: Vec<u8>,
+    recipient_ed25519_pub: Vec<u8>,
     payload: Vec<u8>,
     ttl_secs: u32,
 ) -> Result<String, String> {
-    if recipient_ephemeral_pub.len() != 32 {
-        return Err("Recipient ephemeral public key must be 32 bytes".to_string());
+    if shared_secret.len() != 32 {
+        return Err("X25519 shared secret must be 32 bytes".to_string());
+    }
+    if recipient_ed25519_pub.len() != 32 {
+        return Err("Recipient Ed25519 public key must be 32 bytes".to_string());
     }
     if payload.is_empty() {
         return Err("Payload cannot be empty".to_string());
@@ -8684,14 +8804,25 @@ pub async fn store_offline_envelope(
             p2p_network::mailbox::MAX_TTL_SECS
         ));
     }
-    let pk: [u8; 32] = recipient_ephemeral_pub
+    let secret: [u8; 32] = shared_secret
         .try_into()
-        .map_err(|_| "Invalid pubkey length".to_string())?;
-    let slot =
-        p2p_network::mailbox::derive_mailbox_slot(&pk, p2p_network::mailbox::DEFAULT_EPOCH_SALT)
-            .map_err(|e| e.to_string())?;
-    let envelope =
-        p2p_network::mailbox::SealedEnvelope::new(slot, payload, ttl).map_err(|e| e.to_string())?;
+        .map_err(|_| "Invalid shared-secret length".to_string())?;
+    let recipient_pub: [u8; 32] = recipient_ed25519_pub
+        .try_into()
+        .map_err(|_| "Invalid recipient public-key length".to_string())?;
+    let slot = p2p_network::mailbox::derive_mailbox_slot(
+        &secret,
+        p2p_network::mailbox::DEFAULT_EPOCH_SALT,
+    )
+    .map_err(|e| e.to_string())?;
+    let envelope = p2p_network::mailbox::SealedEnvelope::new_for_recipient(
+        slot,
+        payload,
+        ttl,
+        recipient_pub,
+        &secret,
+    )
+    .map_err(|e| e.to_string())?;
     let envelope_id = envelope.envelope_id.clone();
     let store = mailbox_store();
     let mut guard = store.lock().await;
@@ -8700,12 +8831,11 @@ pub async fn store_offline_envelope(
     Ok(envelope_id)
 }
 
-/// Poll blind mailboxes for the currently authenticated local identity.
-/// Derives query tokens for the current epoch + 7-day window, batched retrieves
-/// across the local cache plus the Kademlia DHT relay, returns inner
-/// Double-Ratchet ciphertexts, and purges each local envelope via signed Blind
-/// Deletion Receipt (DHT copies expire by TTL and are suppressed per-session
-/// via the consumed-ID cache).
+/// Poll mailbox routing tokens for the currently authenticated local identity.
+/// Verifies, decrypts, and transactionally stores each valid message before
+/// acknowledging the local or DHT copy. Failed validation or persistence leaves
+/// the source available for a later retry.
+/// The pairwise-secret routing token is not PIR and does not hide access patterns.
 #[frb]
 pub async fn poll_blind_mailboxes() -> Result<Vec<Vec<u8>>, String> {
     let identity = IDENTITY
@@ -8716,95 +8846,388 @@ pub async fn poll_blind_mailboxes() -> Result<Vec<Vec<u8>>, String> {
             "Profile is locked. Unlock the profile before polling mailboxes.".to_string()
         })?;
 
-    let recipient_pub: [u8; 32] = identity
+    let mut query_slots = Vec::new();
+    let mut query_slot_secrets: HashMap<[u8; 32], Zeroizing<[u8; 32]>> = HashMap::new();
+    if identity.x_private.len() != 32 {
+        return Err("Invalid local X25519 identity private key length".to_string());
+    }
+    let local_id = local_user_id()?;
+    for (peer_id, peer_public) in db::get_mailbox_peer_x25519_identities(&local_id)? {
+        let peer_public: [u8; 32] = match peer_public.try_into() {
+            Ok(public) => public,
+            Err(_) => {
+                log::warn!("Ignoring invalid cached X25519 identity for mailbox peer {peer_id}");
+                continue;
+            }
+        };
+        let shared_secret = Zeroizing::new(
+            crate::crypto::x25519_shared_secret(&identity.x_private, &peer_public)
+                .map_err(|error| format!("Mailbox shared-secret derivation failed: {error}"))?,
+        );
+        if shared_secret.iter().all(|byte| *byte == 0) {
+            log::warn!("Ignoring invalid low-order X25519 identity for mailbox peer {peer_id}");
+            continue;
+        }
+        let default_slot = p2p_network::mailbox::derive_mailbox_slot_default(&shared_secret)
+            .map_err(|error| error.to_string())?;
+        query_slots.push(default_slot);
+        query_slot_secrets.insert(default_slot, Zeroizing::new(*shared_secret));
+        let window_slots = p2p_network::mailbox::derive_mailbox_slots_window(
+            &shared_secret,
+            p2p_network::mailbox::DEFAULT_EPOCH_SALT,
+            7,
+        )
+        .map_err(|error| error.to_string())?;
+        for slot in window_slots {
+            query_slots.push(slot);
+            query_slot_secrets.insert(slot, Zeroizing::new(*shared_secret));
+        }
+    }
+    let legacy_ed_public: [u8; 32] = identity
         .ed_public
         .as_slice()
         .try_into()
         .map_err(|_| "Invalid local Ed25519 public key length".to_string())?;
-
-    // Build query slots: default epoch + 7-day window (PIR-like batched)
-    let mut query_slots = Vec::new();
+    // Read only: drain messages queued by the pre-v2 public routing scheme
+    // during their maximum seven-day lifetime. New writes always use v2.
     query_slots.push(
-        p2p_network::mailbox::derive_mailbox_slot(
-            &recipient_pub,
+        p2p_network::mailbox::derive_legacy_public_mailbox_slot(
+            &legacy_ed_public,
             p2p_network::mailbox::DEFAULT_EPOCH_SALT,
         )
-        .map_err(|e| e.to_string())?,
+        .map_err(|error| error.to_string())?,
     );
     query_slots.extend(
-        p2p_network::mailbox::derive_mailbox_slots_window(
-            &recipient_pub,
-            p2p_network::mailbox::DEFAULT_EPOCH_SALT,
-            7,
-        )
-        .map_err(|e| e.to_string())?,
+        (0..7)
+            .map(|index| {
+                let mut salt = p2p_network::mailbox::DEFAULT_EPOCH_SALT.to_vec();
+                salt.extend_from_slice(&(index as u64).to_be_bytes());
+                p2p_network::mailbox::derive_legacy_public_mailbox_slot(&legacy_ed_public, &salt)
+            })
+            .collect::<std::result::Result<Vec<_>, p2p_network::mailbox::MailboxError>>()
+            .map_err(|error| error.to_string())?,
     );
     // Deduplicate
     query_slots.sort_unstable();
     query_slots.dedup();
 
-    // P1-1: local cache section. The store guard is confined to this
-    // block so no lock is held across the DHT awaits below (this also keeps
-    // the future Send for the FRB executor bound).
-    let mut payloads = {
+    let envelopes = {
         let store = mailbox_store();
-        // Retrieve and delete in one locked section to avoid race
         let mut guard = store.lock().await;
-        let envelopes = guard.retrieve(&query_slots);
-
-        let mut payloads = Vec::new();
-        for env in envelopes {
-            // Strip ISO/IEC 7816-4 padding constant-time before returning to Dart
-            let unpadded = env
-                .unpadded_ciphertext()
-                .map_err(|e| format!("Unpad failed: {e}"))?;
-            payloads.push(unpadded);
-            // Create signed deletion receipt
-            let mut receipt = p2p_network::mailbox::BlindDeletionReceipt {
-                envelope_id: env.envelope_id.clone(),
-                slot: env.slot,
-                recipient_pub,
-                signature: Vec::new(),
-            };
-            let sig = identity
-                .sign(&receipt.signing_bytes())
-                .map_err(|e| format!("Signing deletion receipt failed: {e}"))?;
-            receipt.signature = sig;
-            // Purge from relay (ignore error if already pruned)
-            let _ = guard.delete_with_receipt(&receipt);
-        }
-
-        persist_mailbox(&guard)?;
-        payloads
+        guard.retrieve(&query_slots)
     };
-    // P1-1: merge envelopes relayed over the DHT by senders (the local cache
-    // only holds what *this* device stored).
+
+    let mut payloads = Vec::new();
+    for envelope in envelopes {
+        let payload = match envelope.unpadded_ciphertext() {
+            Ok(payload) => payload,
+            Err(error) => {
+                log::warn!("Mailbox envelope unpadding failed: {error}");
+                continue;
+            }
+        };
+        match process_mailbox_payload(&payload).await {
+            Ok(plaintext) => {
+                let receipt = make_mailbox_deletion_receipt(
+                    &identity,
+                    identity
+                        .ed_public
+                        .as_slice()
+                        .try_into()
+                        .map_err(|_| "Invalid local Ed25519 public key length".to_string())?,
+                    &envelope,
+                    query_slot_secrets
+                        .get(&envelope.slot)
+                        .map(|secret| &**secret),
+                )?;
+                let store = mailbox_store();
+                let mut guard = store.lock().await;
+                let snapshot = guard.clone();
+                match guard.delete_with_receipt(&receipt) {
+                    Ok(_) => match persist_mailbox(&guard) {
+                        Ok(()) => {
+                            if let Some((message_id, content)) = plaintext {
+                                payloads.push(encode_mailbox_delivery(&message_id, content)?);
+                            }
+                        }
+                        Err(error) => {
+                            *guard = snapshot;
+                            log::warn!("Could not persist mailbox deletion; will retry: {error}");
+                            if let Some((message_id, content)) = plaintext {
+                                payloads.push(encode_mailbox_delivery(&message_id, content)?);
+                            }
+                        }
+                    },
+                    Err(error) => {
+                        log::warn!("Could not acknowledge local mailbox envelope: {error}");
+                        if let Some((message_id, content)) = plaintext {
+                            payloads.push(encode_mailbox_delivery(&message_id, content)?);
+                        }
+                    }
+                }
+            }
+            Err(error) => log::warn!(
+                "Mailbox message {} was not stored and remains available: {error}",
+                envelope.envelope_id
+            ),
+        }
+    }
+
     for slot in &query_slots {
-        payloads.extend(fetch_dht_envelopes_for_slot(slot).await);
+        for envelope in fetch_dht_envelopes_for_slot(slot).await {
+            let payload = match envelope.unpadded_ciphertext() {
+                Ok(payload) => payload,
+                Err(error) => {
+                    log::warn!("DHT mailbox envelope unpadding failed: {error}");
+                    continue;
+                }
+            };
+            match process_mailbox_payload(&payload).await {
+                Ok(plaintext) => {
+                    let receipt =
+                        make_mailbox_deletion_receipt(
+                            &identity,
+                            identity.ed_public.as_slice().try_into().map_err(|_| {
+                                "Invalid local Ed25519 public key length".to_string()
+                            })?,
+                            &envelope,
+                            query_slot_secrets
+                                .get(&envelope.slot)
+                                .map(|secret| &**secret),
+                        )?;
+                    match acknowledge_dht_envelope(&receipt).await {
+                        Ok(()) => {
+                            if let Some((message_id, content)) = plaintext {
+                                payloads.push(encode_mailbox_delivery(&message_id, content)?);
+                            }
+                        }
+                        Err(error) => {
+                            log::warn!(
+                                "Could not acknowledge DHT mailbox envelope; will retry: {error}"
+                            );
+                            if let Some((message_id, content)) = plaintext {
+                                payloads.push(encode_mailbox_delivery(&message_id, content)?);
+                            }
+                        }
+                    }
+                }
+                Err(error) => log::warn!(
+                    "DHT mailbox message {} was not stored and remains available: {error}",
+                    envelope.envelope_id
+                ),
+            }
+        }
     }
 
     Ok(payloads)
 }
 
-/// Poll mailboxes for an arbitrary recipient public key (useful for tests / PIR).
-#[frb]
-pub async fn poll_blind_mailboxes_by_pub(
-    recipient_ephemeral_pub: Vec<u8>,
-) -> Result<Vec<Vec<u8>>, String> {
-    if recipient_ephemeral_pub.len() != 32 {
-        return Err("Recipient public key must be 32 bytes".to_string());
+fn make_mailbox_deletion_receipt(
+    identity: &IdentityKeypair,
+    _recipient_identity_pub: [u8; 32],
+    envelope: &p2p_network::mailbox::SealedEnvelope,
+    shared_secret: Option<&[u8; 32]>,
+) -> Result<p2p_network::mailbox::BlindDeletionReceipt, String> {
+    let (recipient_signing_key, recipient_salt) = if envelope.recipient_binding.is_some() {
+        let shared_secret = shared_secret.ok_or_else(|| {
+            "Cannot acknowledge a pairwise-bound envelope without its shared secret".to_string()
+        })?;
+        (
+            p2p_network::mailbox::derive_mailbox_receipt_signing_key(
+                shared_secret,
+                &envelope.envelope_id,
+            )
+            .map_err(|error| error.to_string())?,
+            Some(
+                p2p_network::mailbox::derive_recipient_salt(shared_secret, &envelope.envelope_id)
+                    .map_err(|error| error.to_string())?,
+            ),
+        )
+    } else {
+        let signing_key = SigningKey::from_bytes(
+            identity
+                .ed_private
+                .as_slice()
+                .try_into()
+                .map_err(|_| "Invalid local Ed25519 private key length".to_string())?,
+        );
+        (signing_key, None)
+    };
+    let recipient_pub = recipient_signing_key.verifying_key().to_bytes();
+    let mut receipt = p2p_network::mailbox::BlindDeletionReceipt {
+        envelope_id: envelope.envelope_id.clone(),
+        slot: envelope.slot,
+        recipient_pub,
+        recipient_salt,
+        recipient_binding: envelope.recipient_binding,
+        expires_at_ms: envelope.expires_at_ms,
+        signature: Vec::new(),
+    };
+    if let Some(binding) = receipt.recipient_binding {
+        let salt = receipt
+            .recipient_salt
+            .ok_or_else(|| "Pairwise-bound mailbox receipt is missing its salt".to_string())?;
+        if p2p_network::mailbox::recipient_binding_for(&receipt.envelope_id, &recipient_pub, &salt)
+            != binding
+        {
+            return Err("Mailbox receipt signing key does not match the envelope".to_string());
+        }
+    } else {
+        if envelope.recipient_pub != Some(recipient_pub) {
+            return Err("Legacy mailbox receipt signer does not match the recipient".to_string());
+        }
     }
-    let pk: [u8; 32] = recipient_ephemeral_pub
+    use ed25519_dalek::Signer;
+    receipt.signature = recipient_signing_key
+        .sign(&receipt.signing_bytes())
+        .to_bytes()
+        .to_vec();
+    Ok(receipt)
+}
+
+/// Authenticate and persist one serialized ratchet message. The durable
+/// message envelope and deduplication claim are committed together before the
+/// caller acknowledges the source mailbox.
+async fn process_mailbox_payload(payload: &[u8]) -> Result<Option<(String, Vec<u8>)>, String> {
+    let envelope: serde_json::Value = serde_json::from_slice(payload)
+        .map_err(|error| format!("Invalid message JSON: {error}"))?;
+    if envelope["format"].as_str() != Some("ratchet") {
+        return Err("Unsupported mailbox message format".to_string());
+    }
+    let message_id = required_json_str(&envelope, "message_id")?;
+    let sender_id = required_json_str(&envelope, "sender_id")?;
+    let recipient_id = required_json_str(&envelope, "recipient_id")?;
+    let conversation_id = required_json_str(&envelope, "conversation_id")?;
+    let session_key_id = required_json_str(&envelope, "session_key_id")?;
+    let aad_b64 = required_json_str(&envelope, "aad")?;
+    let signature_b64 = required_json_str(&envelope, "signature")?;
+    let ciphertext_b64 = required_json_str(&envelope, "sealed_payload")?;
+
+    if message_id.trim().is_empty()
+        || sender_id.trim().is_empty()
+        || recipient_id.trim().is_empty()
+        || conversation_id.trim().is_empty()
+        || session_key_id.trim().is_empty()
+    {
+        return Err("Mailbox message contains an empty required identifier".to_string());
+    }
+
+    let local_id = db::load_profile()?
+        .ok_or_else(|| "No local profile found".to_string())?
+        .0;
+    if recipient_id != local_id {
+        return Err("Mailbox message is addressed to another identity".to_string());
+    }
+    if should_drop_blocked_sender(sender_id, "mailbox message") {
+        return Err("Mailbox message sender is blocked".to_string());
+    }
+    let timestamp = envelope["timestamp"]
+        .as_i64()
+        .ok_or_else(|| "Mailbox message has invalid timestamp".to_string())?;
+    let sequence_number = envelope["sequence_number"]
+        .as_u64()
+        .ok_or_else(|| "Mailbox message has invalid sequence number".to_string())?;
+    let now = chrono::Utc::now().timestamp_millis();
+    if timestamp > now + 5 * 60 * 1000 || now.saturating_sub(timestamp) > 7 * 24 * 3600 * 1000 {
+        return Err("Mailbox message is stale or timestamped in the future".to_string());
+    }
+    let aad = general_purpose::STANDARD
+        .decode(aad_b64)
+        .map_err(|error| format!("Invalid mailbox message AAD: {error}"))?;
+    let signature = general_purpose::STANDARD
+        .decode(signature_b64)
+        .map_err(|error| format!("Invalid mailbox message signature: {error}"))?;
+    let ciphertext = general_purpose::STANDARD
+        .decode(ciphertext_b64)
+        .map_err(|error| format!("Invalid mailbox ciphertext: {error}"))?;
+    if aad.is_empty() || signature.is_empty() || ciphertext.is_empty() {
+        return Err("Mailbox message has empty authenticated fields".to_string());
+    }
+    let packet = MessagePacket {
+        version: crate::protocol::PROTOCOL_VERSION,
+        packet_type: crate::protocol::PacketType::Message,
+        message_id: message_id.to_string(),
+        sender_id: sender_id.to_string(),
+        recipient_id: recipient_id.to_string(),
+        conversation_id: conversation_id.to_string(),
+        session_key_id: session_key_id.to_string(),
+        timestamp,
+        sequence_number,
+        aad: aad.clone(),
+        nonce: Vec::new(),
+        ciphertext: ciphertext.clone(),
+        signature: signature.clone(),
+    };
+    if aad != expected_message_aad(&packet) {
+        return Err("Mailbox message has invalid associated data".to_string());
+    }
+    let signing_data = message_packet_signing_data(&packet)?;
+    if !verify_message_signature_internal(&signing_data, signature_b64, sender_id)? {
+        return Err("Mailbox message signature verification failed".to_string());
+    }
+    if db::has_received_message(message_id)? {
+        return Ok(db::get_received_message_content(message_id)?
+            .map(|content| (message_id.to_string(), content)));
+    }
+    let sm = session_manager()
+        .ok_or_else(|| "Double Ratchet session manager is unavailable".to_string())?;
+    let (plaintext, saved) = sm
+        .decrypt_and_store_mailbox_message(
+            sender_id,
+            &local_id,
+            &aad,
+            &ciphertext,
+            message_id,
+            sender_id,
+            recipient_id,
+            conversation_id,
+            timestamp,
+            sequence_number,
+            &signature,
+            session_key_id,
+        )
+        .await
+        .map_err(|error| format!("Mailbox message decrypt/storage failed: {error}"))?;
+    Ok(saved.then_some((message_id.to_string(), plaintext)))
+}
+
+fn encode_mailbox_delivery(message_id: &str, content: Vec<u8>) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&serde_json::json!({
+        "type": "mailbox_delivery",
+        "message_id": message_id,
+        "plaintext": general_purpose::STANDARD.encode(content),
+    }))
+    .map_err(|error| format!("Mailbox delivery serialization failed: {error}"))
+}
+
+fn required_json_str<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
+    value[key]
+        .as_str()
+        .ok_or_else(|| format!("Mailbox message is missing {key}"))
+}
+
+/// Poll the local mailbox for an arbitrary pairwise X25519 shared secret (tests only).
+#[frb]
+pub async fn poll_blind_mailboxes_by_shared_secret(
+    shared_secret: Vec<u8>,
+) -> Result<Vec<Vec<u8>>, String> {
+    if shared_secret.len() != 32 {
+        return Err("X25519 shared secret must be 32 bytes".to_string());
+    }
+    let secret: [u8; 32] = shared_secret
         .try_into()
-        .map_err(|_| "Invalid pubkey length".to_string())?;
+        .map_err(|_| "Invalid shared-secret length".to_string())?;
     let mut query_slots = Vec::new();
     query_slots.push(
-        p2p_network::mailbox::derive_mailbox_slot(&pk, p2p_network::mailbox::DEFAULT_EPOCH_SALT)
-            .map_err(|e| e.to_string())?,
+        p2p_network::mailbox::derive_mailbox_slot(
+            &secret,
+            p2p_network::mailbox::DEFAULT_EPOCH_SALT,
+        )
+        .map_err(|e| e.to_string())?,
     );
     query_slots.extend(
         p2p_network::mailbox::derive_mailbox_slots_window(
-            &pk,
+            &secret,
             p2p_network::mailbox::DEFAULT_EPOCH_SALT,
             7,
         )
@@ -8822,8 +9245,8 @@ pub async fn poll_blind_mailboxes_by_pub(
             .map_err(|e| format!("Unpad failed: {e}"))?;
         payloads.push(unpadded);
     }
-    // For by_pub variant, deletion requires caller's signature; we return payloads without auto-purge
-    // to keep API simple for tests. Callers should use poll_blind_mailboxes after unlock for auto-purge.
+    // Deletion requires the caller's signature; this test helper returns
+    // payloads without auto-purging them.
     Ok(payloads)
 }
 

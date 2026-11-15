@@ -356,11 +356,12 @@ enum Command {
     },
     PutRecord {
         record: kad::Record,
+        quorum: kad::Quorum,
         reply: oneshot::Sender<Result<()>>,
     },
     GetRecord {
         key: kad::RecordKey,
-        reply: oneshot::Sender<Result<Option<Vec<u8>>>>,
+        reply: oneshot::Sender<Result<Vec<Vec<u8>>>>,
     },
     GetListenAddresses {
         reply: oneshot::Sender<Result<Vec<Multiaddr>>>,
@@ -661,7 +662,11 @@ impl GhostNode {
             let mut pending_peer_lookups =
                 HashMap::<kad::QueryId, (PeerId, oneshot::Sender<Result<()>>)>::new();
             let mut pending_peer_dials = HashMap::<PeerId, PendingPeerDial>::new();
-            let mut pending_gets = HashMap::new();
+            let mut pending_gets = HashMap::<
+                kad::QueryId,
+                (oneshot::Sender<Result<Vec<Vec<u8>>>>, Vec<Vec<u8>>),
+            >::new();
+            let mut pending_puts = HashMap::new();
             let mut relay_connections = HashMap::<PeerId, Vec<libp2p::swarm::ConnectionId>>::new();
 
             let kt_topic_hash =
@@ -766,15 +771,19 @@ impl GhostNode {
                                     let _ = reply.send(Err(anyhow!("Unable to add bootstrap peer address")));
                                 }
                             }
-                            Some(Command::PutRecord { record, reply }) => {
-                                let res = swarm.behaviour_mut().kademlia.put_record(record, kad::Quorum::One)
-                                    .map(|_| ())
-                                    .map_err(|e| anyhow!("Kademlia put_record error: {:?}", e));
-                                let _ = reply.send(res);
+                            Some(Command::PutRecord { record, quorum, reply }) => {
+                                match swarm.behaviour_mut().kademlia.put_record(record, quorum) {
+                                    Ok(query_id) => {
+                                        pending_puts.insert(query_id, reply);
+                                    }
+                                    Err(error) => {
+                                        let _ = reply.send(Err(anyhow!("Kademlia put_record error: {:?}", error)));
+                                    }
+                                }
                             }
                             Some(Command::GetRecord { key, reply }) => {
                                 let query_id = swarm.behaviour_mut().kademlia.get_record(key);
-                                pending_gets.insert(query_id, reply);
+                                pending_gets.insert(query_id, (reply, Vec::new()));
                             }
                             Some(Command::GetListenAddresses { reply }) => {
                                 let addrs: Vec<Multiaddr> = swarm.listeners().cloned().collect();
@@ -973,25 +982,36 @@ impl GhostNode {
                                                         }
                                                     }
                                                     kad::QueryResult::GetRecord(Ok(get_record_ok)) => {
-                                                        if let Some(reply) = pending_gets.remove(&id) {
-                                                            // Extract the record value from
-                                                            // GetRecordOk::FoundRecord; the
-                                                            // query is answered on the first
-                                                            // found record (Quorum::One style),
-                                                            // and a finished-with-no-records
-                                                            // event yields Ok(None).
-                                                            let value = match get_record_ok {
-                                                                kad::GetRecordOk::FoundRecord(peer_record) => {
-                                                                    Some(peer_record.record.value)
+                                                        match get_record_ok {
+                                                            kad::GetRecordOk::FoundRecord(peer_record) => {
+                                                                if let Some((_, records)) = pending_gets.get_mut(&id) {
+                                                                    records.push(peer_record.record.value);
                                                                 }
-                                                                kad::GetRecordOk::FinishedWithNoAdditionalRecord { .. } => None,
-                                                            };
-                                                            let _ = reply.send(Ok(value));
+                                                            }
+                                                            kad::GetRecordOk::FinishedWithNoAdditionalRecord { .. } => {
+                                                                if let Some((reply, records)) = pending_gets.remove(&id) {
+                                                                    let _ = reply.send(Ok(records));
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                     kad::QueryResult::GetRecord(Err(err)) => {
-                                                        if let Some(reply) = pending_gets.remove(&id) {
-                                                            let _ = reply.send(Err(anyhow!("DHT get record failed: {:?}", err)));
+                                                        if let Some((reply, records)) = pending_gets.remove(&id) {
+                                                            if matches!(err, kad::GetRecordError::NotFound { .. }) {
+                                                                let _ = reply.send(Ok(records));
+                                                            } else {
+                                                                let _ = reply.send(Err(anyhow!("DHT get record failed before all replicas replied: {:?}", err)));
+                                                            }
+                                                        }
+                                                    }
+                                                    kad::QueryResult::PutRecord(Ok(_)) => {
+                                                        if let Some(reply) = pending_puts.remove(&id) {
+                                                            let _ = reply.send(Ok(()));
+                                                        }
+                                                    }
+                                                    kad::QueryResult::PutRecord(Err(err)) => {
+                                                        if let Some(reply) = pending_puts.remove(&id) {
+                                                            let _ = reply.send(Err(anyhow!("DHT put record did not reach quorum: {:?}", err)));
                                                         }
                                                     }
                                                     _ => {}
@@ -1345,6 +1365,7 @@ impl GhostNode {
         self.command_tx
             .send(Command::PutRecord {
                 record,
+                quorum: kad::Quorum::One,
                 reply: reply_tx,
             })
             .await?;
@@ -1375,6 +1396,38 @@ impl GhostNode {
         self.command_tx
             .send(Command::PutRecord {
                 record,
+                quorum: kad::Quorum::One,
+                reply: reply_tx,
+            })
+            .await?;
+        reply_rx.await?
+    }
+
+    /// Store a record with an explicit bounded lifetime.
+    pub async fn put_record_with_ttl(
+        &self,
+        key: kad::RecordKey,
+        value: Vec<u8>,
+        ttl: Duration,
+    ) -> Result<()> {
+        if value.is_empty()
+            || value.len() > MAX_PACKET_BYTES
+            || ttl.is_zero()
+            || ttl > Duration::from_secs(7 * 24 * 60 * 60)
+        {
+            return Err(anyhow!("Expiring DHT record has invalid size or lifetime"));
+        }
+        let record = kad::Record {
+            key: key.clone(),
+            value,
+            publisher: None,
+            expires: Some(web_time::Instant::now() + ttl),
+        };
+        let (reply_tx, reply_rx) = oneshot::channel();
+        self.command_tx
+            .send(Command::PutRecord {
+                record,
+                quorum: kad::Quorum::All,
                 reply: reply_tx,
             })
             .await?;
@@ -1398,6 +1451,7 @@ impl GhostNode {
         self.command_tx
             .send(Command::PutRecord {
                 record,
+                quorum: kad::Quorum::One,
                 reply: reply_tx,
             })
             .await?;
@@ -1406,6 +1460,11 @@ impl GhostNode {
 
     /// Retrieve a record from the Kademlia DHT
     pub async fn get_record(&self, key: kad::RecordKey) -> Result<Option<Vec<u8>>> {
+        Ok(self.get_records(key).await?.into_iter().next())
+    }
+
+    /// Retrieve all records returned by the completed Kademlia query.
+    pub async fn get_records(&self, key: kad::RecordKey) -> Result<Vec<Vec<u8>>> {
         let (reply_tx, reply_rx) = oneshot::channel();
         self.command_tx
             .send(Command::GetRecord {

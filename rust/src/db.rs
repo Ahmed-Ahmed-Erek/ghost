@@ -381,6 +381,158 @@ pub fn claim_received_message(message_id: &str) -> Result<bool, String> {
     Ok(inserted == 1)
 }
 
+/// Check the durable inbox deduplication index before attempting ratchet
+/// decryption. This allows retries after inbox commit but before remote ack.
+pub fn has_received_message(message_id: &str) -> Result<bool, String> {
+    let conn = DB
+        .get()
+        .ok_or_else(|| r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM received_message_ids WHERE message_id = ?1)",
+        [message_id],
+        |row| row.get(0),
+    )
+    .map_err(|e| e.to_string())
+}
+
+pub fn get_received_message_content(message_id: &str) -> Result<Option<Vec<u8>>, String> {
+    let conn = DB
+        .get()
+        .ok_or_else(|| r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    conn.query_row(
+        "SELECT plaintext FROM received_message_content WHERE message_id = ?1",
+        [message_id],
+        |row| row.get(0),
+    )
+    .optional()
+    .map_err(|e| e.to_string())
+}
+
+/// Atomically persist an authenticated inbox envelope and its durable
+/// duplicate claim. Returns false if the message ID was already committed.
+pub fn store_received_message_envelope(
+    message_id: &str,
+    sender_id: &str,
+    recipient_id: &str,
+    conversation_id: &str,
+    timestamp: i64,
+    sequence_number: u64,
+    encrypted_payload: &[u8],
+    signature: &[u8],
+    session_key_id: &str,
+    decrypted_content: &[u8],
+    ratchet_local_id: &str,
+    ratchet_peer_id: &str,
+    ratchet_root_key: &[u8],
+    ratchet_chain_key: &[u8],
+    ratchet_state: &[u8],
+) -> Result<bool, String> {
+    let conn = DB
+        .get()
+        .ok_or_else(|| r#"Database not initialized "#.to_string())?;
+    let mut conn = conn.lock().map_err(|e| e.to_string())?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+
+    let already_received: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM received_message_ids WHERE message_id = ?1)",
+            [message_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if already_received {
+        return Ok(false);
+    }
+
+    let now = chrono::Utc::now().timestamp_millis();
+    let peer_id = if !recipient_id.trim().is_empty() {
+        recipient_id
+    } else {
+        sender_id
+    };
+    tx.execute(
+        "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at)
+         VALUES (?1, ?2, ?3)",
+        params![conversation_id, peer_id, now],
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute(
+        "INSERT INTO message_envelopes
+         (message_id, sender_id, recipient_id, conversation_id, timestamp, sequence_number,
+          encrypted_payload, nonce, signature, session_key_id, delivery_status)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, X'', ?8, ?9, 'delivered')",
+        params![
+            message_id,
+            sender_id,
+            recipient_id,
+            conversation_id,
+            timestamp,
+            sequence_number,
+            encrypted_payload,
+            signature,
+            session_key_id
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute(
+        "INSERT INTO received_message_ids (message_id, received_at) VALUES (?1, ?2)",
+        params![message_id, now],
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute(
+        "INSERT INTO received_message_content (message_id, plaintext) VALUES (?1, ?2)",
+        params![message_id, decrypted_content],
+    )
+    .map_err(|e| e.to_string())?;
+    let delivery = serde_json::json!({
+        "type": "mailbox_delivery",
+        "message_id": message_id,
+        "plaintext": general_purpose::STANDARD.encode(decrypted_content),
+    })
+    .to_string();
+    tx.execute(
+        "INSERT INTO dart_outbox_spool (message, created_at, delivered, dedup_key)
+         VALUES (?1, ?2, 0, ?3)",
+        params![delivery, now, format!("mailbox:{message_id}")],
+    )
+    .map_err(|e| e.to_string())?;
+    if ratchet_root_key.len() <= 24 + 16
+        || ratchet_chain_key.len() < 24 + 16
+        || ratchet_state.len() <= 24 + 16
+    {
+        return Err("Ratchet state and keys must be encrypted before persistence".to_string());
+    }
+    tx.execute(
+        "INSERT OR REPLACE INTO session_keys
+         (session_id, sender_id, recipient_id, root_key, chain_key, created_at,
+          expires_at, status, dh_ephemeral_private)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', ?8)",
+        params![
+            session_key_id,
+            ratchet_local_id,
+            ratchet_peer_id,
+            ratchet_root_key,
+            ratchet_chain_key,
+            now,
+            now + 30 * 24 * 3600 * 1000,
+            ratchet_state
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    let cutoff = now - RECEIVED_MESSAGE_RETENTION_MS;
+    tx.execute(
+        "DELETE FROM received_message_ids WHERE received_at < ?1",
+        [cutoff],
+    )
+    .map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 #[cfg(test)]
 pub(crate) fn db_init(path: String) -> ApiResult<()> {
     db_init_inner(path, None)
@@ -802,6 +954,12 @@ fn db_init_inner(path: String, key: Option<&[u8]>) -> ApiResult<()> {
             UNIQUE(sender_id, conversation_id, sequence_number)
             -- P0 fix: NO FOREIGN KEY to conversations. 1:1 `conv_<peer>` is
             -- implicit; store_message_envelope upserts the parent row instead.
+        );
+        CREATE TABLE IF NOT EXISTS received_message_content (
+            message_id TEXT PRIMARY KEY,
+            plaintext BLOB NOT NULL,
+            FOREIGN KEY (message_id) REFERENCES message_envelopes(message_id)
+                ON DELETE CASCADE
         );
 
         CREATE TABLE IF NOT EXISTS session_keys (
@@ -1749,12 +1907,20 @@ fn db_init_inner(path: String, key: Option<&[u8]>) -> ApiResult<()> {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             message TEXT NOT NULL,
             created_at INTEGER NOT NULL,
-            delivered INTEGER NOT NULL DEFAULT 0
+            delivered INTEGER NOT NULL DEFAULT 0,
+            dedup_key TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_dart_outbox_spool_delivered
             ON dart_outbox_spool(delivered, id);
         INSERT OR IGNORE INTO dart_outbox_spool (id, message, created_at, delivered)
             SELECT id, message, created_at, delivered FROM dart_outbox;
+        CREATE TABLE IF NOT EXISTS mailbox_relay_outbox (
+            envelope_id TEXT PRIMARY KEY,
+            envelope BLOB NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_mailbox_relay_outbox_created
+            ON mailbox_relay_outbox(created_at);
         CREATE TABLE IF NOT EXISTS communities (
             community_id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
@@ -1880,6 +2046,28 @@ fn db_init_inner(path: String, key: Option<&[u8]>) -> ApiResult<()> {
                 r#"ALTER TABLE prekey_bundles ADD COLUMN signed_prekey_secret_enc BLOB "#,
             )?;
         }
+    }
+    {
+        let has_dedup_key: i64 = conn
+            .query_row(
+                r#"SELECT COUNT(*) FROM pragma_table_info("dart_outbox_spool") WHERE name="dedup_key" "#,
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| error.to_string())?;
+        if has_dedup_key == 0 {
+            conn.execute(
+                "ALTER TABLE dart_outbox_spool ADD COLUMN dedup_key TEXT",
+                [],
+            )
+            .map_err(|error| error.to_string())?;
+        }
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_dart_outbox_spool_dedup_key
+             ON dart_outbox_spool(dedup_key) WHERE dedup_key IS NOT NULL",
+            [],
+        )
+        .map_err(|error| error.to_string())?;
     }
     // PR-4: register legacy Sender-Key groups so the MLS cutover is auditable.
     migrate_legacy_group_state(&conn)?;
@@ -4447,6 +4635,88 @@ pub fn get_pending_dart_outbox(limit: usize) -> Result<Vec<(i64, String)>, Strin
         .map_err(|e| e.to_string())
 }
 
+pub fn get_pending_mailbox_deliveries(limit: usize) -> Result<Vec<(i64, String)>, String> {
+    let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, message FROM dart_outbox_spool
+             WHERE delivered = 0 AND dedup_key LIKE 'mailbox:%'
+             ORDER BY id ASC LIMIT ?1",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(params![limit as i64], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
+}
+
+/// Persist a mailbox DHT relay job until a quorum write succeeds.
+pub fn enqueue_mailbox_relay(envelope_id: &str, envelope: &[u8]) -> Result<(), String> {
+    if envelope_id.trim().is_empty()
+        || envelope.is_empty()
+        || envelope.len() > crate::protocol::MAX_PACKET_BYTES
+    {
+        return Err("Mailbox relay job has invalid identifier or size".to_string());
+    }
+    let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    let existing: Option<Vec<u8>> = conn
+        .query_row(
+            "SELECT envelope FROM mailbox_relay_outbox WHERE envelope_id = ?1",
+            [envelope_id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    if let Some(existing) = existing {
+        return if existing == envelope {
+            Ok(())
+        } else {
+            Err("Mailbox relay envelope ID conflicts with a pending job".to_string())
+        };
+    }
+    conn.execute(
+        "INSERT INTO mailbox_relay_outbox (envelope_id, envelope, created_at)
+         VALUES (?1, ?2, ?3)",
+        params![envelope_id, envelope, chrono::Utc::now().timestamp_millis()],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub fn get_pending_mailbox_relays(limit: usize) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT envelope_id, envelope FROM mailbox_relay_outbox
+             ORDER BY created_at ASC LIMIT ?1",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(params![limit.min(100) as i64], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
+}
+
+pub fn acknowledge_mailbox_relay(envelope_id: &str) -> Result<(), String> {
+    let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    conn.execute(
+        "DELETE FROM mailbox_relay_outbox WHERE envelope_id = ?1",
+        [envelope_id],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Read undelivered messages from the durable spool in insertion order.
 pub fn drain_dart_outbox(limit: usize) -> Result<Vec<String>, String> {
     get_pending_dart_outbox(limit)
@@ -5105,6 +5375,36 @@ pub fn get_prekey_bundle(
         .map_err(|e| e.to_string())?;
 
     Ok(result)
+}
+
+pub fn get_mailbox_peer_x25519_identities(
+    local_user_id: &str,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
+    let conn = conn.lock().map_err(|e| e.to_string())?;
+    let now = chrono::Utc::now().timestamp_millis();
+    let mut stmt = conn
+        .prepare(
+            "SELECT DISTINCT bundle.user_id, bundle.identity_x25519_key
+             FROM prekey_bundles AS bundle
+             WHERE bundle.user_id != ?1 AND length(bundle.identity_x25519_key) = 32
+               AND (
+                   bundle.expires_at > ?2 - 604800000
+                   OR bundle.created_at = (
+                       SELECT MAX(latest.created_at)
+                       FROM prekey_bundles AS latest
+                       WHERE latest.user_id = bundle.user_id
+                   )
+               )",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(params![local_user_id, now], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
 }
 
 pub fn consume_one_time_prekey(
@@ -8418,6 +8718,149 @@ mod tests {
         let message_id = format!("dedup-{}", uuid::Uuid::new_v4());
         assert!(claim_received_message(&message_id).unwrap());
         assert!(!claim_received_message(&message_id).unwrap());
+    }
+
+    #[test]
+    fn received_message_and_dedup_claim_commit_atomically() {
+        let _guard = GLOBAL_DB_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("ghost_inbox_txn_test_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        test_init_db(dir.join("inbox.db").to_string_lossy().to_string());
+
+        let message_id = format!("inbox-{}", uuid::Uuid::new_v4());
+        let conversation_id = format!("conv-{}", uuid::Uuid::new_v4());
+        let ratchet_local_id = format!("local-{}", message_id);
+        let ratchet_peer_id = format!("peer-{}", message_id);
+        assert!(store_received_message_envelope(
+            &message_id,
+            "sender",
+            "recipient",
+            &conversation_id,
+            1,
+            4,
+            b"authenticated-ciphertext",
+            b"signature",
+            &message_id,
+            b"verified-plaintext",
+            &ratchet_local_id,
+            &ratchet_peer_id,
+            &[0u8; 64],
+            &[0u8; 64],
+            &[0u8; 64],
+        )
+        .unwrap());
+        assert!(!store_received_message_envelope(
+            &message_id,
+            "sender",
+            "recipient",
+            &conversation_id,
+            1,
+            4,
+            b"authenticated-ciphertext",
+            b"signature",
+            &message_id,
+            b"verified-plaintext",
+            &ratchet_local_id,
+            &ratchet_peer_id,
+            &[0u8; 64],
+            &[0u8; 64],
+            &[0u8; 64],
+        )
+        .unwrap());
+        assert!(has_received_message(&message_id).unwrap());
+
+        let conn = get_db().unwrap();
+        let conn = conn.lock().unwrap();
+        let stored_content: Vec<u8> = conn
+            .query_row(
+                "SELECT plaintext FROM received_message_content WHERE message_id = ?1",
+                [&message_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_content, b"verified-plaintext");
+        let outbox_delivery: String = conn
+            .query_row(
+                "SELECT message FROM dart_outbox_spool WHERE dedup_key = ?1",
+                [format!("mailbox:{message_id}")],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let outbox_delivery: serde_json::Value = serde_json::from_str(&outbox_delivery).unwrap();
+        assert_eq!(outbox_delivery["type"].as_str(), Some("mailbox_delivery"));
+        assert_eq!(
+            outbox_delivery["message_id"].as_str(),
+            Some(message_id.as_str())
+        );
+        assert_eq!(
+            outbox_delivery["plaintext"].as_str(),
+            Some(
+                general_purpose::STANDARD
+                    .encode(b"verified-plaintext")
+                    .as_str()
+            )
+        );
+        let stored_ratchet_state: Vec<u8> = conn
+            .query_row(
+                "SELECT dh_ephemeral_private FROM session_keys WHERE session_id = ?1",
+                [&message_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_ratchet_state, vec![0u8; 64]);
+        drop(conn);
+
+        let relay_id = format!("relay-{}", uuid::Uuid::new_v4());
+        let relay_envelope = br#"{"envelope_id":"durable"}"#;
+        enqueue_mailbox_relay(&relay_id, relay_envelope).unwrap();
+        enqueue_mailbox_relay(&relay_id, relay_envelope).unwrap();
+        assert_eq!(
+            get_pending_mailbox_relays(10).unwrap(),
+            vec![(relay_id.clone(), relay_envelope.to_vec())]
+        );
+        acknowledge_mailbox_relay(&relay_id).unwrap();
+        assert!(get_pending_mailbox_relays(10).unwrap().is_empty());
+
+        let failed_message_id = format!("inbox-failed-{}", uuid::Uuid::new_v4());
+        assert!(store_received_message_envelope(
+            &failed_message_id,
+            "sender",
+            "recipient",
+            &format!("conv-{}", uuid::Uuid::new_v4()),
+            1,
+            5,
+            b"authenticated-ciphertext",
+            b"signature",
+            &failed_message_id,
+            b"verified-plaintext",
+            "recipient",
+            "sender",
+            &[0u8; 8],
+            &[0u8; 8],
+            &[0u8; 8],
+        )
+        .is_err());
+        assert!(!has_received_message(&failed_message_id).unwrap());
+        let conn = get_db().unwrap();
+        let conn = conn.lock().unwrap();
+        let failed_outbox_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM dart_outbox_spool WHERE dedup_key = ?1",
+                [format!("mailbox:{failed_message_id}")],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(failed_outbox_count, 0);
+        let session_exists: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM session_keys WHERE session_id = ?1)",
+                [&failed_message_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(!session_exists);
     }
 
     #[test]

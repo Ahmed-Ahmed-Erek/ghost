@@ -7,6 +7,9 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api.dart';
+import 'api/bots.dart';
+import 'api/payments.dart';
+import 'api/stories.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'db.dart';
