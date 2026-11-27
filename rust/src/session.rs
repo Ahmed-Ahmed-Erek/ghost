@@ -518,6 +518,9 @@ impl SessionManager {
 
     /// Decrypt a ratchet frame and atomically persist the message, durable
     /// deduplication claim, and advanced ratchet state in SQLCipher.
+    // The authenticated mailbox envelope is deliberately passed field-by-field;
+    // keep this internal persistence boundary aligned with the envelope schema.
+    #[allow(clippy::too_many_arguments)]
     pub async fn decrypt_and_store_mailbox_message(
         &self,
         peer_id: &str,
