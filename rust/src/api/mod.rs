@@ -12451,6 +12451,8 @@ mod security_regression_tests {
     };
 
     #[tokio::test]
+    // This lock serializes tests sharing the process-global SQLCipher database.
+    #[allow(clippy::await_holding_lock)]
     async fn search_token_derivation_obeys_keyed_and_unkeyed_contract() {
         let _guard = crate::db::GLOBAL_DB_TEST_LOCK
             .lock()
