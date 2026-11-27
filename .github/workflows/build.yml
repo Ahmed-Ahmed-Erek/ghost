@@ -1,4 +1,4 @@
-name: Build & Test Pipeline
+name: Android Build & Test Pipeline
 
 on:
   push:
@@ -304,7 +304,9 @@ jobs:
             adb shell pm grant com.ghost.ghost_sovereign android.permission.RECORD_AUDIO
             flutter test integration_test/webrtc_call_test.dart
 
+  # Deferred until Android reaches its stability gate.
   desktop-build:
+    if: ${{ false }}
     name: Desktop Build (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -805,7 +807,9 @@ jobs:
   # ────────────────────────────────────────────────────────────────────
   # Job 4: iOS Build (requires macOS runner)
   # ────────────────────────────────────────────────────────────────────
+  # Deferred until Android reaches its stability gate.
   ios-build:
+    if: ${{ false }}
     name: iOS Build (Unsigned Compile Validation)
     runs-on: macos-latest
     timeout-minutes: 45
@@ -907,7 +911,9 @@ jobs:
   # ────────────────────────────────────────────────────────────────────
   # Job 5: Web Build
   # ────────────────────────────────────────────────────────────────────
+  # Deferred until Android reaches its stability gate.
   web-build:
+    if: ${{ false }}
     name: Web Build (Release)
     runs-on: ubuntu-latest
     timeout-minutes: 30
