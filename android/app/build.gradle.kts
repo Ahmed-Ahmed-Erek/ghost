@@ -44,6 +44,14 @@ android {
         val cpn = System.getenv("GHOST_CLOUD_PROJECT_NUMBER")?.toLongOrNull() ?: 0L
         buildConfigField("long", "GHOST_CLOUD_PROJECT_NUMBER", "${cpn}L")
         val integrityEnabled = System.getenv("GHOST_PLAY_INTEGRITY_ENABLED")?.toBooleanStrictOrNull() ?: false
+        // The Android client currently has no trusted backend verifier contract.
+        // Never ship a build that enables token enforcement without server-side
+        // decoding, verdict validation, replay protection, and policy decisions.
+        if (integrityEnabled) {
+            throw GradleException(
+                "GHOST_PLAY_INTEGRITY_ENABLED cannot be true: server-side Play Integrity verification is not implemented."
+            )
+        }
         buildConfigField("boolean", "GHOST_PLAY_INTEGRITY_ENABLED", integrityEnabled.toString())
     }
 
