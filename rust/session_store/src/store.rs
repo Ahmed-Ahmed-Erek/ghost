@@ -81,8 +81,9 @@ impl SessionStore {
         Ok(())
     }
 
-    // TODO(phase3): per-call full-file rewrite is O(N^2) under write bursts;
-    // see docs/SESSION_STORE_DESIGN_DEBT.md (WAL + compaction planned).
+    // TODO(phase3): set_session rewrites the encrypted store on every update
+    // (O(N) per write, O(N^2) across N writes); a journal/WAL plus compaction
+    // requires a separately reviewed storage migration.
     pub fn set_session(&mut self, session: StoredSession) -> Result<()> {
         self.data.sessions.insert(session.peer_id.clone(), session);
         self.save()?;
