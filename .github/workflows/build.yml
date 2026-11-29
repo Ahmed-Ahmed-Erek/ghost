@@ -195,7 +195,10 @@ jobs:
             pub-${{ runner.os }}-
 
       - name: Get Flutter dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          echo "=== PUBSPEC.LOCK RESOLUTION DELTA ==="
+          git --no-pager diff -- pubspec.lock || true
 
       - name: Generate Flutter localizations
         run: flutter gen-l10n
