@@ -177,10 +177,13 @@ jobs:
         working-directory: rust
         run: cargo build --locked --release --lib
 
-      - name: Setup Flutter SDK (latest stable)
+      # Pin Flutter 3.44.9 / Dart 3.12.2: pubspec.lock requires only Flutter >=3.35.6
+      # and Dart >=3.11.0. This preserves the existing SDK Material imports until
+      # the separate material_ui/cupertino_ui migration is deliberately completed.
+      - name: Setup Flutter SDK (3.44.9 baseline)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: 'stable'
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -240,10 +243,10 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Setup Flutter SDK (stable)
+      - name: Setup Flutter SDK (3.44.9 baseline)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Get Flutter dependencies
@@ -263,6 +266,8 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          # The default Pixel 6 userdata partition exceeds free disk on ubuntu-latest.
+          disk-size: 2G
           target: google_apis
           emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
@@ -346,10 +351,10 @@ jobs:
         working-directory: rust
         run: cargo build --locked --release --lib
 
-      - name: Setup Flutter SDK (stable)
+      - name: Setup Flutter SDK (3.44.9 baseline)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Create selected Flutter desktop runner
@@ -606,10 +611,10 @@ jobs:
             fi
           done
 
-      - name: Setup Flutter SDK (latest stable)
+      - name: Setup Flutter SDK (3.44.9 baseline)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: 'stable'
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Finalize Android local.properties
@@ -833,10 +838,10 @@ jobs:
           cache-on-failure: true
           prefix-key: rust-ios
 
-      - name: Setup Flutter SDK (stable)
+      - name: Setup Flutter SDK (3.44.9 baseline)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: 'stable'
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -923,10 +928,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Setup Flutter SDK (stable)
+      - name: Setup Flutter SDK (3.44.9 baseline)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: 'stable'
+          flutter-version: '3.44.9'
           cache: true
 
       - name: Cache Flutter pub dependencies
