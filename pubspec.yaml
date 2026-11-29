@@ -55,10 +55,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
-  # Keep code generation compatible with the pinned Flutter 3.44.9 / Dart 3.12 toolchain.
-  build_runner: 2.4.15
-  # Mockito 5.4.5 supports analyzer <8, avoiding the meta 1.18.0 conflict in Flutter 3.44.9.
-  mockito: 5.4.5
+  build_runner: ^2.16.2
+  mockito: ^5.8.1
 
 flutter:
   generate: true
