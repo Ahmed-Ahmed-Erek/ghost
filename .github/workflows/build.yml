@@ -272,6 +272,17 @@ jobs:
           # The default Pixel 6 userdata partition exceeds free disk on ubuntu-latest.
           disk-size: 2G
           target: google_apis
+          # The Pixel 6 AVD needs ~7.4 GB of free runner disk while creating userdata.
+          # Remove preinstalled SDK images/NDKs that this job does not use before boot.
+          pre-emulator-launch-script: |
+            SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+            if [ -d "$SDK_ROOT/ndk" ]; then
+              find "$SDK_ROOT/ndk" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+            fi
+            if [ -d "$SDK_ROOT/system-images" ]; then
+              find "$SDK_ROOT/system-images" -mindepth 1 -maxdepth 1 -type d ! -name android-35 -exec rm -rf {} +
+            fi
+            df -h "$HOME"
           emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
           script: |
