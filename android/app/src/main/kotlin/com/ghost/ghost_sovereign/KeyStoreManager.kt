@@ -50,26 +50,45 @@ object KeyStoreManager {
         return (ks.getEntry(alias, null) as KeyStore.SecretKeyEntry).secretKey
     }
 
+    @Synchronized
     private fun generateKey(alias: String) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            try {
+                generateKey(alias, useStrongBox = true)
+                return
+            } catch (e: android.security.keystore.StrongBoxUnavailableException) {
+                // StrongBox is optional. Preserve hardware-backed protection by
+                // retrying in Android Keystore's TEE, never in software.
+                val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+                if (ks.containsAlias(alias)) {
+                    ks.deleteEntry(alias)
+                }
+            }
+        }
+        generateKey(alias, useStrongBox = false)
+    }
+
+    private fun generateKey(alias: String, useStrongBox: Boolean) {
         val keyGenerator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES, KEYSTORE
+            KeyProperties.KEY_ALGORITHM_AES,
+            KEYSTORE,
         )
         val builder = KeyGenParameterSpec.Builder(
             alias,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
             .setInvalidatedByBiometricEnrollment(true)
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             builder.setUnlockedDeviceRequired(true)
+            if (useStrongBox) {
+                builder.setIsStrongBoxBacked(true)
+            }
         }
-        // Prefer StrongBox hardware security module when available (Pixel, etc.)
-        // isStrongBoxBacked requires API 28+ and hardware support; do not crash if unavailable.
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            try { builder.setIsStrongBoxBacked(true) } catch (_: Exception) { /* fallback to TEE */ }
-        }
+
         keyGenerator.init(builder.build())
         keyGenerator.generateKey()
     }
