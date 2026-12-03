@@ -83,7 +83,14 @@ object KeyStoreManager {
             .setInvalidatedByBiometricEnrollment(true)
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            builder.setUnlockedDeviceRequired(true)
+            // Android documents key-access bugs for this flag on Android 12–14.
+            // Keep the device-unlocked restriction on API 28–30 and API 35+ only.
+            if (
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
+            ) {
+                builder.setUnlockedDeviceRequired(true)
+            }
             if (useStrongBox) {
                 builder.setIsStrongBoxBacked(true)
             }
