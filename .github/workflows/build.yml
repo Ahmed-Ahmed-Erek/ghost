@@ -81,10 +81,10 @@ jobs:
         # cargo-audit reads Cargo.lock by default; its CLI has no --locked option.
         run: cargo audit
 
-      - name: Install cargo-deny (pinned v0.16.3)
+      - name: Install cargo-deny (pinned v0.22.2)
         if: ${{ always() && !cancelled() }}
         run: |
-          cargo install cargo-deny --version 0.16.3 --locked
+          cargo install cargo-deny --version 0.22.2 --locked
 
       - name: Run cargo deny
         if: ${{ always() && !cancelled() }}
