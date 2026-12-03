@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
 import 'package:ghost_sovereign/providers/auth_provider.dart';
 import 'package:ghost_sovereign/screens/contacts/add_contact_screen.dart';
 import 'package:ghost_sovereign/screens/onboarding/create_identity_screen.dart';
@@ -171,7 +172,11 @@ ProviderScope _app(Widget child) => ProviderScope(
     authProvider.overrideWith(FakeAuthNotifier.new),
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: child,
+  ),
 );
 
 Widget _scaledApp(Widget child) => ProviderScope(
@@ -180,6 +185,8 @@ Widget _scaledApp(Widget child) => ProviderScope(
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
   child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(
         context,
@@ -205,6 +212,8 @@ Widget _extendedApp(Widget child, {ThemeMode themeMode = ThemeMode.light}) =>
         ),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         ),
