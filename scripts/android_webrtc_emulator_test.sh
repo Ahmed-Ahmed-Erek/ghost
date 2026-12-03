@@ -33,7 +33,10 @@ export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
   echo "flutter.sdk=$FLUTTER_ROOT"
 } > android/local.properties
 
-rustup target add x86_64-linux-android
+# Match rust/rust-toolchain.toml. Installing the Android target into the
+# runner's default stable toolchain is insufficient: cargo ndk runs from
+# rust/ and rustup selects the workspace-pinned 1.98.1 toolchain there.
+rustup +1.98.1 target add x86_64-linux-android
 cargo install cargo-ndk --version 3.3.0 --locked
 
 cd rust
