@@ -1,0 +1,20 @@
+# Keep dependency licensing explicit for this closed-source application.
+# Only broadly permissive identifiers reviewed for ordinary commercial use
+# are allowed here. Copyleft and special-agreement licenses stay blocked until
+# they receive a deliberate legal review.
+[licenses]
+version = 2
+confidence-threshold = 0.93
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "BSD-1-Clause",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "Unicode-3.0",
+  "Zlib",
+]
