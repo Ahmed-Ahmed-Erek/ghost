@@ -266,7 +266,14 @@ object GhostSecurityManager {
             .setInvalidatedByBiometricEnrollment(true)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            builder.setUnlockedDeviceRequired(true)
+            // Android documents key-access bugs for this flag on Android 12–14.
+            // Keep the device-unlocked restriction on API 28–30 and API 35+ only.
+            if (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+            ) {
+                builder.setUnlockedDeviceRequired(true)
+            }
             if (useStrongBox) {
                 builder.setIsStrongBoxBacked(true)
             }
