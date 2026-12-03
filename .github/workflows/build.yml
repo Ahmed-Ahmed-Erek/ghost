@@ -82,14 +82,17 @@ jobs:
         run: cargo audit
 
       - name: Install cargo-deny (pinned v0.16.3)
+        if: ${{ always() && !cancelled() }}
         run: |
           cargo install cargo-deny --version 0.16.3 --locked
 
       - name: Run cargo deny
+        if: ${{ always() && !cancelled() }}
         working-directory: rust
         run: cargo deny check
 
       - name: Install cargo-nextest (pinned v0.9.145)
+        if: ${{ always() && !cancelled() }}
         working-directory: rust
         run: |
           cd /tmp
@@ -98,6 +101,7 @@ jobs:
           tar xzf cargo-nextest.tar.gz -C ~/.cargo/bin
 
       - name: Run Rust tests
+        if: ${{ always() && !cancelled() }}
         working-directory: rust
         run: >
           cargo nextest run --locked --release
@@ -237,6 +241,9 @@ jobs:
     name: WebRTC Media Integration (Android Emulator)
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # GitHub-hosted runners may lack KVM; explicitly permit the emulator's TCG fallback.
+      ANDROID_I_WANT_MY_TCG: 'yes'
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -287,6 +294,7 @@ jobs:
           profile: pixel_6
           # The default Pixel 6 userdata partition exceeds free disk on ubuntu-latest.
           disk-size: 2G
+          emulator-boot-timeout: 1200
           target: google_apis
           emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
