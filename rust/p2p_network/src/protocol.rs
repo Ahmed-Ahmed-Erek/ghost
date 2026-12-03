@@ -123,8 +123,16 @@ pub fn encode_kt_envelope(envelope: &KtSthEnvelope) -> Result<Vec<u8>, String> {
     if envelope.mirror_id.is_empty() || envelope.mirror_id.len() > MAX_MIRROR_ID_BYTES {
         return Err("KT mirror id length out of range".to_string());
     }
-    bincode::serde::encode_to_vec(envelope, bincode::config::standard())
-        .map_err(|error| error.to_string())
+    // Apply the same domain validation on encode and decode. Without this,
+    // locally generated gossip frames could carry malformed signatures that
+    // every peer would reject after decoding.
+    envelope.sth.to_core()?;
+    let bytes = bincode::serde::encode_to_vec(envelope, bincode::config::standard())
+        .map_err(|error| error.to_string())?;
+    if bytes.is_empty() || bytes.len() > MAX_KT_STH_FRAME_BYTES {
+        return Err("KT gossip frame size out of range".to_string());
+    }
+    Ok(bytes)
 }
 
 /// Decode an envelope: size gate first, then codec, then field validation.
@@ -149,8 +157,9 @@ pub fn decode_kt_envelope(bytes: &[u8]) -> Result<KtSthEnvelope, String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        decode_message_envelope, MessageEnvelope, MAX_MESSAGE_ENVELOPE_BYTES,
-        MAX_MESSAGE_PAYLOAD_BYTES,
+        decode_kt_envelope, decode_message_envelope, encode_kt_envelope, KtSthEnvelope,
+        MessageEnvelope, StoredSth, MAX_MESSAGE_ENVELOPE_BYTES, MAX_MESSAGE_PAYLOAD_BYTES,
+        MAX_MIRROR_ID_BYTES, STH_SIGNATURE_BYTES,
     };
 
     fn valid_envelope(payload: Vec<u8>) -> MessageEnvelope {
@@ -163,6 +172,46 @@ mod tests {
             payload,
             vec![0; 64],
         )
+    }
+
+    fn valid_kt_envelope() -> KtSthEnvelope {
+        KtSthEnvelope {
+            mirror_id: vec![1, 2, 3],
+            sth: StoredSth {
+                tree_size: 1,
+                root: [7; 32],
+                timestamp_ms: 123,
+                signature: vec![0; STH_SIGNATURE_BYTES],
+            },
+        }
+    }
+
+    #[test]
+    fn kt_envelope_round_trips_with_valid_signature() {
+        let envelope = valid_kt_envelope();
+        let encoded = encode_kt_envelope(&envelope).unwrap();
+        assert!(encoded.len() <= super::MAX_KT_STH_FRAME_BYTES);
+        assert_eq!(decode_kt_envelope(&encoded).unwrap(), envelope);
+    }
+
+    #[test]
+    fn kt_encoder_rejects_invalid_signature_length() {
+        let mut envelope = valid_kt_envelope();
+        envelope.sth.signature.pop();
+        assert_eq!(
+            encode_kt_envelope(&envelope).unwrap_err(),
+            "KT STH signature must be 64 bytes"
+        );
+    }
+
+    #[test]
+    fn kt_encoder_rejects_invalid_mirror_id_length() {
+        let mut envelope = valid_kt_envelope();
+        envelope.mirror_id = vec![1; MAX_MIRROR_ID_BYTES + 1];
+        assert_eq!(
+            encode_kt_envelope(&envelope).unwrap_err(),
+            "KT mirror id length out of range"
+        );
     }
 
     #[test]
