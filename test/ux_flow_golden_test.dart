@@ -173,6 +173,7 @@ ProviderScope _app(Widget child) => ProviderScope(
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
   child: MaterialApp(
+    locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: child,
@@ -185,6 +186,7 @@ Widget _scaledApp(Widget child) => ProviderScope(
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
   child: MaterialApp(
+    locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
@@ -212,6 +214,7 @@ Widget _extendedApp(Widget child, {ThemeMode themeMode = ThemeMode.light}) =>
         ),
       ],
       child: MaterialApp(
+        locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(
