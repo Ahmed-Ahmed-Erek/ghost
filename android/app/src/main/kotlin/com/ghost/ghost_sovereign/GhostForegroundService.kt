@@ -1,8 +1,6 @@
 package com.ghost.ghost_sovereign
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
@@ -20,7 +18,6 @@ class GhostForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceCompat.startForeground(
@@ -40,21 +37,6 @@ class GhostForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
     override fun onBind(intent: Intent?): IBinder? = null
-
-    private fun createNotificationChannel() {
-        val manager = getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Ghost Notifications",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Ghost Sovereign — FCM wake-up + P2P polling (NTFY removed)"
-            setShowBadge(false)
-            enableVibration(false)
-            setSound(null, null)
-        }
-        manager.createNotificationChannel(channel)
-    }
 
     private fun buildNotification(): Notification {
         val openAppIntent = packageManager.getLaunchIntentForPackage(packageName)?.let {
