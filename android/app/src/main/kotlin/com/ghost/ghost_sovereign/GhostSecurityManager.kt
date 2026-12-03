@@ -221,25 +221,59 @@ object GhostSecurityManager {
         exitProcess(1)
     }
 
+    @Synchronized
     fun getOrGenerateMasterKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        var keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
         if (!keyStore.containsAlias(MASTER_KEY_ALIAS)) {
-            val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
-            val builder = KeyGenParameterSpec.Builder(
-                MASTER_KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setInvalidatedByBiometricEnrollment(true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                builder.setUnlockedDeviceRequired(true)
-                try { builder.setIsStrongBoxBacked(true) } catch (_: Exception) { /* TEE fallback */ }
+                try {
+                    generateMasterKey(useStrongBox = true)
+                } catch (e: android.security.keystore.StrongBoxUnavailableException) {
+                    // StrongBox is optional hardware. Retry only this specific failure
+                    // in Android Keystore's TEE; never fall back to software keys.
+                    Log.w(
+                        "GhostSecurity",
+                        "StrongBox unavailable for the database master key; retrying with Android Keystore TEE.",
+                        e,
+                    )
+                    keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+                    if (keyStore.containsAlias(MASTER_KEY_ALIAS)) {
+                        keyStore.deleteEntry(MASTER_KEY_ALIAS)
+                    }
+                    generateMasterKey(useStrongBox = false)
+                }
+            } else {
+                generateMasterKey(useStrongBox = false)
             }
-            keyGenerator.init(builder.build())
-            keyGenerator.generateKey()
         }
+
+        keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
         return (keyStore.getEntry(MASTER_KEY_ALIAS, null) as KeyStore.SecretKeyEntry).secretKey
+    }
+
+    private fun generateMasterKey(useStrongBox: Boolean) {
+        val keyGenerator = KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES,
+            KEYSTORE_PROVIDER,
+        )
+        val builder = KeyGenParameterSpec.Builder(
+            MASTER_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setInvalidatedByBiometricEnrollment(true)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            builder.setUnlockedDeviceRequired(true)
+            if (useStrongBox) {
+                builder.setIsStrongBoxBacked(true)
+            }
+        }
+
+        keyGenerator.init(builder.build())
+        keyGenerator.generateKey()
     }
 
     fun encryptData(plaintext: ByteArray): Pair<ByteArray, ByteArray> {
