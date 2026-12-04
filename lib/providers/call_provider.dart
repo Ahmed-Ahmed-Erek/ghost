@@ -965,6 +965,15 @@ class CallNotifier extends Notifier<CallInfo?> {
         await _pc!.setRemoteDescription(
             RTCSessionDescription(msg.payload, 'offer'));
         _cancelConnectionRecoveryTimer();
+        for (final candidate
+            in List<RTCIceCandidate>.from(_pendingRemoteCandidates)) {
+          try {
+            await _pc!.addCandidate(candidate);
+          } catch (_) {
+            // A candidate from the previous ICE generation may be stale.
+          }
+        }
+        _pendingRemoteCandidates.clear();
         final answer = await _pc!.createAnswer();
         await _pc!.setLocalDescription(answer);
         await _sendAnswer(msg.fromPeerId, answer);
