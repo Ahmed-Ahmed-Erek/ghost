@@ -1217,7 +1217,11 @@ class CallNotifier extends Notifier<CallInfo?> {
   }
 
   Future<void> startGroupCall(
-      List<String> peerIds, String groupName, bool isVideo) async {
+    List<String> peerIds,
+    String groupName,
+    bool isVideo, {
+    String? sessionCallId,
+  }) async {
     if (state != null) {
       throw StateError('Call already in progress: ${state!.state}');
     }
@@ -1238,7 +1242,7 @@ class CallNotifier extends Notifier<CallInfo?> {
         'Group calls support up to $maxGroupCallParticipants participants total',
       );
     }
-    if (peers.length == 1) {
+    if (peers.length == 1 && sessionCallId == null) {
       return startCall(peers.single, groupName, isVideo);
     }
     if (!await _ensurePermissions(isVideo)) {
@@ -1251,8 +1255,9 @@ class CallNotifier extends Notifier<CallInfo?> {
     _groupRoster
       ..clear()
       ..addAll([_myPeerId, ...peers]..sort());
-    _currentCallId =
-        'group_${DateTime.now().millisecondsSinceEpoch}_${_myPeerId.hashCode}';
+    _currentCallId = sessionCallId != null && sessionCallId.trim().isNotEmpty
+        ? sessionCallId
+        : 'group_${DateTime.now().millisecondsSinceEpoch}_${_myPeerId.hashCode}';
     final callId = _currentCallId!;
 
     try {
