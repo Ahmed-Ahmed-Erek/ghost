@@ -65,8 +65,12 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   Future<void> _attachCall() async {
     final strings = AppLocalizations.of(context)!;
     final existing = ref.read(callProvider);
-    // If incoming and provider already has ringing call for this peer, just bind UI.
-    if (existing != null && existing.peerId == widget.peerId) {
+    // Attach to an existing direct call or the matching group session rather
+    // than creating a second mesh when its incoming WebRTC offer arrived first.
+    final matchesGroupSession =
+        widget.groupCallId != null && existing?.callId == widget.groupCallId;
+    if (existing != null &&
+        (existing.peerId == widget.peerId || matchesGroupSession)) {
       await _applyDefaultAudioRoute(existing.isVideo);
       _bindStreams(existing);
       return;
