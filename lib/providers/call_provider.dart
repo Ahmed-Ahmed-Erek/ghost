@@ -1390,31 +1390,6 @@ class CallNotifier extends Notifier<CallInfo?> {
     link.recoveryTimer = null;
   }
 
-  void _scheduleGroupPeerRecoveryFailure(_GroupPeerLink link) {
-    _cancelGroupPeerRecoveryTimer(link);
-    link.recoveryTimer = Timer(const Duration(seconds: 8), () {
-      if (!identical(_groupLinks[link.peerId], link)) return;
-
-      final connectionState = link.peerConnection.connectionState;
-      final iceState = link.peerConnection.iceConnectionState;
-      final stillUnhealthy =
-          connectionState ==
-              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-          connectionState ==
-              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
-          iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
-          iceState == RTCIceConnectionState.RTCIceConnectionStateDisconnected;
-      if (stillUnhealthy) {
-        unawaited(_removeGroupPeer(link.peerId));
-      }
-    });
-  }
-
-  void _cancelGroupPeerRecoveryTimer(_GroupPeerLink link) {
-    link.recoveryTimer?.cancel();
-    link.recoveryTimer = null;
-  }
-
   void _scheduleGroupPeerRecovery(_GroupPeerLink link) {
     link.recoveryTimer?.cancel();
     link.recoveryTimer = Timer(const Duration(seconds: 8), () {
