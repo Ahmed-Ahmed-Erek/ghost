@@ -189,7 +189,6 @@ fn derive_root(
     Ok(next_root)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,10 +223,8 @@ mod tests {
         assert_eq!(restored.recv_epoch, 2);
         assert!(restored.recv_pending_roots.is_empty());
 
-        let root_after_first =
-            derive_root(&initial_root, &[1u8; 32], 1, &first_header).unwrap();
-        let expected_root =
-            derive_root(&root_after_first, &[2u8; 32], 2, &header).unwrap();
+        let root_after_first = derive_root(&initial_root, &[1u8; 32], 1, &first_header).unwrap();
+        let expected_root = derive_root(&root_after_first, &[2u8; 32], 2, &header).unwrap();
         assert_eq!(restored.recv_root, expected_root);
         assert!(restored.validate_recv_epoch(1).is_err());
         assert!(restored.validate_recv_epoch(2).is_err());
