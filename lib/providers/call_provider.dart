@@ -118,6 +118,7 @@ class CallNotifier extends Notifier<CallInfo?> {
   String? _currentCallId;
   String? _pendingOfferSdp;
   Timer? _ringingTimeout;
+  Timer? _connectionRecoveryTimer;
   bool _isCleaning = false;
   bool _isGroupCall = false;
   bool _groupCallAccepted = false;
@@ -461,14 +462,45 @@ class CallNotifier extends Notifier<CallInfo?> {
   // Internal helpers
   // ---------------------------------------------------------------------------
 
+  void _cancelConnectionRecoveryTimer() {
+    _connectionRecoveryTimer?.cancel();
+    _connectionRecoveryTimer = null;
+  }
+
+  void _scheduleConnectionRecoveryFailure(
+    RTCPeerConnection peerConnection,
+    String reason,
+  ) {
+    _connectionRecoveryTimer?.cancel();
+    _connectionRecoveryTimer = Timer(const Duration(seconds: 8), () {
+      if (!identical(_pc, peerConnection)) return;
+
+      final connectionState = peerConnection.connectionState;
+      final iceState = peerConnection.iceConnectionState;
+      final stillUnhealthy =
+          connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected;
+      if (stillUnhealthy) {
+        unawaited(_handleCallFailure(reason));
+      }
+    });
+  }
+
   void _setupPeerConnectionCallbacks(String peerId) {
-    if (_pc == null) return;
-    _pc!.onIceCandidate = (candidate) {
+    final peerConnection = _pc;
+    if (peerConnection == null) return;
+
+    peerConnection.onIceCandidate = (candidate) {
       if (candidate.candidate != null && candidate.candidate!.isNotEmpty) {
         _sendIceCandidate(peerId, candidate);
       }
     };
-    _pc!.onTrack = (event) {
+    peerConnection.onTrack = (event) {
       unawaited(_enableDirectReceiverFrameCryptor(peerId, event).catchError(
         (Object error, StackTrace stackTrace) {
           unawaited(_handleCallFailure('Media frame decryption unavailable'));
@@ -486,46 +518,43 @@ class CallNotifier extends Notifier<CallInfo?> {
         // A track without a stream cannot be rendered as a remote stream safely.
       }
     };
-    _pc!.onConnectionState = (rtcState) {
+    peerConnection.onConnectionState = (rtcState) {
       if (rtcState == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+        _cancelConnectionRecoveryTimer();
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
         }
       } else if (rtcState ==
-          RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
-        _handleCallFailure('Connection failed');
-      } else if (rtcState ==
-          RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
-        // Give ICE a chance to recover before failing
-        unawaited(Future<void>.delayed(const Duration(seconds: 5), () {
-          if (_pc?.connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          rtcState ==
               RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
-            unawaited(_handleCallFailure('Disconnected'));
-          }
-        }));
+        _scheduleConnectionRecoveryFailure(
+          peerConnection,
+          rtcState ==
+                  RTCPeerConnectionState.RTCPeerConnectionStateDisconnected
+              ? 'Disconnected'
+              : 'Connection failed',
+        );
       } else if (rtcState ==
           RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+        _cancelConnectionRecoveryTimer();
         unawaited(_cleanupInternal());
       }
     };
-    _pc!.onIceConnectionState = (iceState) {
-      if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed) {
-        // ICE can briefly report failed while the peer connection is still
-        // recovering. Avoid tearing down media immediately; only fail if the
-        // same peer connection remains in the failed ICE state after grace.
-        final peerConnection = _pc;
-        unawaited(Future<void>.delayed(const Duration(seconds: 8), () {
-          if (peerConnection == null ||
-              !identical(_pc, peerConnection) ||
-              peerConnection.iceConnectionState !=
-                  RTCIceConnectionState.RTCIceConnectionStateFailed) {
-            return;
-          }
-          unawaited(_handleCallFailure(
-            'ICE connection failed — check network access or TURN configuration.',
-          ));
-        }));
+    peerConnection.onIceConnectionState = (iceState) {
+      if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
+        _scheduleConnectionRecoveryFailure(
+          peerConnection,
+          'ICE connection failed — check network access or TURN configuration.',
+        );
+      } else if (iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateChecking ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateConnected) {
+        // ICE is gathering or connected again; do not tear down this call.
+        _cancelConnectionRecoveryTimer();
       }
     };
   }
@@ -1758,6 +1787,7 @@ class CallNotifier extends Notifier<CallInfo?> {
     if (_isCleaning) return;
     _isCleaning = true;
     _cancelRingingTimeout();
+    _cancelConnectionRecoveryTimer();
     _pendingRemoteCandidates.clear();
     _pendingOfferSdp = null;
     for (final link in _groupLinks.values.toList()) {
