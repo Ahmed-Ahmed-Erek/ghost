@@ -615,9 +615,7 @@ class CallNotifier extends Notifier<CallInfo?> {
           'ICE connection failed — check network access or TURN configuration.',
         );
       } else if (iceState ==
-              RTCIceConnectionState.RTCIceConnectionStateChecking ||
-          iceState == RTCIceConnectionState.RTCIceConnectionStateConnected) {
-        // ICE is gathering or connected again; do not tear down this call.
+          RTCIceConnectionState.RTCIceConnectionStateConnected) {
         _cancelConnectionRecoveryTimer();
       }
     };
@@ -1573,8 +1571,7 @@ class CallNotifier extends Notifier<CallInfo?> {
               RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
         _scheduleGroupPeerRecovery(link);
       } else if (iceState ==
-              RTCIceConnectionState.RTCIceConnectionStateChecking ||
-          iceState == RTCIceConnectionState.RTCIceConnectionStateConnected) {
+          RTCIceConnectionState.RTCIceConnectionStateConnected) {
         _cancelGroupPeerRecoveryTimer(link);
       }
     };
