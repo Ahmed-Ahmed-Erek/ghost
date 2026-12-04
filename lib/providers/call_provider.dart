@@ -511,8 +511,21 @@ class CallNotifier extends Notifier<CallInfo?> {
     };
     _pc!.onIceConnectionState = (iceState) {
       if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed) {
-        _handleCallFailure(
-            'ICE failed — NAT/firewall may be blocking media. TURN required.');
+        // ICE can briefly report failed while the peer connection is still
+        // recovering. Avoid tearing down media immediately; only fail if the
+        // same peer connection remains in the failed ICE state after grace.
+        final peerConnection = _pc;
+        unawaited(Future<void>.delayed(const Duration(seconds: 8), () {
+          if (peerConnection == null ||
+              !identical(_pc, peerConnection) ||
+              peerConnection.iceConnectionState !=
+                  RTCIceConnectionState.RTCIceConnectionStateFailed) {
+            return;
+          }
+          unawaited(_handleCallFailure(
+            'ICE connection failed — check network access or TURN configuration.',
+          ));
+        }));
       }
     };
   }
