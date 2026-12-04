@@ -406,26 +406,25 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
     required bool isVideo,
   }) async {
     try {
-      final call = await ref
-          .read(groupCallNotifierProvider.notifier)
-          .joinCall(callId);
+      await ref.read(groupCallNotifierProvider.notifier).joinCall(callId);
       final localPeerId = await ref.read(rustServiceProvider).getMyPeerId();
-      var peerIds = call.participants
-          .map((participant) => participant.userId)
-          .where((peerId) => peerId != localPeerId)
-          .toSet()
+      final groups = await ref.read(rustServiceProvider).getGroups();
+      final matchingGroups = groups
+          .where((candidate) => candidate.id == groupId)
           .toList();
-      if (peerIds.isEmpty) {
-        final groups = await ref.read(rustServiceProvider).getGroups();
-        final group = groups.where((candidate) => candidate.id == groupId);
-        if (group.isEmpty) {
-          throw StateError('Group $groupId is not available locally');
-        }
-        peerIds = group.first.members
-            .where((peerId) => peerId != localPeerId)
-            .toSet()
-            .toList();
+      if (matchingGroups.isEmpty) {
+        throw StateError('Group $groupId is not available locally');
       }
+
+      // Every participant must build the same mesh roster. The active session's
+      // participant list grows as people join, which would otherwise make the
+      // signed group-offer envelopes disagree between existing and new peers.
+      final peerIds = matchingGroups.single.members
+          .map((peerId) => peerId.trim())
+          .where((peerId) => peerId.isNotEmpty && peerId != localPeerId)
+          .toSet()
+          .toList()
+        ..sort();
       if (!mounted) return;
       await Navigator.push(
         context,
