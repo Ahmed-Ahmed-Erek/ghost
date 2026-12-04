@@ -134,11 +134,25 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
               ],
             ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              await _joinCall(call.callId, call.groupId, isVideo: true);
+          PopupMenuButton<bool>(
+            tooltip: 'Choose audio or video',
+            onSelected: (isVideo) async {
+              await _joinCall(call.callId, call.groupId, isVideo: isVideo);
             },
-            child: const Text('Join'),
+            itemBuilder: (context) => const [
+              PopupMenuItem<bool>(
+                value: false,
+                child: Text('Join with audio'),
+              ),
+              PopupMenuItem<bool>(
+                value: true,
+                child: Text('Join with video'),
+              ),
+            ],
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text('Join'),
+            ),
           ),
         ],
       ),
