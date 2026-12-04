@@ -102,7 +102,6 @@ class _GroupPeerLink {
   MediaStream? remoteStream;
   bool remoteDescriptionSet = false;
   bool localTracksAdded = false;
-  Timer? recoveryTimer;
 }
 
 final callProvider =
