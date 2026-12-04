@@ -12,8 +12,14 @@ class GroupCallManager {
   Future<void> startCall(
     List<String> peerIds,
     String groupName,
-    bool isVideo,
-  ) => _notifier.startGroupCall(peerIds, groupName, isVideo);
+    bool isVideo, {
+    String? sessionCallId,
+  }) => _notifier.startGroupCall(
+    peerIds,
+    groupName,
+    isVideo,
+    sessionCallId: sessionCallId,
+  );
 
   Future<void> endCall() => _notifier.hangup();
 
