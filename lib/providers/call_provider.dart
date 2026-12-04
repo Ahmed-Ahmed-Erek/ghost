@@ -1346,8 +1346,9 @@ class CallNotifier extends Notifier<CallInfo?> {
         link.frameCryptors,
         onEncryptionFailure: () => unawaited(_removeGroupPeer(peerId)),
       );
+      final isVideo = state?.isVideo ?? false;
       final offer = await peerConnection.createOffer({
-        'offerToReceiveVideo': 1,
+        'offerToReceiveVideo': isVideo ? 1 : 0,
         'offerToReceiveAudio': 1,
       });
       await peerConnection.setLocalDescription(offer);
@@ -1522,9 +1523,10 @@ class CallNotifier extends Notifier<CallInfo?> {
       await link.peerConnection.restartIce();
       if (!identical(_groupLinks[link.peerId], link)) return;
 
+      final isVideo = state?.isVideo ?? false;
       final offer = await link.peerConnection.createOffer({
         'iceRestart': true,
-        'offerToReceiveVideo': 1,
+        'offerToReceiveVideo': isVideo ? 1 : 0,
         'offerToReceiveAudio': 1,
       });
       await link.peerConnection.setLocalDescription(offer);
