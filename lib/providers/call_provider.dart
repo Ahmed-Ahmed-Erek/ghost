@@ -1064,10 +1064,7 @@ class CallNotifier extends Notifier<CallInfo?> {
             .setRemoteDescription(RTCSessionDescription(msg.payload, 'answer'));
         link.remoteDescriptionSet = true;
         await _enableGroupReceiverCryptors(link);
-        for (final candidate in link.pendingCandidates.toList()) {
-          await link.peerConnection.addCandidate(candidate);
-        }
-        link.pendingCandidates.clear();
+        await _drainGroupPendingCandidates(link);
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
@@ -1398,10 +1395,7 @@ class CallNotifier extends Notifier<CallInfo?> {
       await existingLink.peerConnection
           .setRemoteDescription(RTCSessionDescription(envelope.sdp, 'offer'));
       existingLink.remoteDescriptionSet = true;
-      for (final candidate in existingLink.pendingCandidates.toList()) {
-        await existingLink.peerConnection.addCandidate(candidate);
-      }
-      existingLink.pendingCandidates.clear();
+      await _drainGroupPendingCandidates(existingLink);
       final answer = await existingLink.peerConnection.createAnswer();
       await existingLink.peerConnection.setLocalDescription(answer);
       await ref.read(groupCallsServiceProvider).sendSignaling(
@@ -1427,10 +1421,7 @@ class CallNotifier extends Notifier<CallInfo?> {
           .setRemoteDescription(RTCSessionDescription(envelope.sdp, 'offer'));
       link.remoteDescriptionSet = true;
       await _enableGroupReceiverCryptors(link);
-      for (final candidate in link.pendingCandidates.toList()) {
-        await peerConnection.addCandidate(candidate);
-      }
-      link.pendingCandidates.clear();
+      await _drainGroupPendingCandidates(link);
       if (state == null) {
         _pc = peerConnection;
         final isVideo = envelope.sdp.contains('m=video');
@@ -1464,6 +1455,17 @@ class CallNotifier extends Notifier<CallInfo?> {
       if (a[i] != b[i]) return false;
     }
     return true;
+  }
+
+  Future<void> _drainGroupPendingCandidates(_GroupPeerLink link) async {
+    for (final candidate in List<RTCIceCandidate>.from(link.pendingCandidates)) {
+      try {
+        await link.peerConnection.addCandidate(candidate);
+      } catch (_) {
+        // Candidates from a superseded ICE generation can be safely discarded.
+      }
+    }
+    link.pendingCandidates.clear();
   }
 
   void _cancelGroupPeerRecoveryTimer(_GroupPeerLink link) {
