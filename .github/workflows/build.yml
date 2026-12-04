@@ -236,6 +236,14 @@ jobs:
 
       - name: Flutter test
         run: flutter test --reporter expanded
+      - name: Upload Flutter test failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flutter-test-failures-${{ github.sha }}
+          path: test/failures/
+          if-no-files-found: warn
+          retention-days: 7
 
   webrtc-integration-test:
     name: WebRTC Media Integration (Android Emulator)
