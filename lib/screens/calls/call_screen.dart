@@ -338,26 +338,27 @@ if (call?.failureReason != null) ...[
                           setState(() => _isSpeakerOn = next);
                         }),
                         const SizedBox(width: 16),
-                        // Screen share button with proper state
-                        _buildCallButton(
-                          _isSharing ? Icons.screen_share_outlined : Icons.screen_share,
-                          _isSharing ? Colors.blue.shade900 : Colors.white24,
-                          _isSharing ? strings.stopScreenShare : strings.shareScreen,
-                          () async {
-                            try {
-                              final next = !_isSharing;
-                              await ref.read(callProvider.notifier).toggleScreenShare(next);
-                              // State will update via ref.listen
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(strings.callFailedDetails(e.toString()))),
-                                );
+                        if (isVideo) ...[
+                          // Screen sharing is only available when the call has a video track.
+                          _buildCallButton(
+                            _isSharing ? Icons.screen_share_outlined : Icons.screen_share,
+                            _isSharing ? Colors.blue.shade900 : Colors.white24,
+                            _isSharing ? strings.stopScreenShare : strings.shareScreen,
+                            () async {
+                              try {
+                                final next = !_isSharing;
+                                await ref.read(callProvider.notifier).toggleScreenShare(next);
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(strings.callFailedDetails(e.toString()))),
+                                  );
+                                }
                               }
-                            }
-                          },
-                        ),
-                        const SizedBox(width: 16),
+                            },
+                          ),
+                          const SizedBox(width: 16),
+                        ],
                         _buildCallButton(Icons.call_end, Colors.red.shade900, strings.endCall, _handleHangup),
                       ],
                     ),
