@@ -634,8 +634,9 @@ class CallNotifier extends Notifier<CallInfo?> {
     String peerId,
     RTCPeerConnection peerConnection,
     KeyProvider keyProvider,
-    List<FrameCryptor> ownedCryptors,
-  ) async {
+    List<FrameCryptor> ownedCryptors, {
+    void Function()? onEncryptionFailure,
+  }) async {
     final senders = await peerConnection.getSenders();
     for (final sender in senders) {
       final track = sender.track;
@@ -656,7 +657,11 @@ class CallNotifier extends Notifier<CallInfo?> {
       cryptor.onFrameCryptorStateChanged = (participantId, cryptoState) {
         if (cryptoState == FrameCryptorState.FrameCryptorStateEncryptionFailed ||
             cryptoState == FrameCryptorState.FrameCryptorStateInternalError) {
-          unawaited(_handleCallFailure('Media frame encryption failed'));
+          if (onEncryptionFailure != null) {
+            onEncryptionFailure();
+          } else {
+            unawaited(_handleCallFailure('Media frame encryption failed'));
+          }
         }
       };
       ownedCryptors.add(cryptor);
@@ -1262,6 +1267,7 @@ class CallNotifier extends Notifier<CallInfo?> {
         peerConnection,
         link.keyProvider!,
         link.frameCryptors,
+        onEncryptionFailure: () => unawaited(_removeGroupPeer(peerId)),
       );
       final offer = await peerConnection.createOffer({
         'offerToReceiveVideo': 1,
@@ -1440,7 +1446,7 @@ class CallNotifier extends Notifier<CallInfo?> {
     peerConnection.onTrack = (event) {
       unawaited(_enableGroupReceiverFrameCryptor(link, event).catchError(
         (Object error, StackTrace stackTrace) {
-          unawaited(_handleCallFailure('Media frame decryption unavailable'));
+          unawaited(_removeGroupPeer(link.peerId));
         },
       ));
       if (event.streams.isNotEmpty) {
@@ -1536,7 +1542,7 @@ class CallNotifier extends Notifier<CallInfo?> {
                 FrameCryptorState.FrameCryptorStateDecryptionFailed ||
             cryptoState == FrameCryptorState.FrameCryptorStateMissingKey ||
             cryptoState == FrameCryptorState.FrameCryptorStateInternalError) {
-          unawaited(_handleCallFailure('Media frame decryption failed'));
+          unawaited(_removeGroupPeer(link.peerId));
         }
       };
       link.frameCryptors.add(cryptor);
@@ -1563,6 +1569,7 @@ class CallNotifier extends Notifier<CallInfo?> {
         link.peerConnection,
         keyProvider,
         link.frameCryptors,
+        onEncryptionFailure: () => unawaited(_removeGroupPeer(link.peerId)),
       );
     }
     final answer = await link.peerConnection.createAnswer();
