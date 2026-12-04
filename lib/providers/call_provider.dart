@@ -1741,6 +1741,9 @@ class CallNotifier extends Notifier<CallInfo?> {
   Future<void> toggleScreenShare(bool enable) async {
     final current = state;
     if (current == null || _pc == null) throw StateError('No active call');
+    if (!current.isVideo) {
+      throw StateError('Screen sharing requires a video call');
+    }
     if (enable == _isSharingScreen) return;
 
     if (!enable) {
