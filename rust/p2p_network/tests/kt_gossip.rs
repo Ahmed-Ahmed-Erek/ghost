@@ -257,7 +257,10 @@ fn malformed_bincode_rejected_without_panic() {
 
     let mut short_sig = envelope;
     short_sig.sth.signature = vec![0x00; 63];
-    let wire = encode_kt_envelope(&short_sig).unwrap();
+    // The public encoder must reject malformed signatures. Serialize directly
+    // only to exercise the receive-side decoder against hostile wire bytes.
+    assert!(encode_kt_envelope(&short_sig).is_err());
+    let wire = bincode::serde::encode_to_vec(&short_sig, bincode::config::standard()).unwrap();
     assert!(decode_kt_envelope(&wire).is_err());
 }
 
