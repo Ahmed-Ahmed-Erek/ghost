@@ -585,6 +585,8 @@ class CallNotifier extends Notifier<CallInfo?> {
     peerConnection.onConnectionState = (rtcState) {
       if (rtcState == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
         _cancelConnectionRecoveryTimer();
+        _directIceRestartAttempted = false;
+        _waitingForRemoteIceRestart = false;
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
@@ -617,6 +619,8 @@ class CallNotifier extends Notifier<CallInfo?> {
       } else if (iceState ==
           RTCIceConnectionState.RTCIceConnectionStateConnected) {
         _cancelConnectionRecoveryTimer();
+        _directIceRestartAttempted = false;
+        _waitingForRemoteIceRestart = false;
       }
     };
   }
@@ -1568,6 +1572,8 @@ class CallNotifier extends Notifier<CallInfo?> {
       if (rtcState ==
           RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
         _cancelGroupPeerRecoveryTimer(link);
+        link.iceRestartAttempted = false;
+        link.waitingForRemoteIceRestart = false;
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
@@ -1587,6 +1593,8 @@ class CallNotifier extends Notifier<CallInfo?> {
       } else if (iceState ==
           RTCIceConnectionState.RTCIceConnectionStateConnected) {
         _cancelGroupPeerRecoveryTimer(link);
+        link.iceRestartAttempted = false;
+        link.waitingForRemoteIceRestart = false;
       }
     };
   }
