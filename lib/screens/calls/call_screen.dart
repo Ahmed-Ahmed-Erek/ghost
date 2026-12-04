@@ -14,6 +14,7 @@ class CallScreen extends ConsumerStatefulWidget {
   final String peerId;
   final String peerName;
   final String? groupId;
+  final String? groupCallId;
   final List<String> groupPeerIds;
   final bool isVideo;
   final bool isIncoming; // if true, screen is opened for incoming ring
@@ -23,6 +24,7 @@ class CallScreen extends ConsumerStatefulWidget {
     required this.peerId,
     required this.peerName,
     this.groupId,
+    this.groupCallId,
     this.groupPeerIds = const [],
     this.isVideo = false,
     this.isIncoming = false,
@@ -75,6 +77,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
           widget.groupPeerIds,
           widget.peerName,
           widget.isVideo,
+          sessionCallId: widget.groupCallId,
         );
         final activeCall = ref.read(callProvider);
         if (activeCall != null) {
