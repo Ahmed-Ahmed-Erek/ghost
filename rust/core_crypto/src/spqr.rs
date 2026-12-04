@@ -188,3 +188,70 @@ fn derive_root(
         .map_err(|_| CryptoError::HkdfFailed)?;
     Ok(next_root)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn authenticated_header(epoch: u64) -> Vec<u8> {
+        let mut header = vec![0u8; SPQR_HEADER_LEN];
+        header[0] = SPQR_FRAME_TAG;
+        header[1..9].copy_from_slice(&epoch.to_be_bytes());
+        header
+    }
+
+    #[test]
+    fn pending_epoch_is_replay_protected_across_state_restore() {
+        let initial_root = [17u8; 32];
+        let mut state = SpqrBraidState::new(initial_root);
+        let header = authenticated_header(2);
+
+        assert!(state.validate_recv_epoch(2).is_ok());
+        assert!(state.mark_recv_epoch(2, &[2u8; 32], &header).unwrap());
+        assert_eq!(state.recv_epoch, 0);
+        assert_eq!(state.recv_pending_roots.len(), 1);
+
+        let encoded = serde_json::to_vec(&state).unwrap();
+        let mut restored: SpqrBraidState = serde_json::from_slice(&encoded).unwrap();
+        restored.validate_state().unwrap();
+        assert!(restored.validate_recv_epoch(2).is_err());
+
+        let first_header = authenticated_header(1);
+        assert!(!restored
+            .mark_recv_epoch(1, &[1u8; 32], &first_header)
+            .unwrap());
+        assert_eq!(restored.recv_epoch, 2);
+        assert!(restored.recv_pending_roots.is_empty());
+
+        let root_after_first =
+            derive_root(&initial_root, &[1u8; 32], 1, &first_header).unwrap();
+        let expected_root =
+            derive_root(&root_after_first, &[2u8; 32], 2, &header).unwrap();
+        assert_eq!(restored.recv_root, expected_root);
+        assert!(restored.validate_recv_epoch(1).is_err());
+        assert!(restored.validate_recv_epoch(2).is_err());
+    }
+
+    #[test]
+    fn persisted_pending_root_rejects_header_epoch_mismatch() {
+        let mut state = SpqrBraidState::new([23u8; 32]);
+        let header = authenticated_header(3);
+        state.mark_recv_epoch(3, &[3u8; 32], &header).unwrap();
+        state.recv_pending_roots[0].authenticated_header[8] ^= 1;
+
+        assert!(state.validate_state().is_err());
+    }
+
+    #[test]
+    fn receive_epoch_window_enforces_inclusive_boundaries() {
+        let mut state = SpqrBraidState::new([29u8; 32]);
+        state.recv_epoch = 5000;
+
+        assert!(state.validate_recv_epoch(904).is_ok());
+        assert!(state.validate_recv_epoch(9096).is_ok());
+        assert!(state.validate_recv_epoch(903).is_err());
+        assert!(state.validate_recv_epoch(9097).is_err());
+        assert!(state.validate_recv_epoch(0).is_err());
+    }
+}
