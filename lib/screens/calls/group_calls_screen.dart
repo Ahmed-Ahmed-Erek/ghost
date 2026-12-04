@@ -435,6 +435,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             peerName: 'Group Call',
             isVideo: isVideo,
             groupId: groupId,
+            groupCallId: callId,
             groupPeerIds: peerIds,
           ),
         ),
