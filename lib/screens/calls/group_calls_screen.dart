@@ -136,7 +136,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await _joinCall(call.callId, call.groupId);
+              await _joinCall(call.callId, call.groupId, isVideo: true);
             },
             child: const Text('Join'),
           ),
@@ -163,7 +163,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
         trailing: IconButton(
           icon: const Icon(Icons.video_call),
           onPressed: () async {
-            await _startGroupCall(group.groupId, group.groupName);
+            await _startGroupCall(group.groupId, group.groupName, isVideo: true);
           },
           tooltip: 'Start group call',
         ),
@@ -288,7 +288,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             recordingEnabled: false,
             screenShareEnabled: true,
           );
-      await _joinCall(callId, group.id);
+      await _joinCall(callId, group.id, isVideo: true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -300,7 +300,11 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
     }
   }
 
-  Future<void> _startGroupCall(String groupId, String groupName) async {
+  Future<void> _startGroupCall(
+    String groupId,
+    String groupName, {
+    required bool isVideo,
+  }) async {
     final callId = await ref
         .read(groupCallNotifierProvider.notifier)
         .createCall(
@@ -309,7 +313,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
           recordingEnabled: false,
           screenShareEnabled: true,
         );
-    await _joinCall(callId, groupId);
+    await _joinCall(callId, groupId, isVideo: isVideo);
   }
 
   void _showGroupCallOptions(String groupId, String groupName) {
@@ -323,7 +327,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             title: const Text('Start video call'),
             onTap: () async {
               Navigator.pop(context);
-              await _startGroupCall(groupId, groupName);
+              await _startGroupCall(groupId, groupName, isVideo: true);
             },
           ),
           ListTile(
@@ -331,7 +335,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             title: const Text('Start audio call'),
             onTap: () async {
               Navigator.pop(context);
-              await _startGroupCall(groupId, groupName);
+              await _startGroupCall(groupId, groupName, isVideo: false);
             },
           ),
           ListTile(
@@ -382,7 +386,11 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
     );
   }
 
-  Future<void> _joinCall(String callId, String groupId) async {
+  Future<void> _joinCall(
+    String callId,
+    String groupId, {
+    required bool isVideo,
+  }) async {
     try {
       final call = await ref
           .read(groupCallNotifierProvider.notifier)
@@ -411,7 +419,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
           builder: (context) => CallScreen(
             peerId: 'group_$callId',
             peerName: 'Group Call',
-            isVideo: true,
+            isVideo: isVideo,
             groupId: groupId,
             groupPeerIds: peerIds,
           ),
