@@ -97,6 +97,7 @@ class _GroupPeerLink {
   final List<RTCIceCandidate> pendingCandidates = [];
   final Set<String> cryptedReceiverIds = {};
   final List<FrameCryptor> frameCryptors = [];
+  Timer? recoveryTimer;
   KeyProvider? keyProvider;
   MediaStream? remoteStream;
   bool remoteDescriptionSet = false;
@@ -1403,6 +1404,32 @@ class CallNotifier extends Notifier<CallInfo?> {
     });
   }
 
+  void _cancelGroupPeerRecoveryTimer(_GroupPeerLink link) {
+    link.recoveryTimer?.cancel();
+    link.recoveryTimer = null;
+  }
+
+  void _scheduleGroupPeerRecovery(_GroupPeerLink link) {
+    link.recoveryTimer?.cancel();
+    link.recoveryTimer = Timer(const Duration(seconds: 8), () {
+      if (!identical(_groupLinks[link.peerId], link)) return;
+
+      final connectionState = link.peerConnection.connectionState;
+      final iceState = link.peerConnection.iceConnectionState;
+      final stillUnhealthy =
+          connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected;
+      if (stillUnhealthy) {
+        unawaited(_removeGroupPeer(link.peerId));
+      }
+    });
+  }
+
   void _setupGroupPeerCallbacks(_GroupPeerLink link) {
     final peerConnection = link.peerConnection;
     peerConnection.onIceCandidate = (candidate) {
@@ -1442,14 +1469,17 @@ class CallNotifier extends Notifier<CallInfo?> {
               RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
           rtcState ==
               RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
-        _scheduleGroupPeerRecoveryFailure(link);
+        _scheduleGroupPeerRecovery(link);
       }
     };
     peerConnection.onIceConnectionState = (iceState) {
       if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
-          iceState == RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
-        _scheduleGroupPeerRecoveryFailure(link);
-      } else if (iceState == RTCIceConnectionState.RTCIceConnectionStateConnected) {
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
+        _scheduleGroupPeerRecovery(link);
+      } else if (iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateChecking ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateConnected) {
         _cancelGroupPeerRecoveryTimer(link);
       }
     };
@@ -1577,6 +1607,7 @@ class CallNotifier extends Notifier<CallInfo?> {
   Future<void> _removeGroupPeer(String peerId) async {
     final link = _groupLinks.remove(peerId);
     if (link == null) return;
+    _cancelGroupPeerRecoveryTimer(link);
     link.recoveryTimer?.cancel();
     link.recoveryTimer = null;
     _screenSenders.remove(peerId);
@@ -1825,6 +1856,7 @@ class CallNotifier extends Notifier<CallInfo?> {
     _pendingRemoteCandidates.clear();
     _pendingOfferSdp = null;
     for (final link in _groupLinks.values.toList()) {
+      _cancelGroupPeerRecoveryTimer(link);
       link.recoveryTimer?.cancel();
       link.recoveryTimer = null;
       for (final cryptor in link.frameCryptors) {
