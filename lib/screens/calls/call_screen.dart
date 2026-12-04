@@ -37,7 +37,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   bool _renderersInitialized = false;
   bool _isMuted = false;
-  bool _isSpeakerOn = true;
+  bool _isSpeakerOn = false;
   bool _cameraOff = false;
   bool _isSharing = false;
   bool _remoteIsSharing = false;
@@ -65,16 +65,21 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     final existing = ref.read(callProvider);
     // If incoming and provider already has ringing call for this peer, just bind UI.
     if (existing != null && existing.peerId == widget.peerId) {
+      await _applyDefaultAudioRoute(existing.isVideo);
       _bindStreams(existing);
       return;
     }
     if (widget.groupId != null) {
       try {
         await _groupCallManager.startCall(
-              widget.groupPeerIds,
-              widget.peerName,
-              widget.isVideo,
-            );
+          widget.groupPeerIds,
+          widget.peerName,
+          widget.isVideo,
+        );
+        final activeCall = ref.read(callProvider);
+        if (activeCall != null) {
+          await _applyDefaultAudioRoute(activeCall.isVideo);
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -92,6 +97,10 @@ class _CallScreenState extends ConsumerState<CallScreen> {
           widget.peerName,
           widget.isVideo,
         );
+        final activeCall = ref.read(callProvider);
+        if (activeCall != null) {
+          await _applyDefaultAudioRoute(activeCall.isVideo);
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -99,6 +108,14 @@ class _CallScreenState extends ConsumerState<CallScreen> {
         );
         Navigator.of(context).pop();
       }
+    }
+  }
+
+  Future<void> _applyDefaultAudioRoute(bool isVideo) async {
+    final useSpeakerphone = isVideo;
+    await ref.read(callProvider.notifier).setSpeakerphone(useSpeakerphone);
+    if (mounted) {
+      setState(() => _isSpeakerOn = useSpeakerphone);
     }
   }
 
