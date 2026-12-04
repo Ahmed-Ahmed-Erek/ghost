@@ -485,14 +485,13 @@ class CallNotifier extends Notifier<CallInfo?> {
 
       final connectionState = peerConnection.connectionState;
       final iceState = peerConnection.iceConnectionState;
+      final iceConnected =
+          iceState == RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted;
       final stillUnhealthy =
-          connectionState ==
-              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-          connectionState ==
-              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
-          iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
-          iceState ==
-              RTCIceConnectionState.RTCIceConnectionStateDisconnected;
+          connectionState !=
+                  RTCPeerConnectionState.RTCPeerConnectionStateConnected ||
+              !iceConnected;
       if (!stillUnhealthy) return;
 
       final current = state;
@@ -617,7 +616,8 @@ class CallNotifier extends Notifier<CallInfo?> {
           'ICE connection failed — check network access or TURN configuration.',
         );
       } else if (iceState ==
-          RTCIceConnectionState.RTCIceConnectionStateConnected) {
+              RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
         _cancelConnectionRecoveryTimer();
         _directIceRestartAttempted = false;
         _waitingForRemoteIceRestart = false;
@@ -1595,7 +1595,8 @@ class CallNotifier extends Notifier<CallInfo?> {
               RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
         _scheduleGroupPeerRecovery(link);
       } else if (iceState ==
-          RTCIceConnectionState.RTCIceConnectionStateConnected) {
+              RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
         _cancelGroupPeerRecoveryTimer(link);
         link.iceRestartAttempted = false;
         link.waitingForRemoteIceRestart = false;
