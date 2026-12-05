@@ -12,6 +12,7 @@ This checklist is the release record, not a declaration that the application is 
 - [ ] cargo audit has no unresolved critical/high exploitable findings; every exception, if ever approved, is narrow, time-bounded, threat-assessed, and reviewed.
 - [ ] cargo deny check passes with the project's distribution/licensing decisions explicitly documented. Do not suppress advisories or unknown licenses to obtain a green result.
 - [ ] Android release APKs and AAB build successfully with the production toolchain and the intended ABI configuration.
+- [ ] Android versionCode/versionName resolve from the committed pubspec version; the release tag version matches it and all generated ABI APK codes are valid.
 - [ ] Release artifacts are signed with the owner-controlled release key; verify the signer certificate fingerprint against the protected repository variable and retain a secure recovery/rotation plan.
 - [ ] Release provenance, source revision, dependency lockfiles, and artifact checksums are retained.
 - [ ] A staged rollout and a tested rollback path exist before public distribution.
@@ -24,6 +25,7 @@ This checklist is the release record, not a declaration that the application is 
 - [ ] Key creation, persistence, rotation, revocation, device linking, biometric invalidation, backup, restore, and loss/recovery behavior are tested against existing encrypted user data.
 - [ ] SQLCipher is verified in the shipped Android binary. Database migration, corruption handling, upgrade/downgrade compatibility, backup/restore, and interrupted-write recovery have regression evidence.
 - [ ] Play Integrity is either backed by a deployed trusted server-side verifier with nonce/replay and verdict policy tests, or remains disabled. Client-only verdict enforcement is not acceptable.
+- [ ] Production Firebase/FCM configuration is valid and belongs to the production app; production TURN configuration is HTTPS and points to the deployed service; development Key Transparency anchors are absent and the production anchor ceremony is recorded.
 - [ ] Permissions, notification payloads, logs, crash reports, and analytics do not expose message content, private keys, recovery material, or unnecessary identifiers.
 
 ## 3. Protocol and post-quantum claims — P0
