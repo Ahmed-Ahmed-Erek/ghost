@@ -13,7 +13,7 @@ This checklist is the release record, not a declaration that the application is 
 - [ ] cargo audit has no unresolved critical/high exploitable findings; every exception, if ever approved, is narrow, time-bounded, threat-assessed, and reviewed.
 - [ ] cargo deny check passes with the project's distribution/licensing decisions explicitly documented. Do not suppress advisories or unknown licenses to obtain a green result.
 - [ ] Android release APKs and AAB build successfully with the production toolchain and the intended ABI configuration.
-- [ ] Android versionCode/versionName resolve from the committed pubspec version; the release tag version matches it and all generated ABI APK codes are valid.
+- [ ] Android versionCode/versionName resolve from the committed pubspec version; the release tag version matches it and all generated ABI APK codes are valid. The release workflow rejects a version tag that does not match.
 - [ ] Release artifacts are signed with the owner-controlled release key; verify the signer certificate fingerprint against the protected repository variable and retain a secure recovery/rotation plan.
 - [ ] Release provenance, source revision, dependency lockfiles, and artifact checksums are retained.
 - [ ] A staged rollout and a tested rollback path exist before public distribution.
