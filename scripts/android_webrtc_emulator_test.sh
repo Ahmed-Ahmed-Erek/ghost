@@ -33,6 +33,14 @@ export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
   echo "flutter.sdk=$FLUTTER_ROOT"
 } > android/local.properties
 
+# Run the existing Android JVM unit suite here, before Rust/WebRTC binaries are built.
+# This job is independent of the Rust audit and Flutter analysis jobs, so the
+# database-key recovery regression tests still execute when another gate fails.
+(
+  cd android
+  ./gradlew --no-daemon :app:testDebugUnitTest
+)
+
 # Match rust/rust-toolchain.toml. Installing the Android target into the
 # runner's default stable toolchain is insufficient: cargo ndk runs from
 # rust/ and rustup selects the workspace-pinned 1.98.1 toolchain there.
