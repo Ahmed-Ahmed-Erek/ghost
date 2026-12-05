@@ -38,8 +38,10 @@ android {
         applicationId = "com.ghost.ghost_sovereign"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        // Keep Android package versions sourced from pubspec.yaml.
+        // Flutter adds ABI-specific offsets to split APK version codes.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
         // Play Integrity cloud project number — injected via env GHOST_CLOUD_PROJECT_NUMBER, defaults to 0 (dev stub)
         val cpn = System.getenv("GHOST_CLOUD_PROJECT_NUMBER")?.toLongOrNull() ?: 0L
         buildConfigField("long", "GHOST_CLOUD_PROJECT_NUMBER", "${cpn}L")
