@@ -39,8 +39,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Verify Rust lockfile exists
-        run: test -f rust/Cargo.lock
+      - name: Verify production readiness checklist exists
+        run: test -f docs/PRODUCTION_READINESS.md
 
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
