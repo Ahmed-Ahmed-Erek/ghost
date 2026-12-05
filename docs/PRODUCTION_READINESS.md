@@ -9,6 +9,7 @@ This checklist is the release record, not a declaration that the application is 
 ## 1. Build and release integrity — P0
 
 - [ ] Required CI passes on the exact release-candidate SHA: Rust formatting, Clippy, full Rust tests, Flutter analysis/tests, Android emulator integration, ML-KEM vector tests on supported architectures, and fuzz workflow.
+- [ ] Android JVM unit tests pass, including the database-key recovery guard.
 - [ ] cargo audit has no unresolved critical/high exploitable findings; every exception, if ever approved, is narrow, time-bounded, threat-assessed, and reviewed.
 - [ ] cargo deny check passes with the project's distribution/licensing decisions explicitly documented. Do not suppress advisories or unknown licenses to obtain a green result.
 - [ ] Android release APKs and AAB build successfully with the production toolchain and the intended ABI configuration.
@@ -23,6 +24,7 @@ This checklist is the release record, not a declaration that the application is 
 - [ ] Every message/call path has a documented encryption and authentication boundary. No security claim is based only on a dependency, UI label, or unused module.
 - [ ] An independent review of cryptographic protocol/state-machine code and FFI/unsafe boundaries is complete; findings are tracked and critical/high findings are closed.
 - [ ] Key creation, persistence, rotation, revocation, device linking, biometric invalidation, backup, restore, and loss/recovery behavior are tested against existing encrypted user data.
+- [ ] Database startup never creates/replaces a database key when existing encrypted database/WAL/journal files are present but the wrapped-key record is missing or incomplete; it fails closed and preserves the files.
 - [ ] SQLCipher is verified in the shipped Android binary. Database migration, corruption handling, upgrade/downgrade compatibility, backup/restore, and interrupted-write recovery have regression evidence.
 - [ ] Play Integrity is either backed by a deployed trusted server-side verifier with nonce/replay and verdict policy tests, or remains disabled. Client-only verdict enforcement is not acceptable.
 - [ ] Production Firebase/FCM configuration is valid and belongs to the production app; production TURN configuration is HTTPS and points to the deployed service; development Key Transparency anchors are absent and the production anchor ceremony is recorded.
@@ -57,6 +59,7 @@ This checklist is the release record, not a declaration that the application is 
 - The repository's existing engineering roadmap records unresolved Rust dependency audit and license-policy findings. Track remediation in [Issue #6](https://github.com/Ahmed1T1/ghost/issues/6); do not hide findings with blanket ignores.
 - Earlier Android CI evidence recorded a Flutter golden-test failure and an Android emulator disk/provisioning failure. Re-run the tests to completion on the current release candidate; the old run is not evidence for a new SHA.
 - The post-quantum migration notes document an incomplete identity key-rotation/revocation and mixed-version lifecycle. Keep product-wide PQ claims scoped until that work is complete.
+- The production Key Transparency anchor array is currently empty. Production tags must be blocked until real mirror keys are installed after the offline ceremony; no keys are fabricated by CI.
 - Android database key recovery after a lost or invalidated Keystore alias requires a tested, user-safe recovery/migration design. Never silently replace the key for an existing encrypted database.
 - A production Play Integrity verifier and the production service/relay operations must be deployed and tested before enabling dependent production behavior.
 

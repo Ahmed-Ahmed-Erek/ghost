@@ -147,6 +147,7 @@ dependencies {
     implementation("com.google.android.play:integrity:1.4.0")
     // WebRTC for screen capture (VideoCapturer, EglBase, SurfaceTextureHelper)
     implementation("org.webrtc:google-webrtc:1.0.32006")
+    testImplementation("junit:junit:4.13.2")
 }
 
 flutter {

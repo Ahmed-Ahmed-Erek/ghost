@@ -538,6 +538,10 @@ jobs:
           sdkmanager --list | grep -E "platforms;android-37|build-tools;3[67]" || true
           echo "$SDKROOT/platforms/android-37" > /dev/null
 
+      - name: Run Android JVM unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
       - name: Setup Rust toolchain (stable) with Android targets
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
@@ -690,13 +694,36 @@ jobs:
             exit 1
           fi
 
-      - name: Reject development Key Transparency anchors
+      - name: Require production Key Transparency anchors
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          if grep -Eq 'id: b"mirror-[^"]+-dev"' rust/p2p_network/src/kt_anchors.rs; then
-            echo "::error::Production releases must not ship development Key Transparency anchors. Complete the production anchor ceremony and update rust/p2p_network/src/kt_anchors.rs."
-            exit 1
-          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          source = Path("rust/p2p_network/src/kt_anchors.rs").read_text(encoding="utf-8")
+          match = re.search(
+              r"pub\s+static\s+ANCHORS\s*:\s*&\s*\[\s*Anchor\s*\]\s*=\s*&\[(.*?)\]\s*;",
+              source,
+              re.DOTALL,
+          )
+          if match is None:
+              raise SystemExit("::error::Could not parse the production ANCHORS declaration.")
+
+          anchor_entries = match.group(1)
+          if re.search(r"\bAnchor\s*\{", anchor_entries) is None:
+              raise SystemExit(
+                  "::error::Production release blocked: ANCHORS is empty. "
+                  "Complete the offline trust-anchor ceremony and pin production mirror keys."
+              )
+
+          if re.search(r'id\s*:\s*b"[^"]*-dev"', anchor_entries):
+              raise SystemExit(
+                  "::error::Production release blocked: development Key Transparency anchor found."
+              )
+
+          print("Production Key Transparency anchor set is populated and contains no development IDs.")
+          PY
 
       - name: Build APK (Release) — Per-ABI Splits
         if: steps.availability.outputs.has_signing == 'true'

@@ -3,13 +3,39 @@ package com.ghost.ghost_sovereign
 import android.content.Context
 import android.util.Base64
 import android.util.Log
+import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 
+internal fun shouldCreateNewDatabaseKey(
+    hasStoredIv: Boolean,
+    hasStoredCiphertext: Boolean,
+    hasExistingDatabaseArtifacts: Boolean,
+): Boolean {
+    if (hasStoredIv != hasStoredCiphertext) {
+        throw GeneralSecurityException(
+            "Database key metadata is incomplete; refusing to generate a replacement key",
+        )
+    }
+
+    if (hasStoredIv) {
+        return false
+    }
+
+    if (hasExistingDatabaseArtifacts) {
+        throw GeneralSecurityException(
+            "Existing encrypted database files are present but the wrapped key is missing; refusing to replace it",
+        )
+    }
+
+    return true
+}
+
 object RustBridge {
     private const val TAG = "RustBridge"
 
+    private const val DATABASE_NAME = "ghost_sovereign.db"
     private const val PREFS_NAME = "ghost_secure_prefs"
     private const val DB_KEY_IV = "db_key_iv"
     private const val DB_KEY_CIPHERTEXT = "db_key_ciphertext"
@@ -40,13 +66,13 @@ object RustBridge {
             System.loadLibrary("ghost_sovereign_core")
 
             val databaseDirectory =
-                context.getDatabasePath("ghost_sovereign.db").parentFile
+                context.getDatabasePath(DATABASE_NAME).parentFile
                     ?: throw IOException("Database directory is unavailable")
             if (!databaseDirectory.isDirectory && !databaseDirectory.mkdirs()) {
                 throw IOException("Unable to create database directory")
             }
             val dbPath =
-                context.getDatabasePath("ghost_sovereign.db").absolutePath
+                context.getDatabasePath(DATABASE_NAME).absolutePath
 
             val dbKey = loadOrCreateDatabaseKey(context)
 
@@ -82,14 +108,28 @@ object RustBridge {
         val storedCiphertext =
             prefs.getString(DB_KEY_CIPHERTEXT, null)
 
-        if (storedIv != null && storedCiphertext != null) {
+        val databaseFile = context.getDatabasePath(DATABASE_NAME)
+        val hasExistingDatabaseArtifacts = listOf(
+            databaseFile,
+            File(databaseFile.absolutePath + "-wal"),
+            File(databaseFile.absolutePath + "-shm"),
+            File(databaseFile.absolutePath + "-journal"),
+        ).any { it.exists() }
+
+        val createNewKey = shouldCreateNewDatabaseKey(
+            hasStoredIv = storedIv != null,
+            hasStoredCiphertext = storedCiphertext != null,
+            hasExistingDatabaseArtifacts = hasExistingDatabaseArtifacts,
+        )
+
+        if (!createNewKey) {
             val iv = Base64.decode(
-                storedIv,
+                checkNotNull(storedIv),
                 Base64.NO_WRAP,
             )
 
             val ciphertext = Base64.decode(
-                storedCiphertext,
+                checkNotNull(storedCiphertext),
                 Base64.NO_WRAP,
             )
 
