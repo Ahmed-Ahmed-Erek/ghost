@@ -97,6 +97,9 @@ class _GroupPeerLink {
   final List<RTCIceCandidate> pendingCandidates = [];
   final Set<String> cryptedReceiverIds = {};
   final List<FrameCryptor> frameCryptors = [];
+  Timer? recoveryTimer;
+  bool iceRestartAttempted = false;
+  bool waitingForRemoteIceRestart = false;
   KeyProvider? keyProvider;
   MediaStream? remoteStream;
   bool remoteDescriptionSet = false;
@@ -118,6 +121,9 @@ class CallNotifier extends Notifier<CallInfo?> {
   String? _currentCallId;
   String? _pendingOfferSdp;
   Timer? _ringingTimeout;
+  Timer? _connectionRecoveryTimer;
+  bool _directIceRestartAttempted = false;
+  bool _waitingForRemoteIceRestart = false;
   bool _isCleaning = false;
   bool _isGroupCall = false;
   bool _groupCallAccepted = false;
@@ -229,6 +235,8 @@ class CallNotifier extends Notifier<CallInfo?> {
           'Microphone${isVideo ? "/Camera" : ""} permission denied');
     }
 
+    _directIceRestartAttempted = false;
+    _waitingForRemoteIceRestart = false;
     _currentCallId =
         'call_${DateTime.now().millisecondsSinceEpoch}_${_myPeerId.hashCode}';
     final callId = _currentCallId!;
@@ -461,14 +469,101 @@ class CallNotifier extends Notifier<CallInfo?> {
   // Internal helpers
   // ---------------------------------------------------------------------------
 
+  void _cancelConnectionRecoveryTimer() {
+    _connectionRecoveryTimer?.cancel();
+    _connectionRecoveryTimer = null;
+  }
+
+  void _scheduleConnectionRecoveryFailure(
+    RTCPeerConnection peerConnection,
+    String reason, {
+    Duration delay = const Duration(seconds: 8),
+  }) {
+    _connectionRecoveryTimer?.cancel();
+    _connectionRecoveryTimer = Timer(delay, () {
+      if (!identical(_pc, peerConnection)) return;
+
+      final connectionState = peerConnection.connectionState;
+      final iceState = peerConnection.iceConnectionState;
+      final iceConnected =
+          iceState == RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted;
+      final stillUnhealthy =
+          connectionState !=
+                  RTCPeerConnectionState.RTCPeerConnectionStateConnected ||
+              !iceConnected;
+      if (!stillUnhealthy) return;
+
+      final current = state;
+      if (current?.state == CallState.connected &&
+          _myPeerId.compareTo(current!.peerId) < 0 &&
+          !_directIceRestartAttempted) {
+        _directIceRestartAttempted = true;
+        unawaited(_restartDirectIce(peerConnection, current.peerId));
+        return;
+      }
+
+      // The non-elected peer waits for the deterministic offerer to restart ICE.
+      if (current?.state == CallState.connected &&
+          _myPeerId.compareTo(current!.peerId) > 0 &&
+          !_waitingForRemoteIceRestart) {
+        _waitingForRemoteIceRestart = true;
+        _scheduleConnectionRecoveryFailure(
+          peerConnection,
+          reason,
+          delay: const Duration(seconds: 20),
+        );
+        return;
+      }
+
+      unawaited(_handleCallFailure(reason));
+    });
+  }
+
+  Future<void> _restartDirectIce(
+    RTCPeerConnection peerConnection,
+    String peerId,
+  ) async {
+    try {
+      await peerConnection.restartIce();
+      if (!identical(_pc, peerConnection)) return;
+
+      final current = state;
+      if (current == null || current.state != CallState.connected) return;
+
+      final offer = await peerConnection.createOffer({
+        'iceRestart': true,
+        'offerToReceiveVideo': current.isVideo ? 1 : 0,
+        'offerToReceiveAudio': 1,
+      });
+      await peerConnection.setLocalDescription(offer);
+      await _sendOffer(peerId, offer);
+      _scheduleConnectionRecoveryFailure(
+        peerConnection,
+        'ICE restart did not restore the call.',
+        delay: const Duration(seconds: 15),
+      );
+    } catch (_) {
+      if (identical(_pc, peerConnection)) {
+        _scheduleConnectionRecoveryFailure(
+          peerConnection,
+          'ICE restart failed; check network access or TURN configuration.',
+          delay: const Duration(seconds: 10),
+        );
+      }
+    }
+  }
+
   void _setupPeerConnectionCallbacks(String peerId) {
-    if (_pc == null) return;
-    _pc!.onIceCandidate = (candidate) {
+    final peerConnection = _pc;
+    if (peerConnection == null) return;
+
+    peerConnection.onIceCandidate = (candidate) {
       if (candidate.candidate != null && candidate.candidate!.isNotEmpty) {
         _sendIceCandidate(peerId, candidate);
       }
     };
-    _pc!.onTrack = (event) {
+    peerConnection.onTrack = (event) {
       unawaited(_enableDirectReceiverFrameCryptor(peerId, event).catchError(
         (Object error, StackTrace stackTrace) {
           unawaited(_handleCallFailure('Media frame decryption unavailable'));
@@ -486,33 +581,46 @@ class CallNotifier extends Notifier<CallInfo?> {
         // A track without a stream cannot be rendered as a remote stream safely.
       }
     };
-    _pc!.onConnectionState = (rtcState) {
+    peerConnection.onConnectionState = (rtcState) {
       if (rtcState == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+        _cancelConnectionRecoveryTimer();
+        _directIceRestartAttempted = false;
+        _waitingForRemoteIceRestart = false;
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
         }
       } else if (rtcState ==
-          RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
-        _handleCallFailure('Connection failed');
-      } else if (rtcState ==
-          RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
-        // Give ICE a chance to recover before failing
-        unawaited(Future<void>.delayed(const Duration(seconds: 5), () {
-          if (_pc?.connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          rtcState ==
               RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
-            unawaited(_handleCallFailure('Disconnected'));
-          }
-        }));
+        _scheduleConnectionRecoveryFailure(
+          peerConnection,
+          rtcState ==
+                  RTCPeerConnectionState.RTCPeerConnectionStateDisconnected
+              ? 'Disconnected'
+              : 'Connection failed',
+        );
       } else if (rtcState ==
           RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+        _cancelConnectionRecoveryTimer();
         unawaited(_cleanupInternal());
       }
     };
-    _pc!.onIceConnectionState = (iceState) {
-      if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed) {
-        _handleCallFailure(
-            'ICE failed — NAT/firewall may be blocking media. TURN required.');
+    peerConnection.onIceConnectionState = (iceState) {
+      if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
+        _scheduleConnectionRecoveryFailure(
+          peerConnection,
+          'ICE connection failed — check network access or TURN configuration.',
+        );
+      } else if (iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
+        _cancelConnectionRecoveryTimer();
+        _directIceRestartAttempted = false;
+        _waitingForRemoteIceRestart = false;
       }
     };
   }
@@ -590,8 +698,9 @@ class CallNotifier extends Notifier<CallInfo?> {
     String peerId,
     RTCPeerConnection peerConnection,
     KeyProvider keyProvider,
-    List<FrameCryptor> ownedCryptors,
-  ) async {
+    List<FrameCryptor> ownedCryptors, {
+    void Function()? onEncryptionFailure,
+  }) async {
     final senders = await peerConnection.getSenders();
     for (final sender in senders) {
       final track = sender.track;
@@ -612,7 +721,11 @@ class CallNotifier extends Notifier<CallInfo?> {
       cryptor.onFrameCryptorStateChanged = (participantId, cryptoState) {
         if (cryptoState == FrameCryptorState.FrameCryptorStateEncryptionFailed ||
             cryptoState == FrameCryptorState.FrameCryptorStateInternalError) {
-          unawaited(_handleCallFailure('Media frame encryption failed'));
+          if (onEncryptionFailure != null) {
+            onEncryptionFailure();
+          } else {
+            unawaited(_handleCallFailure('Media frame encryption failed'));
+          }
         }
       };
       ownedCryptors.add(cryptor);
@@ -855,6 +968,16 @@ class CallNotifier extends Notifier<CallInfo?> {
       try {
         await _pc!.setRemoteDescription(
             RTCSessionDescription(msg.payload, 'offer'));
+        _cancelConnectionRecoveryTimer();
+        for (final candidate
+            in List<RTCIceCandidate>.from(_pendingRemoteCandidates)) {
+          try {
+            await _pc!.addCandidate(candidate);
+          } catch (_) {
+            // A candidate from the previous ICE generation may be stale.
+          }
+        }
+        _pendingRemoteCandidates.clear();
         final answer = await _pc!.createAnswer();
         await _pc!.setLocalDescription(answer);
         await _sendAnswer(msg.fromPeerId, answer);
@@ -941,10 +1064,7 @@ class CallNotifier extends Notifier<CallInfo?> {
             .setRemoteDescription(RTCSessionDescription(msg.payload, 'answer'));
         link.remoteDescriptionSet = true;
         await _enableGroupReceiverCryptors(link);
-        for (final candidate in link.pendingCandidates.toList()) {
-          await link.peerConnection.addCandidate(candidate);
-        }
-        link.pendingCandidates.clear();
+        await _drainGroupPendingCandidates(link);
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
@@ -962,6 +1082,7 @@ class CallNotifier extends Notifier<CallInfo?> {
       // Must set remote description to answer SDP
       await _pc!
           .setRemoteDescription(RTCSessionDescription(msg.payload, 'answer'));
+      _cancelConnectionRecoveryTimer();
       await _enableDirectReceiverCryptors(current.peerId, _pc!);
 
       // Drain queued remote ICE candidates
@@ -1097,7 +1218,11 @@ class CallNotifier extends Notifier<CallInfo?> {
   }
 
   Future<void> startGroupCall(
-      List<String> peerIds, String groupName, bool isVideo) async {
+    List<String> peerIds,
+    String groupName,
+    bool isVideo, {
+    String? sessionCallId,
+  }) async {
     if (state != null) {
       throw StateError('Call already in progress: ${state!.state}');
     }
@@ -1118,7 +1243,7 @@ class CallNotifier extends Notifier<CallInfo?> {
         'Group calls support up to $maxGroupCallParticipants participants total',
       );
     }
-    if (peers.length == 1) {
+    if (peers.length == 1 && sessionCallId == null) {
       return startCall(peers.single, groupName, isVideo);
     }
     if (!await _ensurePermissions(isVideo)) {
@@ -1131,8 +1256,9 @@ class CallNotifier extends Notifier<CallInfo?> {
     _groupRoster
       ..clear()
       ..addAll([_myPeerId, ...peers]..sort());
-    _currentCallId =
-        'group_${DateTime.now().millisecondsSinceEpoch}_${_myPeerId.hashCode}';
+    _currentCallId = sessionCallId != null && sessionCallId.trim().isNotEmpty
+        ? sessionCallId
+        : 'group_${DateTime.now().millisecondsSinceEpoch}_${_myPeerId.hashCode}';
     final callId = _currentCallId!;
 
     try {
@@ -1218,9 +1344,11 @@ class CallNotifier extends Notifier<CallInfo?> {
         peerConnection,
         link.keyProvider!,
         link.frameCryptors,
+        onEncryptionFailure: () => unawaited(_removeGroupPeer(peerId)),
       );
+      final isVideo = state?.isVideo ?? false;
       final offer = await peerConnection.createOffer({
-        'offerToReceiveVideo': 1,
+        'offerToReceiveVideo': isVideo ? 1 : 0,
         'offerToReceiveAudio': 1,
       });
       await peerConnection.setLocalDescription(offer);
@@ -1268,10 +1396,7 @@ class CallNotifier extends Notifier<CallInfo?> {
       await existingLink.peerConnection
           .setRemoteDescription(RTCSessionDescription(envelope.sdp, 'offer'));
       existingLink.remoteDescriptionSet = true;
-      for (final candidate in existingLink.pendingCandidates.toList()) {
-        await existingLink.peerConnection.addCandidate(candidate);
-      }
-      existingLink.pendingCandidates.clear();
+      await _drainGroupPendingCandidates(existingLink);
       final answer = await existingLink.peerConnection.createAnswer();
       await existingLink.peerConnection.setLocalDescription(answer);
       await ref.read(groupCallsServiceProvider).sendSignaling(
@@ -1283,6 +1408,7 @@ class CallNotifier extends Notifier<CallInfo?> {
               payload: answer.sdp ?? '',
             ),
           );
+      _cancelGroupPeerRecoveryTimer(existingLink);
       return;
     }
 
@@ -1296,10 +1422,7 @@ class CallNotifier extends Notifier<CallInfo?> {
           .setRemoteDescription(RTCSessionDescription(envelope.sdp, 'offer'));
       link.remoteDescriptionSet = true;
       await _enableGroupReceiverCryptors(link);
-      for (final candidate in link.pendingCandidates.toList()) {
-        await peerConnection.addCandidate(candidate);
-      }
-      link.pendingCandidates.clear();
+      await _drainGroupPendingCandidates(link);
       if (state == null) {
         _pc = peerConnection;
         final isVideo = envelope.sdp.contains('m=video');
@@ -1335,6 +1458,93 @@ class CallNotifier extends Notifier<CallInfo?> {
     return true;
   }
 
+  Future<void> _drainGroupPendingCandidates(_GroupPeerLink link) async {
+    for (final candidate in List<RTCIceCandidate>.from(link.pendingCandidates)) {
+      try {
+        await link.peerConnection.addCandidate(candidate);
+      } catch (_) {
+        // Candidates from a superseded ICE generation can be safely discarded.
+      }
+    }
+    link.pendingCandidates.clear();
+  }
+
+  void _cancelGroupPeerRecoveryTimer(_GroupPeerLink link) {
+    link.recoveryTimer?.cancel();
+    link.recoveryTimer = null;
+  }
+
+  void _scheduleGroupPeerRecovery(
+    _GroupPeerLink link, {
+    Duration delay = const Duration(seconds: 8),
+  }) {
+    link.recoveryTimer?.cancel();
+    link.recoveryTimer = Timer(delay, () {
+      if (!identical(_groupLinks[link.peerId], link)) return;
+
+      final connectionState = link.peerConnection.connectionState;
+      final iceState = link.peerConnection.iceConnectionState;
+      final stillUnhealthy =
+          connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected;
+      if (!stillUnhealthy) return;
+
+      if (state?.state == CallState.connected &&
+          _myPeerId.compareTo(link.peerId) < 0 &&
+          !link.iceRestartAttempted) {
+        link.iceRestartAttempted = true;
+        unawaited(_restartGroupPeerIce(link));
+        return;
+      }
+
+      // Exactly one side is allowed to originate an ICE-restart offer.
+      if (state?.state == CallState.connected &&
+          _myPeerId.compareTo(link.peerId) > 0 &&
+          !link.waitingForRemoteIceRestart) {
+        link.waitingForRemoteIceRestart = true;
+        _scheduleGroupPeerRecovery(
+          link,
+          delay: const Duration(seconds: 20),
+        );
+        return;
+      }
+
+      unawaited(_removeGroupPeer(link.peerId));
+    });
+  }
+
+  Future<void> _restartGroupPeerIce(_GroupPeerLink link) async {
+    try {
+      await link.peerConnection.restartIce();
+      if (!identical(_groupLinks[link.peerId], link)) return;
+
+      final isVideo = state?.isVideo ?? false;
+      final offer = await link.peerConnection.createOffer({
+        'iceRestart': true,
+        'offerToReceiveVideo': isVideo ? 1 : 0,
+        'offerToReceiveAudio': 1,
+      });
+      await link.peerConnection.setLocalDescription(offer);
+      await _sendOffer(link.peerId, offer);
+      _scheduleGroupPeerRecovery(
+        link,
+        delay: const Duration(seconds: 15),
+      );
+    } catch (_) {
+      if (identical(_groupLinks[link.peerId], link)) {
+        _scheduleGroupPeerRecovery(
+          link,
+          delay: const Duration(seconds: 10),
+        );
+      }
+    }
+  }
+
   void _setupGroupPeerCallbacks(_GroupPeerLink link) {
     final peerConnection = link.peerConnection;
     peerConnection.onIceCandidate = (candidate) {
@@ -1345,7 +1555,7 @@ class CallNotifier extends Notifier<CallInfo?> {
     peerConnection.onTrack = (event) {
       unawaited(_enableGroupReceiverFrameCryptor(link, event).catchError(
         (Object error, StackTrace stackTrace) {
-          unawaited(_handleCallFailure('Media frame decryption unavailable'));
+          unawaited(_removeGroupPeer(link.peerId));
         },
       ));
       if (event.streams.isNotEmpty) {
@@ -1365,18 +1575,31 @@ class CallNotifier extends Notifier<CallInfo?> {
     peerConnection.onConnectionState = (rtcState) {
       if (rtcState ==
           RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+        _cancelGroupPeerRecoveryTimer(link);
+        link.iceRestartAttempted = false;
+        link.waitingForRemoteIceRestart = false;
         _cancelRingingTimeout();
         if (state != null && state!.state != CallState.connected) {
           _updateState(state!.copyWith(state: CallState.connected));
         }
       } else if (rtcState ==
-          RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
-        unawaited(_removeGroupPeer(link.peerId));
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          rtcState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
+        _scheduleGroupPeerRecovery(link);
       }
     };
     peerConnection.onIceConnectionState = (iceState) {
-      if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed) {
-        unawaited(_removeGroupPeer(link.peerId));
+      if (iceState == RTCIceConnectionState.RTCIceConnectionStateFailed ||
+          iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateDisconnected) {
+        _scheduleGroupPeerRecovery(link);
+      } else if (iceState ==
+              RTCIceConnectionState.RTCIceConnectionStateConnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
+        _cancelGroupPeerRecoveryTimer(link);
+        link.iceRestartAttempted = false;
+        link.waitingForRemoteIceRestart = false;
       }
     };
   }
@@ -1432,7 +1655,7 @@ class CallNotifier extends Notifier<CallInfo?> {
                 FrameCryptorState.FrameCryptorStateDecryptionFailed ||
             cryptoState == FrameCryptorState.FrameCryptorStateMissingKey ||
             cryptoState == FrameCryptorState.FrameCryptorStateInternalError) {
-          unawaited(_handleCallFailure('Media frame decryption failed'));
+          unawaited(_removeGroupPeer(link.peerId));
         }
       };
       link.frameCryptors.add(cryptor);
@@ -1459,6 +1682,7 @@ class CallNotifier extends Notifier<CallInfo?> {
         link.peerConnection,
         keyProvider,
         link.frameCryptors,
+        onEncryptionFailure: () => unawaited(_removeGroupPeer(link.peerId)),
       );
     }
     final answer = await link.peerConnection.createAnswer();
@@ -1503,6 +1727,9 @@ class CallNotifier extends Notifier<CallInfo?> {
   Future<void> _removeGroupPeer(String peerId) async {
     final link = _groupLinks.remove(peerId);
     if (link == null) return;
+    _cancelGroupPeerRecoveryTimer(link);
+    link.recoveryTimer?.cancel();
+    link.recoveryTimer = null;
     _screenSenders.remove(peerId);
     _originalVideoTracks.remove(peerId);
     for (final cryptor in link.frameCryptors) {
@@ -1541,6 +1768,9 @@ class CallNotifier extends Notifier<CallInfo?> {
   Future<void> toggleScreenShare(bool enable) async {
     final current = state;
     if (current == null || _pc == null) throw StateError('No active call');
+    if (!current.isVideo) {
+      throw StateError('Screen sharing requires a video call');
+    }
     if (enable == _isSharingScreen) return;
 
     if (!enable) {
@@ -1745,9 +1975,11 @@ class CallNotifier extends Notifier<CallInfo?> {
     if (_isCleaning) return;
     _isCleaning = true;
     _cancelRingingTimeout();
+    _cancelConnectionRecoveryTimer();
     _pendingRemoteCandidates.clear();
     _pendingOfferSdp = null;
     for (final link in _groupLinks.values.toList()) {
+      _cancelGroupPeerRecoveryTimer(link);
       for (final cryptor in link.frameCryptors) {
         try {
           await cryptor.dispose();
@@ -1825,6 +2057,8 @@ class CallNotifier extends Notifier<CallInfo?> {
     }
     _pc = null;
     _currentCallId = null;
+    _directIceRestartAttempted = false;
+    _waitingForRemoteIceRestart = false;
     _isGroupCall = false;
     _groupCallAccepted = false;
     _groupRoster.clear();
