@@ -134,11 +134,25 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
               ],
             ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              await _joinCall(call.callId, call.groupId);
+          PopupMenuButton<bool>(
+            tooltip: 'Choose audio or video',
+            onSelected: (isVideo) async {
+              await _joinCall(call.callId, call.groupId, isVideo: isVideo);
             },
-            child: const Text('Join'),
+            itemBuilder: (context) => const [
+              PopupMenuItem<bool>(
+                value: false,
+                child: Text('Join with audio'),
+              ),
+              PopupMenuItem<bool>(
+                value: true,
+                child: Text('Join with video'),
+              ),
+            ],
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text('Join'),
+            ),
           ),
         ],
       ),
@@ -163,7 +177,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
         trailing: IconButton(
           icon: const Icon(Icons.video_call),
           onPressed: () async {
-            await _startGroupCall(group.groupId, group.groupName);
+            await _startGroupCall(group.groupId, group.groupName, isVideo: true);
           },
           tooltip: 'Start group call',
         ),
@@ -288,7 +302,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             recordingEnabled: false,
             screenShareEnabled: true,
           );
-      await _joinCall(callId, group.id);
+      await _joinCall(callId, group.id, isVideo: true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -300,7 +314,11 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
     }
   }
 
-  Future<void> _startGroupCall(String groupId, String groupName) async {
+  Future<void> _startGroupCall(
+    String groupId,
+    String groupName, {
+    required bool isVideo,
+  }) async {
     final callId = await ref
         .read(groupCallNotifierProvider.notifier)
         .createCall(
@@ -309,7 +327,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
           recordingEnabled: false,
           screenShareEnabled: true,
         );
-    await _joinCall(callId, groupId);
+    await _joinCall(callId, groupId, isVideo: isVideo);
   }
 
   void _showGroupCallOptions(String groupId, String groupName) {
@@ -323,7 +341,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             title: const Text('Start video call'),
             onTap: () async {
               Navigator.pop(context);
-              await _startGroupCall(groupId, groupName);
+              await _startGroupCall(groupId, groupName, isVideo: true);
             },
           ),
           ListTile(
@@ -331,7 +349,7 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
             title: const Text('Start audio call'),
             onTap: () async {
               Navigator.pop(context);
-              await _startGroupCall(groupId, groupName);
+              await _startGroupCall(groupId, groupName, isVideo: false);
             },
           ),
           ListTile(
@@ -382,28 +400,31 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
     );
   }
 
-  Future<void> _joinCall(String callId, String groupId) async {
+  Future<void> _joinCall(
+    String callId,
+    String groupId, {
+    required bool isVideo,
+  }) async {
     try {
-      final call = await ref
-          .read(groupCallNotifierProvider.notifier)
-          .joinCall(callId);
+      await ref.read(groupCallNotifierProvider.notifier).joinCall(callId);
       final localPeerId = await ref.read(rustServiceProvider).getMyPeerId();
-      var peerIds = call.participants
-          .map((participant) => participant.userId)
-          .where((peerId) => peerId != localPeerId)
-          .toSet()
+      final groups = await ref.read(rustServiceProvider).getGroups();
+      final matchingGroups = groups
+          .where((candidate) => candidate.id == groupId)
           .toList();
-      if (peerIds.isEmpty) {
-        final groups = await ref.read(rustServiceProvider).getGroups();
-        final group = groups.where((candidate) => candidate.id == groupId);
-        if (group.isEmpty) {
-          throw StateError('Group $groupId is not available locally');
-        }
-        peerIds = group.first.members
-            .where((peerId) => peerId != localPeerId)
-            .toSet()
-            .toList();
+      if (matchingGroups.isEmpty) {
+        throw StateError('Group $groupId is not available locally');
       }
+
+      // Every participant must build the same mesh roster. The active session's
+      // participant list grows as people join, which would otherwise make the
+      // signed group-offer envelopes disagree between existing and new peers.
+      final peerIds = matchingGroups.single.members
+          .map((peerId) => peerId.trim())
+          .where((peerId) => peerId.isNotEmpty && peerId != localPeerId)
+          .toSet()
+          .toList()
+        ..sort();
       if (!mounted) return;
       await Navigator.push(
         context,
@@ -411,8 +432,9 @@ class _GroupCallsScreenState extends ConsumerState<GroupCallsScreen> {
           builder: (context) => CallScreen(
             peerId: 'group_$callId',
             peerName: 'Group Call',
-            isVideo: true,
+            isVideo: isVideo,
             groupId: groupId,
+            groupCallId: callId,
             groupPeerIds: peerIds,
           ),
         ),
