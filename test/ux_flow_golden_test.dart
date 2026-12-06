@@ -217,7 +217,6 @@ Widget _extendedApp(Widget child, {ThemeMode themeMode = ThemeMode.light}) =>
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ThemeData(),
         darkTheme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: Colors.teal,
