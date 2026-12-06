@@ -145,8 +145,9 @@ android {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("com.google.android.play:integrity:1.4.0")
-    // WebRTC for screen capture (VideoCapturer, EglBase, SurfaceTextureHelper)
-    implementation("org.webrtc:google-webrtc:1.0.32006")
+    // Match flutter_webrtc 1.6.2+hotfix.3's maintained libwebrtc artifact.
+    // Keep this direct dependency because app Kotlin screen-capture code imports org.webrtc APIs.
+    implementation("io.github.webrtc-sdk:android:150.7871.01")
     testImplementation("junit:junit:4.13.2")
 }
 
