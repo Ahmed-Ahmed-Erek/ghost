@@ -14,6 +14,7 @@ class CallScreen extends ConsumerStatefulWidget {
   final String peerId;
   final String peerName;
   final String? groupId;
+  final String? groupCallId;
   final List<String> groupPeerIds;
   final bool isVideo;
   final bool isIncoming; // if true, screen is opened for incoming ring
@@ -23,6 +24,7 @@ class CallScreen extends ConsumerStatefulWidget {
     required this.peerId,
     required this.peerName,
     this.groupId,
+    this.groupCallId,
     this.groupPeerIds = const [],
     this.isVideo = false,
     this.isIncoming = false,
@@ -37,7 +39,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   final RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   bool _renderersInitialized = false;
   bool _isMuted = false;
-  bool _isSpeakerOn = true;
+  bool _isSpeakerOn = false;
   bool _cameraOff = false;
   bool _isSharing = false;
   bool _remoteIsSharing = false;
@@ -63,18 +65,28 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   Future<void> _attachCall() async {
     final strings = AppLocalizations.of(context)!;
     final existing = ref.read(callProvider);
-    // If incoming and provider already has ringing call for this peer, just bind UI.
-    if (existing != null && existing.peerId == widget.peerId) {
+    // Attach to an existing direct call or the matching group session rather
+    // than creating a second mesh when its incoming WebRTC offer arrived first.
+    final matchesGroupSession =
+        widget.groupCallId != null && existing?.callId == widget.groupCallId;
+    if (existing != null &&
+        (existing.peerId == widget.peerId || matchesGroupSession)) {
+      await _applyDefaultAudioRoute(existing.isVideo);
       _bindStreams(existing);
       return;
     }
     if (widget.groupId != null) {
       try {
         await _groupCallManager.startCall(
-              widget.groupPeerIds,
-              widget.peerName,
-              widget.isVideo,
-            );
+          widget.groupPeerIds,
+          widget.peerName,
+          widget.isVideo,
+          sessionCallId: widget.groupCallId,
+        );
+        final activeCall = ref.read(callProvider);
+        if (activeCall != null) {
+          await _applyDefaultAudioRoute(activeCall.isVideo);
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -92,6 +104,10 @@ class _CallScreenState extends ConsumerState<CallScreen> {
           widget.peerName,
           widget.isVideo,
         );
+        final activeCall = ref.read(callProvider);
+        if (activeCall != null) {
+          await _applyDefaultAudioRoute(activeCall.isVideo);
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -99,6 +115,14 @@ class _CallScreenState extends ConsumerState<CallScreen> {
         );
         Navigator.of(context).pop();
       }
+    }
+  }
+
+  Future<void> _applyDefaultAudioRoute(bool isVideo) async {
+    final useSpeakerphone = isVideo;
+    await ref.read(callProvider.notifier).setSpeakerphone(useSpeakerphone);
+    if (mounted) {
+      setState(() => _isSpeakerOn = useSpeakerphone);
     }
   }
 
@@ -321,26 +345,27 @@ if (call?.failureReason != null) ...[
                           setState(() => _isSpeakerOn = next);
                         }),
                         const SizedBox(width: 16),
-                        // Screen share button with proper state
-                        _buildCallButton(
-                          _isSharing ? Icons.screen_share_outlined : Icons.screen_share,
-                          _isSharing ? Colors.blue.shade900 : Colors.white24,
-                          _isSharing ? strings.stopScreenShare : strings.shareScreen,
-                          () async {
-                            try {
-                              final next = !_isSharing;
-                              await ref.read(callProvider.notifier).toggleScreenShare(next);
-                              // State will update via ref.listen
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(strings.callFailedDetails(e.toString()))),
-                                );
+                        if (isVideo) ...[
+                          // Screen sharing is only available when the call has a video track.
+                          _buildCallButton(
+                            _isSharing ? Icons.screen_share_outlined : Icons.screen_share,
+                            _isSharing ? Colors.blue.shade900 : Colors.white24,
+                            _isSharing ? strings.stopScreenShare : strings.shareScreen,
+                            () async {
+                              try {
+                                final next = !_isSharing;
+                                await ref.read(callProvider.notifier).toggleScreenShare(next);
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(strings.callFailedDetails(e.toString()))),
+                                  );
+                                }
                               }
-                            }
-                          },
-                        ),
-                        const SizedBox(width: 16),
+                            },
+                          ),
+                          const SizedBox(width: 16),
+                        ],
                         _buildCallButton(Icons.call_end, Colors.red.shade900, strings.endCall, _handleHangup),
                       ],
                     ),
