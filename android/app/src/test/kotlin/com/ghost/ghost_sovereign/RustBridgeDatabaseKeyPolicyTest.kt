@@ -7,6 +7,16 @@ import org.junit.Test
 
 class RustBridgeDatabaseKeyPolicyTest {
     @Test
+    fun permitsExistingMasterKeyForDecryption() {
+        GhostSecurityManager.requireExistingMasterKey(aliasExists = true)
+    }
+
+    @Test(expected = GeneralSecurityException::class)
+    fun refusesToGenerateReplacementWhenMasterKeyAliasIsMissing() {
+        GhostSecurityManager.requireExistingMasterKey(aliasExists = false)
+    }
+
+    @Test
     fun createsKeyOnlyForFreshInstall() {
         assertTrue(
             shouldCreateNewDatabaseKey(
