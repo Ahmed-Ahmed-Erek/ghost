@@ -221,6 +221,27 @@ object GhostSecurityManager {
         exitProcess(1)
     }
 
+    /**
+     * Decryption must never mint a replacement key. A missing or invalidated
+     * Android Keystore alias means the wrapped database key cannot be opened;
+     * fail closed and preserve the encrypted database for recovery.
+     */
+    internal fun requireExistingMasterKey(aliasExists: Boolean) {
+        if (!aliasExists) {
+            throw GeneralSecurityException(
+                "Database master key is missing; refusing to generate a replacement for existing encrypted data",
+            )
+        }
+    }
+
+    internal fun getExistingMasterKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        requireExistingMasterKey(keyStore.containsAlias(MASTER_KEY_ALIAS))
+        val entry = keyStore.getEntry(MASTER_KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
+            ?: throw GeneralSecurityException("Database master key entry is unavailable")
+        return entry.secretKey
+    }
+
     @Synchronized
     fun getOrGenerateMasterKey(): SecretKey {
         var keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
@@ -237,10 +258,11 @@ object GhostSecurityManager {
                         e,
                     )
                     keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-                    if (keyStore.containsAlias(MASTER_KEY_ALIAS)) {
-                        keyStore.deleteEntry(MASTER_KEY_ALIAS)
+                    // A failed StrongBox request may still have created the alias.
+                    // Never delete an existing alias: it may protect user data.
+                    if (!keyStore.containsAlias(MASTER_KEY_ALIAS)) {
+                        generateMasterKey(useStrongBox = false)
                     }
-                    generateMasterKey(useStrongBox = false)
                 }
             } else {
                 generateMasterKey(useStrongBox = false)
@@ -291,7 +313,7 @@ object GhostSecurityManager {
 
     fun decryptData(iv: ByteArray, ciphertext: ByteArray): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrGenerateMasterKey(), GCMParameterSpec(GCM_TAG_LENGTH, iv))
+        cipher.init(Cipher.DECRYPT_MODE, getExistingMasterKey(), GCMParameterSpec(GCM_TAG_LENGTH, iv))
         return cipher.doFinal(ciphertext)
     }
 }
