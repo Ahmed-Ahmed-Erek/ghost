@@ -217,6 +217,10 @@ Widget _extendedApp(Widget child, {ThemeMode themeMode = ThemeMode.light}) =>
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        // Keep screenshot tests deterministic with the app's teal light theme.
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        ),
         darkTheme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: Colors.teal,
