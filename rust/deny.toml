@@ -18,3 +18,9 @@ allow = [
   "Unicode-3.0",
   "Zlib",
 ]
+
+# These are first-party workspace crates, not separately distributed packages.
+# Keep them unpublished/proprietary without inventing an OSS license; external
+# dependency licenses continue to be checked against the explicit allowlist.
+[licenses.private]
+ignore = true
