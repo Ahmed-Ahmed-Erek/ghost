@@ -1206,12 +1206,15 @@ jobs:
 
           root = Path("Cargo.toml")
           root_text = root.read_text()
-          header = "[patch.crates-io]\\n"
           patch = 'libsqlite3-sys = { path = "vendor/libsqlite3-sys" }'
           if patch not in root_text:
-              if header not in root_text:
+              lines = root_text.splitlines()
+              try:
+                  patch_index = lines.index("[patch.crates-io]")
+              except ValueError:
                   raise SystemExit("Cargo [patch.crates-io] section was not found")
-              root_text = root_text.replace(header, header + patch + "\\n", 1)
+              lines.insert(patch_index + 1, patch)
+              root_text = chr(10).join(lines) + chr(10)
           root.write_text(root_text)
           PY
           cargo update -p libsqlite3-sys
@@ -1227,7 +1230,8 @@ jobs:
             'curve25519-dalek v4.1.3' \
             'libcrux-ecdsa v0.0.9' \
             'libsqlite3-sys v0.35.0' \
-            'x25519-dalek v2.0.1'; do
+            'x25519-dalek v2.0.1' \\
+            'sqlcipher-src v419.0.6'; do
             if grep -Fq "$package" <<<"$tree"; then
               echo "::error::Vulnerable dependency remains: $package"
               if [[ "$package" == "curve25519-dalek v4.1.3" ]]; then
