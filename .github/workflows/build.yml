@@ -1166,6 +1166,7 @@ jobs:
 
           cd rust
           cargo update
+          cargo fmt --all
 
       - name: Verify vulnerable dependency versions are absent
         working-directory: rust
