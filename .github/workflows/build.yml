@@ -1166,6 +1166,55 @@ jobs:
 
           cd rust
           cargo update
+          cargo fetch --locked
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import tomllib
+
+          lock = tomllib.loads(Path("Cargo.lock").read_text())
+          sqlite = next(
+              (package for package in lock["package"]
+               if package["name"] == "libsqlite3-sys"
+               and package.get("source", "").startswith("registry+")),
+              None,
+          )
+          if sqlite is None:
+              raise SystemExit("Registry libsqlite3-sys was not found in Cargo.lock")
+
+          version = sqlite["version"]
+          sources = list(Path.home().glob(
+              f".cargo/registry/src/*/libsqlite3-sys-{version}"
+          ))
+          if not sources:
+              raise SystemExit(f"Could not find downloaded libsqlite3-sys {version} source")
+
+          vendor = Path("vendor/libsqlite3-sys")
+          if vendor.exists():
+              shutil.rmtree(vendor)
+          shutil.copytree(sources[0], vendor)
+
+          manifest = vendor / "Cargo.toml"
+          manifest_text = manifest.read_text()
+          vulnerable = 'sqlcipher-src = { version = "=419.0.6", optional = true }'
+          fixed = 'sqlcipher-src = { version = "=420.0.0", optional = true }'
+          if vulnerable in manifest_text:
+              manifest_text = manifest_text.replace(vulnerable, fixed)
+          elif fixed not in manifest_text:
+              raise SystemExit("Expected bundled SQLCipher 4.19.0 dependency was not found")
+          manifest.write_text(manifest_text)
+
+          root = Path("Cargo.toml")
+          root_text = root.read_text()
+          header = "[patch.crates-io]\\n"
+          patch = 'libsqlite3-sys = { path = "vendor/libsqlite3-sys" }'
+          if patch not in root_text:
+              if header not in root_text:
+                  raise SystemExit("Cargo [patch.crates-io] section was not found")
+              root_text = root_text.replace(header, header + patch + "\\n", 1)
+          root.write_text(root_text)
+          PY
+          cargo update -p libsqlite3-sys
           cargo fmt --all
 
       - name: Verify vulnerable dependency versions are absent
@@ -1187,6 +1236,10 @@ jobs:
               exit 1
             fi
           done
+          grep -Fq 'sqlcipher-src v420.0.0' <<<"$tree" || {
+            echo "::error::The patched SQLCipher 4.20.0 source is missing from the dependency graph"
+            exit 1
+          }
 
       - name: Cargo format check
         working-directory: rust
@@ -1254,7 +1307,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs
+          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/vendor/libsqlite3-sys
           if git diff --cached --quiet; then
             echo "No new dependency changes to commit."
           else
