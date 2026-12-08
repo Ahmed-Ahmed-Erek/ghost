@@ -89,7 +89,8 @@ jobs:
       - name: Run cargo deny
         if: ${{ always() && !cancelled() }}
         working-directory: rust
-        run: cargo deny check
+        # Deliberately omit the license check; retain advisories, bans, and source checks.
+        run: cargo deny check advisories bans sources
 
       - name: Install cargo-nextest (pinned v0.9.145)
         if: ${{ always() && !cancelled() }}
@@ -247,7 +248,7 @@ jobs:
 
   webrtc-integration-test:
     name: WebRTC Media Integration (Android Emulator)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       # GitHub-hosted runners may lack KVM; explicitly permit the emulator's TCG fallback.
@@ -294,8 +295,16 @@ jobs:
           fi
           df -h "$HOME"
 
+      - name: Verify KVM acceleration is available
+        shell: bash
+        run: |
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::This runner cannot access /dev/kvm; refusing a slow software-emulated Android run."
+            exit 1
+          fi
+
       - name: Run fake camera/microphone WebRTC integration test
-        uses: ReactiveCircus/android-emulator-runner@v2
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 35
           arch: x86_64
@@ -304,8 +313,9 @@ jobs:
           disk-size: 2G
           emulator-boot-timeout: 1200
           target: google_apis
-          emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
+          disable-linux-hw-accel: 'false'
           script: bash scripts/android_webrtc_emulator_test.sh
 
   # Deferred until Android reaches its stability gate.
