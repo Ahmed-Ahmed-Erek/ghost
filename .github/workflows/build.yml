@@ -1169,7 +1169,6 @@ jobs:
           cargo fetch --locked
           python3 - <<'PY'
           from pathlib import Path
-          import re
           import shutil
           import tomllib
 
@@ -1197,15 +1196,24 @@ jobs:
 
           manifest = vendor / "Cargo.toml"
           manifest_text = manifest.read_text()
-          manifest_text, patched_count = re.subn(
-              r'(sqlcipher-src\\s*=\\s*\\{\\s*version\\s*=\\s*")[^"]+(")',
-              r'\\g<1>=420.0.0\\2',
-              manifest_text,
-              count=1,
+          manifest_lines = manifest_text.splitlines()
+          sqlcipher_lines = [
+              index for index, line in enumerate(manifest_lines)
+              if "sqlcipher-src =" in line
+          ]
+          if len(sqlcipher_lines) != 1:
+              raise SystemExit("Expected exactly one bundled sqlcipher-src dependency")
+          index = sqlcipher_lines[0]
+          line = manifest_lines[index]
+          label = 'version = "'
+          if label not in line:
+              raise SystemExit("sqlcipher-src dependency has no version field")
+          version_start = line.index(label) + len(label)
+          version_end = line.index('"', version_start)
+          manifest_lines[index] = (
+              line[:version_start] + "=420.0.0" + line[version_end:]
           )
-          if patched_count != 1:
-              raise SystemExit("Expected bundled sqlcipher-src version dependency was not found")
-          manifest.write_text(manifest_text)
+          manifest.write_text(chr(10).join(manifest_lines) + chr(10))
 
           root = Path("Cargo.toml")
           root_text = root.read_text()
