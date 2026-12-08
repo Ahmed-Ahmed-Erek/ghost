@@ -1097,6 +1097,28 @@ jobs:
                   ('    type RandProvider = RustCrypto;\n', ''),
                   ('\n    fn rand(&self) -> &Self::RandProvider {\n        &self.crypto\n    }\n', ''),
               ],
+              "rust/core_crypto/src/identity.rs": [
+                  ('    signature::{Keypair, Signer as MlDsaSigner, Verifier as MlDsaVerifier},',
+                   '    signature::Keypair,'),
+                  ('        let mut rng = rand::thread_rng();\n        let signing_key = SigningKey::generate(&mut rng);',
+                   '        let mut rng = rand::thread_rng();\n        let mut seed = [0u8; 32];\n        rand::RngCore::fill_bytes(&mut rng, &mut seed);\n        let signing_key = SigningKey::from_bytes(&seed);\n        seed.zeroize();'),
+                  ('        let ed_identity = SigningKey::generate(&mut rand::thread_rng());',
+                   '        let mut ed_seed = [0u8; 32];\n        let mut rng = rand::thread_rng();\n        rand::RngCore::fill_bytes(&mut rng, &mut ed_seed);\n        let ed_identity = SigningKey::from_bytes(&ed_seed);\n        ed_seed.zeroize();'),
+              ],
+              "rust/core_crypto/src/mls/group.rs": [
+                  ('        exported\n            .try_into()\n            .map_err(|bytes: Vec<u8>| MlsError::InvalidExportLength(bytes.len()))',
+                   '        let bytes = exported.as_slice();\n        bytes\n            .try_into()\n            .map_err(|_| MlsError::InvalidExportLength(bytes.len()))'),
+              ],
+              "rust/core_crypto/src/ratchet.rs": [
+                  ('        let d_h_sec = StaticSecret::random_from_rng(&mut rng);',
+                   '        let mut dh_secret_bytes = [0u8; 32];\n        rand::RngCore::fill_bytes(&mut rng, &mut dh_secret_bytes);\n        let d_h_sec = StaticSecret::from(dh_secret_bytes);\n        dh_secret_bytes.zeroize();'),
+                  ('            self.d_h_sec = StaticSecret::random_from_rng(&mut rng);',
+                   '            let mut dh_secret_bytes = [0u8; 32];\n            rand::RngCore::fill_bytes(&mut rng, &mut dh_secret_bytes);\n            self.d_h_sec = StaticSecret::from(dh_secret_bytes);\n            dh_secret_bytes.zeroize();'),
+              ],
+              "rust/core_crypto/src/xwing.rs": [
+                  ('        let ephemeral_secret = StaticSecret::random_from_rng(OsRng);',
+                   '        let mut ephemeral_secret_bytes = [0u8; 32];\n        OsRng.fill_bytes(&mut ephemeral_secret_bytes);\n        let ephemeral_secret = StaticSecret::from(ephemeral_secret_bytes);\n        ephemeral_secret_bytes.zeroize();'),
+              ],
           }
 
           for filename, pairs in updates.items():
@@ -1231,7 +1253,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs
+          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs
           if git diff --cached --quiet; then
             echo "No new dependency changes to commit."
           else
