@@ -1084,6 +1084,8 @@ jobs:
                    'openmls_traits = { version = "=0.7.0-rc.1",'),
               ],
               "rust/p2p_network/Cargo.toml": [
+                  ('libp2p = { version = "0.57.0", features = [',
+                   'libp2p = { git = "https://github.com/libp2p/rust-libp2p", rev = "3c5302e1279409e8ab41b36c3552b583e498acaa", features = ['),
                   ('ed25519-dalek = { version = "2.2.0",',
                    'ed25519-dalek = { version = "3.0.0",'),
               ],
