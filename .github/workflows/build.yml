@@ -1014,7 +1014,7 @@ jobs:
   # only pushes the generated changes after all security and regression gates pass.
   dependency-remediation:
     name: P0 Rust dependency remediation
-    if: \${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/p0-android-ci-gates' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/p0-android-ci-gates' }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
@@ -1023,8 +1023,8 @@ jobs:
       - name: Checkout the PR head branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: \${{ github.event.pull_request.head.repo.full_name }}
-          ref: \${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
 
       - name: Setup Rust toolchain
@@ -1209,7 +1209,7 @@ jobs:
       - name: Commit tested dependency updates
         shell: bash
         env:
-          PR_BRANCH: \${{ github.event.pull_request.head.ref }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
