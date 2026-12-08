@@ -1193,22 +1193,24 @@ jobs:
                and package.get("source", "").startswith("registry+")),
               None,
           )
-          if sqlite is None:
-              raise SystemExit("Registry libsqlite3-sys was not found in Cargo.lock")
-
-          version = sqlite["version"]
-          sources = list(Path.home().glob(
-              f".cargo/registry/src/*/libsqlite3-sys-{version}"
-          ))
-          if len(sources) != 1:
-              raise SystemExit(
-                  f"Expected exactly one downloaded libsqlite3-sys {version} source; found {len(sources)}"
-              )
 
           vendor = Path("vendor/libsqlite3-sys")
-          if vendor.exists():
-              shutil.rmtree(vendor)
-          shutil.copytree(sources[0], vendor)
+          if sqlite is not None:
+              version = sqlite["version"]
+              sources = list(Path.home().glob(
+                  f".cargo/registry/src/*/libsqlite3-sys-{version}"
+              ))
+              if len(sources) != 1:
+                  raise SystemExit(
+                      f"Expected exactly one downloaded libsqlite3-sys {version} source; found {len(sources)}"
+                  )
+              if vendor.exists():
+                  shutil.rmtree(vendor)
+              shutil.copytree(sources[0], vendor)
+          elif not vendor.is_dir():
+              raise SystemExit(
+                  "Cargo.lock already uses the local libsqlite3-sys patch, but vendor/libsqlite3-sys is missing"
+              )
 
           manifest = vendor / "Cargo.toml"
           manifest_text = manifest.read_text(encoding="utf-8")
@@ -1237,28 +1239,30 @@ jobs:
               )
 
           dependency_path, old_version = candidates[0]
-          if old_version.lstrip("=") != "419.0.6":
+          if old_version.lstrip("=") == "419.0.6":
+              new_version = ("=" if old_version.startswith("=") else "") + "420.0.0"
+              # Change only the SQLCipher dependency's declared version, not an
+              # unrelated package/version field in the vendored manifest.
+              version_pattern = re.compile(
+                  r'(version\s*=\s*")' + re.escape(old_version) + r'(")'
+              )
+              manifest_text, replacements = version_pattern.subn(
+                  lambda match: match.group(1) + new_version + match.group(2),
+                  manifest_text,
+              )
+              if replacements != 1:
+                  raise SystemExit(
+                      f"Expected one exact sqlcipher-src version field for {old_version!r}; "
+                      f"updated {replacements}"
+                  )
+              manifest_data = tomllib.loads(manifest_text)
+          elif old_version.lstrip("=") == "420.0.0":
+              new_version = old_version
+          else:
               raise SystemExit(
                   f"Unexpected sqlcipher-src requirement at {dependency_path}: {old_version!r}"
               )
-          new_version = ("=" if old_version.startswith("=") else "") + "420.0.0"
 
-          # Change only the SQLCipher dependency's declared version, not an
-          # unrelated package/version field in the vendored manifest.
-          version_pattern = re.compile(
-              r'(version\s*=\s*")' + re.escape(old_version) + r'(")'
-          )
-          manifest_text, replacements = version_pattern.subn(
-              lambda match: match.group(1) + new_version + match.group(2),
-              manifest_text,
-          )
-          if replacements != 1:
-              raise SystemExit(
-                  f"Expected one exact sqlcipher-src version field for {old_version!r}; "
-                  f"updated {replacements}"
-              )
-
-          updated_manifest = tomllib.loads(manifest_text)
           verified = []
           def collect_sqlcipher_versions(value):
               if isinstance(value, dict):
@@ -1272,7 +1276,7 @@ jobs:
                               verified.append(child)
                       collect_sqlcipher_versions(child)
 
-          collect_sqlcipher_versions(updated_manifest)
+          collect_sqlcipher_versions(manifest_data)
           if verified != [new_version]:
               raise SystemExit(f"SQLCipher dependency verification failed: {verified}")
           manifest.write_text(manifest_text, encoding="utf-8")
