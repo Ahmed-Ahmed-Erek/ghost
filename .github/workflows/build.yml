@@ -1119,6 +1119,12 @@ jobs:
                   ('        let ephemeral_secret = StaticSecret::random_from_rng(OsRng);',
                    '        let mut ephemeral_secret_bytes = [0u8; 32];\n        OsRng.fill_bytes(&mut ephemeral_secret_bytes);\n        let ephemeral_secret = StaticSecret::from(ephemeral_secret_bytes);\n        ephemeral_secret_bytes.zeroize();'),
               ],
+              "rust/telemetry/src/lib.rs": [
+                  ('    let test_secret = StaticSecret::random_from_rng(OsRng);',
+                   '    let mut test_secret_bytes = [0u8; 32];\n    OsRng.fill_bytes(&mut test_secret_bytes);\n    let test_secret = StaticSecret::from(test_secret_bytes);\n    test_secret_bytes.zeroize();'),
+                  ('    let ephemeral_secret = StaticSecret::random_from_rng(OsRng);',
+                   '    let mut ephemeral_secret_bytes = [0u8; 32];\n    OsRng.fill_bytes(&mut ephemeral_secret_bytes);\n    let ephemeral_secret = StaticSecret::from(ephemeral_secret_bytes);\n    ephemeral_secret_bytes.zeroize();'),
+              ],
           }
 
           for filename, pairs in updates.items():
@@ -1334,7 +1340,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/vendor/libsqlite3-sys
+          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/telemetry/src/lib.rs rust/vendor/libsqlite3-sys
           if git diff --cached --quiet; then
             echo "No new dependency changes to commit."
           else
