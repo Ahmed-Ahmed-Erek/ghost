@@ -1158,11 +1158,18 @@ jobs:
           deny = Path("rust/deny.toml")
           text = deny.read_text()
           advisory_policy = '''[advisories]
+          # Keep vulnerabilities blocking. These two crates are currently retained
+          # for bounded legacy-state / wire compatibility and millisecond timestamps;
+          # this is a maintenance notice, not an identified exploitable vulnerability.
           ignore = [
-            { id = "RUSTSEC-2025-0141", reason = "Legacy bincode readers are bounded and required to load previously persisted and on-wire data; a format migration must preserve backward compatibility." },
-            { id = "RUSTSEC-2026-0543", reason = "Chrono is used only for millisecond timestamps; replacing its use is tracked separately and does not address a known exploitable vulnerability." },
-            { id = "RUSTSEC-2024-0436", reason = "Paste is a transitive build-time macro dependency; no runtime code path depends on it." },
-            { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is a transitive build-time macro dependency; the upgraded OpenMLS graph is expected to remove the older hax macro chain." },
+            { id = "RUSTSEC-2025-0141", reason = "Bincode 1 is a bounded read-only compatibility decoder for persisted encrypted state; Bincode 2 is the current bounded wire codec. Removal requires versioned data/protocol migration tests." },
+            { id = "RUSTSEC-2026-0543", reason = "Chrono is currently used for Unix-millisecond timestamps only; this maintenance notice is tracked separately from vulnerability advisories while timestamp compatibility is preserved." },
+          ]
+
+          [sources]
+          allow-git = [
+            "https://github.com/openmls/openmls",
+            "https://github.com/libp2p/rust-libp2p",
           ]
 
           '''
@@ -1175,6 +1182,7 @@ jobs:
           cargo fetch --locked
           python3 - <<'PY'
           from pathlib import Path
+          import re
           import shutil
           import tomllib
 
@@ -1192,8 +1200,10 @@ jobs:
           sources = list(Path.home().glob(
               f".cargo/registry/src/*/libsqlite3-sys-{version}"
           ))
-          if not sources:
-              raise SystemExit(f"Could not find downloaded libsqlite3-sys {version} source")
+          if len(sources) != 1:
+              raise SystemExit(
+                  f"Expected exactly one downloaded libsqlite3-sys {version} source; found {len(sources)}"
+              )
 
           vendor = Path("vendor/libsqlite3-sys")
           if vendor.exists():
@@ -1201,40 +1211,74 @@ jobs:
           shutil.copytree(sources[0], vendor)
 
           manifest = vendor / "Cargo.toml"
-          manifest_text = manifest.read_text()
-          manifest_lines = manifest_text.splitlines()
-          sqlcipher_sections = [
-              index for index, line in enumerate(manifest_lines)
-              if "sqlcipher-src" in line
-              and "dep:sqlcipher-src" not in line
-              and (line.strip().startswith("[") or line.strip().startswith("sqlcipher-src")
-                   or line.strip().startswith('"sqlcipher-src"'))
-          ]
-          if len(sqlcipher_sections) != 1:
-              raise SystemExit("Expected exactly one bundled sqlcipher-src dependency section")
-          section = sqlcipher_sections[0]
-          version_line = section
-          if "version =" not in manifest_lines[section]:
-              version_line = next(
-                  (index for index in range(section + 1, len(manifest_lines))
-                   if manifest_lines[index].strip().startswith("version =")),
-                  -1,
+          manifest_text = manifest.read_text(encoding="utf-8")
+          manifest_data = tomllib.loads(manifest_text)
+
+          # Cargo normalizes registry manifests differently across releases:
+          # support both inline dependency tables and dotted TOML dependency tables.
+          candidates = []
+          def find_sqlcipher_dependency(value, path=()):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      if key == "sqlcipher-src" or (
+                          isinstance(child, dict) and child.get("package") == "sqlcipher-src"
+                      ):
+                          if isinstance(child, dict) and "version" in child:
+                              candidates.append((path + (key,), child["version"]))
+                          elif isinstance(child, str):
+                              candidates.append((path + (key,), child))
+                      find_sqlcipher_dependency(child, path + (key,))
+
+          find_sqlcipher_dependency(manifest_data)
+          if len(candidates) != 1:
+              raise SystemExit(
+                  "Expected one SQLCipher source dependency in vendored libsqlite3-sys; "
+                  f"found {len(candidates)}: {candidates}"
               )
-          if version_line < 0:
-              raise SystemExit("sqlcipher-src dependency has no version field")
-          line = manifest_lines[version_line]
-          label = 'version = "'
-          if label not in line:
-              raise SystemExit("sqlcipher-src version field is not a quoted string")
-          version_start = line.index(label) + len(label)
-          version_end = line.index('"', version_start)
-          manifest_lines[version_line] = (
-              line[:version_start] + "=420.0.0" + line[version_end:]
+
+          dependency_path, old_version = candidates[0]
+          if old_version.lstrip("=") != "419.0.6":
+              raise SystemExit(
+                  f"Unexpected sqlcipher-src requirement at {dependency_path}: {old_version!r}"
+              )
+          new_version = ("=" if old_version.startswith("=") else "") + "420.0.0"
+
+          # Change only the SQLCipher dependency's declared version, not an
+          # unrelated package/version field in the vendored manifest.
+          version_pattern = re.compile(
+              r'(\\bversion\\s*=\\s*")' + re.escape(old_version) + r'(")'
           )
-          manifest.write_text(chr(10).join(manifest_lines) + chr(10))
+          manifest_text, replacements = version_pattern.subn(
+              lambda match: match.group(1) + new_version + match.group(2),
+              manifest_text,
+          )
+          if replacements != 1:
+              raise SystemExit(
+                  f"Expected one exact sqlcipher-src version field for {old_version!r}; "
+                  f"updated {replacements}"
+              )
+
+          updated_manifest = tomllib.loads(manifest_text)
+          verified = []
+          def collect_sqlcipher_versions(value):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      if key == "sqlcipher-src" or (
+                          isinstance(child, dict) and child.get("package") == "sqlcipher-src"
+                      ):
+                          if isinstance(child, dict) and "version" in child:
+                              verified.append(child["version"])
+                          elif isinstance(child, str):
+                              verified.append(child)
+                      collect_sqlcipher_versions(child)
+
+          collect_sqlcipher_versions(updated_manifest)
+          if verified != [new_version]:
+              raise SystemExit(f"SQLCipher dependency verification failed: {verified}")
+          manifest.write_text(manifest_text, encoding="utf-8")
 
           root = Path("Cargo.toml")
-          root_text = root.read_text()
+          root_text = root.read_text(encoding="utf-8")
           patch = 'libsqlite3-sys = { path = "vendor/libsqlite3-sys" }'
           if patch not in root_text:
               lines = root_text.splitlines()
@@ -1244,7 +1288,7 @@ jobs:
                   raise SystemExit("Cargo [patch.crates-io] section was not found")
               lines.insert(patch_index + 1, patch)
               root_text = chr(10).join(lines) + chr(10)
-          root.write_text(root_text)
+          root.write_text(root_text, encoding="utf-8")
           PY
           cargo update -p libsqlite3-sys
           cargo fmt --all
