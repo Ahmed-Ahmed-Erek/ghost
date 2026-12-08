@@ -326,10 +326,15 @@ impl SealedWireEnvelope {
         if bytes.is_empty() || bytes.len() > Self::MAX_CIPHERTEXT_BYTES {
             return Err("Invalid sealed envelope size".to_string());
         }
+        // Reject unknown codec versions before handing attacker-controlled
+        // bytes to the deserializer.
+        if bytes[0] != WIRE_CODEC_VERSION {
+            return Err("Invalid sealed envelope wire encoding".to_string());
+        }
         let (envelope, consumed): (Self, usize) =
             bincode::serde::decode_from_slice(&bytes[1..], control_config())
                 .map_err(|error| format!("Invalid sealed envelope: {error}"))?;
-        if bytes[0] != WIRE_CODEC_VERSION || consumed + 1 != bytes.len() {
+        if consumed + 1 != bytes.len() {
             return Err("Invalid sealed envelope wire encoding".to_string());
         }
         envelope.validate()?;
@@ -1157,6 +1162,13 @@ mod tests {
         let legacy_bytes =
             bincode_compat::serialize(&packet).expect("legacy serialize must succeed");
         assert!(bincode_deserialize::<MessagePacket>(&legacy_bytes).is_err());
+    }
+
+    #[test]
+    fn sealed_envelope_rejects_unknown_wire_codec_before_deserialization() {
+        let unsupported_version = WIRE_CODEC_VERSION.wrapping_add(1);
+        let error = SealedWireEnvelope::decode(&[unsupported_version]).unwrap_err();
+        assert_eq!(error, "Invalid sealed envelope wire encoding");
     }
 
     #[test]
