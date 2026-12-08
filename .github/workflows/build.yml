@@ -250,6 +250,9 @@ jobs:
     name: WebRTC Media Integration (Android Emulator)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # Standard GitHub-hosted Linux runners do not expose /dev/kvm; allow TCG.
+      ANDROID_I_WANT_MY_TCG: 'yes'
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -292,14 +295,6 @@ jobs:
           fi
           df -h "$HOME"
 
-      - name: Verify KVM acceleration is available
-        shell: bash
-        run: |
-          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
-            echo "::error::This runner cannot access /dev/kvm; refusing a slow software-emulated Android run."
-            exit 1
-          fi
-
       - name: Run fake camera/microphone WebRTC integration test
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -308,11 +303,11 @@ jobs:
           profile: pixel_6
           # The default Pixel 6 userdata partition exceeds free disk on ubuntu-latest.
           disk-size: 2G
-          emulator-boot-timeout: 1200
+          emulator-boot-timeout: 2400
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
-          disable-linux-hw-accel: 'false'
+          disable-linux-hw-accel: 'true'
           script: bash scripts/android_webrtc_emulator_test.sh
 
   # Deferred until Android reaches its stability gate.
