@@ -250,9 +250,6 @@ jobs:
     name: WebRTC Media Integration (Android Emulator)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    env:
-      # GitHub-hosted runners may lack KVM; explicitly permit the emulator's TCG fallback.
-      ANDROID_I_WANT_MY_TCG: 'yes'
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
