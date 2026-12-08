@@ -176,8 +176,8 @@ fn persist_active_session_state(
         encoded.root_key,
         encoded.chain_key,
         encoded.ratchet_state,
-        chrono::Utc::now().timestamp_millis(),
-        chrono::Utc::now().timestamp_millis() + 30 * 24 * 3600 * 1000,
+        crate::unix_timestamp_millis(),
+        crate::unix_timestamp_millis() + 30 * 24 * 3600 * 1000,
     )
     .map_err(|error| anyhow!(error))
 }
@@ -736,7 +736,7 @@ impl SessionManager {
             signed_prekey_id: bundle.signed_prekey_id.clone(),
             one_time_prekey_id: bundle.one_time_prekey_id.clone(),
             kyber_ciphertext,
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: crate::unix_timestamp_millis(),
             signature: Vec::new(),
         };
         packet.signature = self.identity.sign(&packet.signing_bytes()?)?;
