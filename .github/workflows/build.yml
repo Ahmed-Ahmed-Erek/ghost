@@ -1019,6 +1019,7 @@ jobs:
     timeout-minutes: 55
     permissions:
       contents: write
+      actions: write
     steps:
       - name: Checkout the PR head branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1384,6 +1385,7 @@ jobs:
         shell: bash
         env:
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -1394,4 +1396,17 @@ jobs:
           else
             git commit -m "fix(security): update Rust cryptography and SQLite dependencies"
             git push origin "HEAD:$PR_BRANCH"
+            status="$(curl --silent --show-error --output /tmp/workflow-dispatch.json --write-out '%{http_code}' \
+              --request POST \
+              --header "Accept: application/vnd.github+json" \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches" \
+              --data "{\"ref\":\"$PR_BRANCH\"}")"
+            if [ "$status" != "204" ]; then
+              cat /tmp/workflow-dispatch.json
+              echo "::error::Unable to dispatch full CI for updated dependency commit (HTTP $status)."
+              exit 1
+            fi
+            echo "Dispatched full CI for updated branch $PR_BRANCH."
           fi
