@@ -1199,7 +1199,7 @@ jobs:
           manifest_lines = manifest_text.splitlines()
           sqlcipher_lines = [
               index for index, line in enumerate(manifest_lines)
-              if "sqlcipher-src =" in line
+              if "sqlcipher-src" in line and "version" in line
           ]
           if len(sqlcipher_lines) != 1:
               raise SystemExit("Expected exactly one bundled sqlcipher-src dependency")
