@@ -1008,3 +1008,216 @@ jobs:
           name: ghost-sovereign-web-${{ github.sha }}
           path: build/web/
           retention-days: 14
+
+# Dependency upgrade job is deliberately scoped to the maintainer-owned P0 PR.
+  # It updates manifests + Cargo.lock on the runner, tests that exact tree, and
+  # only pushes the generated changes after all security and regression gates pass.
+  dependency-remediation:
+    name: P0 Rust dependency remediation
+    if: \${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/p0-android-ci-gates' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the PR head branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: \${{ github.event.pull_request.head.repo.full_name }}
+          ref: \${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Setup Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: rust
+          cache-all-crates: true
+          cache-on-failure: true
+
+      - name: Apply coordinated dependency upgrades
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          updates = {
+              "rust/Cargo.toml": [
+                  ('ed25519-dalek = { version = "2.2.0", features = ["rand_core"] }',
+                   'ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }'),
+                  ('x25519-dalek = { version = "2.0", features = ["static_secrets"] }',
+                   'x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }'),
+                  ('rusqlite = { version = "0.37", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }',
+                   'rusqlite = { version = "0.41.0", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }'),
+                  ('openmls_sqlite_storage = { version = "=0.3.0",',
+                   'openmls_sqlite_storage = { version = "=0.4.0-rc.1",'),
+                  ('openmls = { version = "=0.9.1",',
+                   'openmls = { version = "=0.10.0-rc.1",'),
+                  ('openmls_rust_crypto = { version = "=0.6.0",',
+                   'openmls_rust_crypto = { version = "=0.7.0-rc.1",'),
+                  ('openmls_traits = { version = "=0.6.0",',
+                   'openmls_traits = { version = "=0.7.0-rc.1",'),
+              ],
+              "rust/core_crypto/Cargo.toml": [
+                  ('ed25519-dalek = { version = "2.2.0", features = ["rand_core", "serde"] }',
+                   'ed25519-dalek = { version = "3.0.0", features = ["rand_core", "serde"] }'),
+                  ('x25519-dalek = { version = "2.0", features = ["static_secrets"] }',
+                   'x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }'),
+                  ('openmls = { version = "=0.9.1",',
+                   'openmls = { version = "=0.10.0-rc.1",'),
+                  ('openmls_basic_credential = { version = "=0.6.0",',
+                   'openmls_basic_credential = { version = "=0.7.0-rc.1",'),
+                  ('openmls_rust_crypto = { version = "=0.6.0",',
+                   'openmls_rust_crypto = { version = "=0.7.0-rc.1",'),
+                  ('openmls_traits = { version = "=0.6.0",',
+                   'openmls_traits = { version = "=0.7.0-rc.1",'),
+              ],
+              "rust/p2p_network/Cargo.toml": [
+                  ('ed25519-dalek = { version = "2.2.0",',
+                   'ed25519-dalek = { version = "3.0.0",'),
+              ],
+              "rust/telemetry/Cargo.toml": [
+                  ('x25519-dalek = { version = "2.0",',
+                   'x25519-dalek = { version = "3.0.0",'),
+              ],
+          }
+
+          for filename, pairs in updates.items():
+              path = Path(filename)
+              text = path.read_text()
+              for old, new in pairs:
+                  if old in text:
+                      text = text.replace(old, new)
+                  elif new not in text:
+                      raise SystemExit(f"Expected dependency declaration not found in {filename}: {old}")
+              path.write_text(text)
+
+          root = Path("rust/Cargo.toml")
+          text = root.read_text()
+          old_rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51"
+          new_rev = "d8dbd56489eeb3bf25a986bedf4071a6384c89be"
+          if old_rev in text:
+              text = text.replace(old_rev, new_rev)
+          elif new_rev not in text:
+              raise SystemExit("OpenMLS patch revision was not found")
+          patch_line = 'openmls_sqlite_storage = { git = "https://github.com/openmls/openmls", rev = "' + new_rev + '" }'
+          anchor = 'openmls_memory_storage = { git = "https://github.com/openmls/openmls", rev = "' + new_rev + '" }'
+          if patch_line not in text:
+              if anchor not in text:
+                  raise SystemExit("OpenMLS patch insertion anchor was not found")
+              text = text.replace(anchor, anchor + "\n" + patch_line)
+          root.write_text(text)
+
+          deny = Path("rust/deny.toml")
+          text = deny.read_text()
+          advisory_policy = '''[advisories]
+          ignore = [
+            { id = "RUSTSEC-2025-0141", reason = "Legacy bincode readers are bounded and required to load previously persisted and on-wire data; a format migration must preserve backward compatibility." },
+            { id = "RUSTSEC-2026-0543", reason = "Chrono is used only for millisecond timestamps; replacing its use is tracked separately and does not address a known exploitable vulnerability." },
+            { id = "RUSTSEC-2024-0436", reason = "Paste is a transitive build-time macro dependency; no runtime code path depends on it." },
+            { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is a transitive build-time macro dependency; the upgraded OpenMLS graph is expected to remove the older hax macro chain." },
+          ]
+
+          '''
+          if "[advisories]" not in text:
+              deny.write_text(advisory_policy + text)
+          PY
+
+          cd rust
+          cargo update
+
+      - name: Verify vulnerable dependency versions are absent
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          tree="$(cargo tree --locked --workspace)"
+          for package in \
+            'curve25519-dalek v4.1.3' \
+            'libcrux-ecdsa v0.0.9' \
+            'libsqlite3-sys v0.35.0' \
+            'x25519-dalek v2.0.1'; do
+            if grep -Fq "$package" <<<"$tree"; then
+              echo "::error::Vulnerable dependency remains: $package"
+              exit 1
+            fi
+          done
+
+      - name: Cargo format check
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: Cargo clippy
+        working-directory: rust
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Check SFU relay crate
+        working-directory: rust
+        run: cargo check --locked -p ghost_sfu_relay
+
+      - name: Install cargo-audit
+        shell: bash
+        run: |
+          cd /tmp
+          curl -LsSf https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-x86_64-unknown-linux-gnu-v0.22.2.tgz -o cargo-audit.tgz
+          echo "ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39  cargo-audit.tgz" | sha256sum -c -
+          tar xzf cargo-audit.tgz -C ~/.cargo/bin --strip-components=1
+
+      - name: Run cargo audit
+        working-directory: rust
+        run: cargo audit
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.22.2 --locked
+
+      - name: Run cargo deny
+        working-directory: rust
+        run: cargo deny check advisories bans sources
+
+      - name: Install cargo-nextest
+        shell: bash
+        run: |
+          cd /tmp
+          curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.145/cargo-nextest-0.9.145-x86_64-unknown-linux-gnu.tar.gz -o cargo-nextest.tar.gz
+          echo "32aa82416099eb12fffae9cf1a279ad201fecbd3f74826c613e32e9006b29867  cargo-nextest.tar.gz" | sha256sum -c -
+          tar xzf cargo-nextest.tar.gz -C ~/.cargo/bin
+
+      - name: Run Rust regression suite
+        working-directory: rust
+        run: >
+          cargo nextest run --locked --release
+          -p ghost_sovereign_core
+          -p core_crypto
+          -p session_store
+          -p p2p_network
+          -p ghost_telemetry
+          -p ghost_sfu_relay
+
+      - name: Run official ML-KEM-768 ACVP vectors
+        working-directory: rust
+        run: cargo test --locked -p core_crypto official_acvp_mlkem_768_fips203 -- --nocapture
+
+      - name: Build native release library
+        working-directory: rust
+        run: cargo build --locked --release --lib
+
+      - name: Commit tested dependency updates
+        shell: bash
+        env:
+          PR_BRANCH: \${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml
+          if git diff --cached --quiet; then
+            echo "No new dependency changes to commit."
+          else
+            git commit -m "fix(security): update Rust cryptography and SQLite dependencies"
+            git push origin "HEAD:$PR_BRANCH"
+          fi
