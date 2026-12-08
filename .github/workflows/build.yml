@@ -1114,11 +1114,13 @@ jobs:
           elif new_rev not in text:
               raise SystemExit("OpenMLS patch revision was not found")
           patch_line = 'openmls_sqlite_storage = { git = "https://github.com/openmls/openmls", rev = "' + new_rev + '" }'
+          openmls_patch_line = 'openmls = { git = "https://github.com/openmls/openmls", rev = "' + new_rev + '" }'
           anchor = 'openmls_memory_storage = { git = "https://github.com/openmls/openmls", rev = "' + new_rev + '" }'
-          if patch_line not in text:
-              if anchor not in text:
-                  raise SystemExit("OpenMLS patch insertion anchor was not found")
-              text = text.replace(anchor, anchor + "\n" + patch_line)
+          for required_patch in (patch_line, openmls_patch_line):
+              if required_patch not in text:
+                  if anchor not in text:
+                      raise SystemExit("OpenMLS patch insertion anchor was not found")
+                  text = text.replace(anchor, anchor + "\\n" + required_patch)
           root.write_text(text)
 
           deny = Path("rust/deny.toml")
