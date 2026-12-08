@@ -1120,7 +1120,7 @@ jobs:
               if required_patch not in text:
                   if anchor not in text:
                       raise SystemExit("OpenMLS patch insertion anchor was not found")
-                  text = text.replace(anchor, anchor + "\\n" + required_patch)
+                  text = text.replace(anchor, anchor + "\n" + required_patch)
           root.write_text(text)
 
           deny = Path("rust/deny.toml")
