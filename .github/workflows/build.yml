@@ -1246,7 +1246,7 @@ jobs:
           # Change only the SQLCipher dependency's declared version, not an
           # unrelated package/version field in the vendored manifest.
           version_pattern = re.compile(
-              r'(\\bversion\\s*=\\s*")' + re.escape(old_version) + r'(")'
+              r'(version\s*=\s*")' + re.escape(old_version) + r'(")'
           )
           manifest_text, replacements = version_pattern.subn(
               lambda match: match.group(1) + new_version + match.group(2),
