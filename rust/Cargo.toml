@@ -11,6 +11,7 @@ members = [
     "p2p_network",
     "telemetry",
     "crates/sfu_relay",
+    "crates/libsqlite3-sys",
 ]
 
 [lib]
@@ -76,7 +77,7 @@ x25519-dalek = { version = "2.0", features = ["static_secrets"] }
 hex = "0.4"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
-rusqlite = { version = "0.37", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }
+rusqlite = { version = "=0.41.1", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }
 openmls_sqlite_storage = { version = "=0.3.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
 openmls = { version = "=0.9.1", features = ["openmls_rust_crypto", "draft-ietf-mls-pq-ciphersuites"] }
 openmls_rust_crypto = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
@@ -134,15 +135,19 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 jsonwebtoken = "9.2"
 
 [patch.crates-io]
+# Keep OpenMLS storage and the application on one rusqlite/libsqlite3-sys version.
+openmls_sqlite_storage = { git = "https://github.com/openmls/openmls", rev = "5cd48cd6de554068a024dac3f90316deae1cb0a1" }
+# Preserve libsqlite3-sys 0.39.x API compatibility while using the patched SQLCipher 4.21 source.
+libsqlite3-sys = { path = "crates/libsqlite3-sys" }
 # This immutable upstream revision updates OpenMLS' HPKE/libcrux dependency
 # constraints and keeps provider and trait crates on one source revision.
 # Basic credential is patched to the same revision so p256/p384 use the
 # constant-time-patched crypto-bigint >=0.7.6 instead of the EOL 0.5 line.
-openmls_basic_credential = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
-openmls_libcrux_crypto = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
-openmls_memory_storage = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
-openmls_rust_crypto = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
-openmls_traits = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
+openmls_basic_credential = { git = "https://github.com/openmls/openmls", rev = "5cd48cd6de554068a024dac3f90316deae1cb0a1" }
+openmls_libcrux_crypto = { git = "https://github.com/openmls/openmls", rev = "5cd48cd6de554068a024dac3f90316deae1cb0a1" }
+openmls_memory_storage = { git = "https://github.com/openmls/openmls", rev = "5cd48cd6de554068a024dac3f90316deae1cb0a1" }
+openmls_rust_crypto = { git = "https://github.com/openmls/openmls", rev = "5cd48cd6de554068a024dac3f90316deae1cb0a1" }
+openmls_traits = { git = "https://github.com/openmls/openmls", rev = "5cd48cd6de554068a024dac3f90316deae1cb0a1" }
 
 [dev-dependencies]
 tempfile = "3"          # للاختبارات المؤقتة
