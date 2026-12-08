@@ -1,0 +1,104 @@
+name: Dependency Refresh Candidate
+
+on:
+  push:
+    branches:
+      - chore/dependency-refresh-2026-12-08
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-refresh-candidate
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Update Cargo.lock and validate Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout candidate branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Setup Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Update dependency lockfile using Cargo
+        working-directory: rust
+        run: cargo update
+
+      - name: Check formatting
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy with warnings denied
+        working-directory: rust
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Install cargo-nextest
+        run: cargo install cargo-nextest --version 0.9.145 --locked
+
+      - name: Run Rust regression tests
+        working-directory: rust
+        run: >
+          cargo nextest run --locked --release
+          -p ghost_sovereign_core
+          -p core_crypto
+          -p session_store
+          -p p2p_network
+          -p ghost_telemetry
+          -p ghost_sfu_relay
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.22.2 --locked
+
+      - name: Capture advisory report (does not suppress advisories)
+        working-directory: rust
+        continue-on-error: true
+        run: cargo audit
+
+      - name: Install cargo-deny
+        if: ${{ always() && !cancelled() }}
+        run: cargo install cargo-deny --version 0.22.2 --locked
+
+      - name: Capture cargo-deny report (license check intentionally excluded)
+        if: ${{ always() && !cancelled() }}
+        working-directory: rust
+        continue-on-error: true
+        run: cargo deny check advisories bans sources
+
+      - name: Commit candidate lockfile after compile and regression tests pass
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          if git diff --quiet -- rust/Cargo.lock; then
+            echo "Cargo.lock is already current; no candidate commit is needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rust/Cargo.lock
+          git commit -m "chore(deps): refresh Rust dependency lockfile"
+          git push origin HEAD:chore/dependency-refresh-2026-12-08
+
+      - name: Summarize dependency candidate
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          {
+            echo "## Dependency refresh candidate"
+            echo
+            echo "- Branch: `chore/dependency-refresh-2026-12-08`"
+            echo "- Cargo lockfile update: attempted with `cargo update`"
+            echo "- Clippy and Rust regression tests are required before candidate lockfile commit."
+            echo "- Audit and advisory/bans/source reports are retained as visible results."
+            echo "- No changes are made to the primary PR branch by this workflow."
+            echo
+            git diff --stat -- rust/Cargo.lock || true
+          } >> "$GITHUB_STEP_SUMMARY"
