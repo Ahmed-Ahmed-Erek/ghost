@@ -83,7 +83,7 @@ impl SqlCipherKadStore {
             })?;
             rows.collect::<std::result::Result<Vec<_>, _>>()?
         };
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         for (key, value, publisher, expires_at) in records {
             let expires = match expires_at {
                 Some(expiry) if expiry <= now => {
@@ -127,7 +127,7 @@ impl SqlCipherKadStore {
             })?;
             rows.collect::<std::result::Result<Vec<_>, _>>()?
         };
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         for (key, provider, addresses, expires_at) in providers {
             let expires = match expires_at {
                 Some(expiry) if expiry <= now => {
@@ -161,7 +161,7 @@ impl SqlCipherKadStore {
 
     fn expires_at(expires: Option<web_time::Instant>) -> Option<i64> {
         expires.map(|expiry| {
-            chrono::Utc::now().timestamp_millis()
+            crate::unix_timestamp_millis()
                 + i64::try_from(
                     expiry
                         .saturating_duration_since(web_time::Instant::now())
@@ -456,7 +456,7 @@ async fn handle_kt_gossip_message(
                 ..
             } = &event
             {
-                let now = chrono::Utc::now().timestamp_millis();
+                let now = crate::unix_timestamp_millis();
                 if let Err(error) =
                     store.quarantine(&mirror_id, *expected_size, *received_size, now)
                 {
