@@ -1197,20 +1197,32 @@ jobs:
           manifest = vendor / "Cargo.toml"
           manifest_text = manifest.read_text()
           manifest_lines = manifest_text.splitlines()
-          sqlcipher_lines = [
+          sqlcipher_sections = [
               index for index, line in enumerate(manifest_lines)
-              if "sqlcipher-src" in line and "version" in line
+              if "sqlcipher-src" in line
+              and "dep:sqlcipher-src" not in line
+              and (line.strip().startswith("[") or line.strip().startswith("sqlcipher-src")
+                   or line.strip().startswith('"sqlcipher-src"'))
           ]
-          if len(sqlcipher_lines) != 1:
-              raise SystemExit("Expected exactly one bundled sqlcipher-src dependency")
-          index = sqlcipher_lines[0]
-          line = manifest_lines[index]
+          if len(sqlcipher_sections) != 1:
+              raise SystemExit("Expected exactly one bundled sqlcipher-src dependency section")
+          section = sqlcipher_sections[0]
+          version_line = section
+          if "version =" not in manifest_lines[section]:
+              version_line = next(
+                  (index for index in range(section + 1, len(manifest_lines))
+                   if manifest_lines[index].strip().startswith("version =")),
+                  -1,
+              )
+          if version_line < 0:
+              raise SystemExit("sqlcipher-src dependency has no version field")
+          line = manifest_lines[version_line]
           label = 'version = "'
           if label not in line:
-              raise SystemExit("sqlcipher-src dependency has no version field")
+              raise SystemExit("sqlcipher-src version field is not a quoted string")
           version_start = line.index(label) + len(label)
           version_end = line.index('"', version_start)
-          manifest_lines[index] = (
+          manifest_lines[version_line] = (
               line[:version_start] + "=420.0.0" + line[version_end:]
           )
           manifest.write_text(chr(10).join(manifest_lines) + chr(10))
