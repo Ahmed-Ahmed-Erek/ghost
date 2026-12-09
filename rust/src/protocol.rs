@@ -78,15 +78,21 @@ pub fn bincode_serialize_media<T: Serialize>(value: &T) -> Result<Vec<u8>, Strin
 }
 
 fn bincode2_deserialize_control<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
-    bincode::serde::decode_from_slice(bytes, control_config())
-        .map(|(value, _)| value)
-        .map_err(|e| anyhow!("bincode deserialization failed: {e}"))
+    let (value, consumed) = bincode::serde::decode_from_slice(bytes, control_config())
+        .map_err(|e| anyhow!("bincode deserialization failed: {e}"))?;
+    if consumed != bytes.len() {
+        return Err(anyhow!("bincode deserialization failed: trailing bytes"));
+    }
+    Ok(value)
 }
 
 fn bincode2_deserialize_media<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
-    bincode::serde::decode_from_slice(bytes, media_config())
-        .map(|(value, _)| value)
-        .map_err(|e| anyhow!("bincode deserialization failed: {e}"))
+    let (value, consumed) = bincode::serde::decode_from_slice(bytes, media_config())
+        .map_err(|e| anyhow!("bincode deserialization failed: {e}"))?;
+    if consumed != bytes.len() {
+        return Err(anyhow!("bincode media deserialization failed: trailing bytes"));
+    }
+    Ok(value)
 }
 
 /// Core deserializer with explicit ceiling. All untrusted bincode paths must go
@@ -1204,5 +1210,22 @@ mod tests {
         let mut packet = valid_packet();
         packet.ciphertext = vec![0u8; MAX_PACKET_BYTES + 1];
         assert!(bincode_serialize(&packet).is_err());
+    }
+
+    #[test]
+    fn versioned_control_frames_reject_trailing_bytes() {
+        let packet = valid_packet();
+        let mut bytes = bincode_serialize(&packet).expect("control serialization must succeed");
+        bytes.push(0);
+        assert!(bincode_deserialize::<MessagePacket>(&bytes).is_err());
+    }
+
+    #[test]
+    fn versioned_media_frames_reject_trailing_bytes() {
+        let packet = valid_packet();
+        let mut bytes =
+            bincode_serialize_media(&packet).expect("media serialization must succeed");
+        bytes.push(0);
+        assert!(bincode_deserialize_media::<MessagePacket>(&bytes).is_err());
     }
 }
