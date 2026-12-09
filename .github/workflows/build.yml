@@ -1220,7 +1220,7 @@ jobs:
                   "jiff::Timestamp::now().as_millisecond()",
               )
               text = text.replace(
-                  "chrono::Utc::now()\\n            .timestamp_millis()",
+                  "chrono::Utc::now()\n            .timestamp_millis()",
                   "jiff::Timestamp::now().as_millisecond()",
               )
               text = text.replace("use chrono::Utc;", "use jiff::Timestamp;")
