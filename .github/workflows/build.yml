@@ -1074,6 +1074,8 @@ jobs:
                    'openmls_rust_crypto = { version = "=0.7.0-rc.1",'),
                   ('openmls_traits = { version = "=0.6.0",',
                    'openmls_traits = { version = "=0.7.0-rc.1",'),
+                  ('# First-party wire format uses bincode 2.x (`bincode` alias) behind the bounded,\n# authenticated wrappers in protocol.rs (MAX_CONTROL_FRAME_SIZE).\n# `bincode_compat` (1.3.3, unmaintained RUSTSEC-2025-0141) is a READ-ONLY fallback\n# for locally encrypted group/channel state written by app versions < 7.8.\n# The current dependency tree does not include bincode 1.3.3 under libp2p.\n# See docs/BINCODE_MIGRATION_PLAN.md for the compatibility boundary.\n# All untrusted inputs are length-checked BEFORE allocation and Ed25519-verified\n# before trust, so the unmaintained parser never sees unbounded input.\nbincode = { version = "2.0.1", features = ["serde"] }\nbincode_compat = { package = "bincode", version = "=1.3.3" }',
+                   '# Bincode-Next is wire-compatible with Bincode 2 when the same configuration is used\n# and decodes legacy Bincode 1 fixed-int records. protocol.rs preserves the\n# version-2 network marker and the bounded, read-only legacy persisted-state path.\nbincode = { package = "bincode-next", version = "=3.2.0", default-features = false, features = ["std", "serde"] }'),
               ],
               "rust/core_crypto/Cargo.toml": [
                   ('ed25519-dalek = { version = "2.2.0", features = ["rand_core", "serde"] }',
@@ -1096,6 +1098,8 @@ jobs:
                    'libp2p = { git = "https://github.com/libp2p/rust-libp2p", rev = "3c5302e1279409e8ab41b36c3552b583e498acaa", features = ['),
                   ('ed25519-dalek = { version = "2.2.0",',
                    'ed25519-dalek = { version = "3.0.0",'),
+                  ('# KT gossip envelopes use the bincode 2.x control codec (same version + features as the app crate so the build stays unified; no new crates).\nbincode = { version = "2.0.1", features = ["serde"] }',
+                   '# KT gossip envelopes share the maintained Bincode-Next codec with the app crate.\nbincode = { package = "bincode-next", version = "=3.2.0", default-features = false, features = ["std", "serde"] }'),
               ],
               "rust/telemetry/Cargo.toml": [
                   ('x25519-dalek = { version = "2.0",',
@@ -1190,6 +1194,30 @@ jobs:
                   ('    let source = database.lock().map_err(|error| error.to_string())?;',
                    '    let mut source = database.lock().map_err(|error| error.to_string())?;'),
               ],
+              "rust/src/protocol.rs": [
+                  ('use bincode_compat::Options as _;\n',
+                   ''),
+                  ('fn media_config() -> impl Config {\n    config::standard()\n        .with_fixed_int_encoding()\n        .with_limit::<{ 8 * 1024 * 1024 }>()\n}\n',
+                   'fn media_config() -> impl Config {\n    config::standard()\n        .with_fixed_int_encoding()\n        .with_limit::<{ 8 * 1024 * 1024 }>()\n}\n\n/// Bincode 1.x fixed-int, little-endian format for bounded persisted-state compatibility.\nfn legacy_config() -> impl Config {\n    config::legacy().with_limit::<{ 256 * 1024 }>()\n}\n'),
+                  ('    bincode_compat::DefaultOptions::new()\n        .with_fixint_encoding()\n        .with_limit(MAX_CONTROL_FRAME_SIZE)\n        .allow_trailing_bytes()\n        .deserialize(bytes)\n        .map_err(|error| anyhow!("persisted state deserialization failed: {error}"))',
+                   '    bincode::serde::decode_from_slice(bytes, legacy_config())\n        .map(|(value, _)| value)\n        .map_err(|error| anyhow!("persisted state deserialization failed: {error}"))'),
+                  ('bincode_compat::serialize(&packet)',
+                   'bincode::serde::encode_to_vec(&packet, legacy_config())'),
+                  ('bincode_compat::serialize(&"hi").expect("legacy string serialize must succeed")',
+                   'vec![2, 0, 0, 0, 0, 0, 0, 0, b\'h\', b\'i\']'),
+                  ('bincode 2.x configuration for control-plane frames',
+                   'Bincode-Next configuration for control-plane frames'),
+                  ('bincode 2.x configuration for media/file transport streams',
+                   'Bincode-Next configuration for media/file transport streams'),
+                  ('bincode 2.x (fixint, 256 KiB ceiling)',
+                   'Bincode-Next (fixint, 256 KiB ceiling)'),
+                  ('bincode 2.x (8 MiB ceiling)',
+                   'Bincode-Next (8 MiB ceiling)'),
+                  ('Primary codec is bincode 2.x (fixint).',
+                   'Primary codec is Bincode-Next (fixed-int compatible with the version-2 wire layout).'),
+                  ('bounded bincode 1.3 reader',
+                   'bounded legacy fixed-int reader'),
+              ],
           }
 
           for filename, pairs in updates.items():
@@ -1201,6 +1229,8 @@ jobs:
                   elif new not in text:
                       raise SystemExit(f"Expected dependency declaration not found in {filename}: {old}")
               path.write_text(text)
+
+          migration_plan = '# Binary serialization compatibility contract\n\n## Current format boundary\n\nThe Rust workspace uses the maintained Bincode-Next 3.2.0 implementation through the `bincode` dependency alias. It preserves the existing Bincode 2-compatible wire layout for identical configurations and supports decoding legacy Bincode 1 formats.\n\n- **New writes:** fixed-width integer encoding, little-endian, with the `WIRE_CODEC_VERSION` marker (`2`). Control frames remain capped at 256 KiB; media/file frames remain capped at 8 MiB.\n- **Live network reads:** versioned frames only. The network decoder validates the marker and size before decoding. Legacy unprefixed frames are rejected.\n- **Persisted-state reads:** first try the version-2 format and require complete consumption. If that does not match, decode the legacy fixed-int, little-endian representation using `config::legacy()` with the same 256 KiB ceiling. This fallback is read-only.\n\nThe version marker is not a substitute for application-level authentication, signature verification, authorization, or semantic validation.\n\n## Compatibility invariants\n\n1. New control-plane writes carry the version-2 prefix.\n2. Live network readers reject legacy unprefixed frames.\n3. Persisted-state readers accept both version-2 and legacy fixed-int records.\n4. A legacy string can begin with the byte value 2; the reader must retain the complete-decode/consumed-length check before falling back to the legacy format.\n5. Persisted state is bounded to 256 KiB before deserialization. Do not relax the bound.\n6. New writes never emit unprefixed legacy records.\n\n## Regression coverage\n\nThe protocol tests cover the mandatory version-2 prefix, rejection of unprefixed network frames, persisted-state reads in both layouts, the ambiguous legacy short-string prefix, oversized-record rejection, and the control-frame size ceiling.\n\nPreserve representative persisted-state fixtures and backup/restore compatibility tests whenever stored schemas change.\n', encoding="utf-8")
 
           # Replace the unmaintained chrono calls without changing Unix time units.
           # Jiff returns the same signed millisecond/second integer representations.
@@ -1263,23 +1293,28 @@ jobs:
 
           deny = Path("rust/deny.toml")
           text = deny.read_text()
-          advisory_policy = '''[advisories]
-          # These are INFO/unmaintained notices, not known exploitable vulnerabilities.
-          # Keep their uses explicit and scoped while preserving on-disk/network compatibility.
-          ignore = [
-            { id = "RUSTSEC-2025-0141", reason = "Bincode 1 and 2 remain bounded compatibility codecs for already-persisted state and existing peers. The network decoder rejects legacy unprefixed frames; versioned migration and fixture/backup tests are required before either decoder can be removed." },
-            { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is a transitive build-time-only dependency of hax-lib 0.3.7 via core-models/libcrux proof annotations; no application runtime path links it. Published core-models 0.0.7 requires hax-lib ^0.3.7, so changing the macro API needs an upstream libcrux/core-models compatibility update rather than an unsafe local override." },
-          ]
-
-          [sources]
+          lines = text.splitlines()
+          retained = []
+          skip_advisories = False
+          for line in lines:
+              if line.strip() == "[advisories]":
+                  skip_advisories = True
+                  continue
+              if skip_advisories and line.startswith("[") and line.endswith("]"):
+                  skip_advisories = False
+              if not skip_advisories:
+                  retained.append(line)
+          text = "\n".join(retained).strip() + "\n"
+          if "[sources]" not in text:
+              source_policy = '''[sources]
           allow-git = [
             "https://github.com/openmls/openmls",
             "https://github.com/libp2p/rust-libp2p",
           ]
 
           '''
-          if "[advisories]" not in text:
-              deny.write_text(advisory_policy + text)
+              text = source_policy + text
+          deny.write_text(text, encoding="utf-8")
           PY
 
           cd rust
@@ -1556,168 +1591,101 @@ jobs:
           root.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           cargo update -p netlink-packet-core
-      - name: Verify vulnerable dependency versions are absent
-        working-directory: rust
-        shell: bash
-        run: |
-          set -euo pipefail
-          tree="$(cargo tree --locked --workspace)"
-          for package in \
-            'curve25519-dalek v4.1.3' \
-            'libcrux-ecdsa v0.0.9' \
-            'libsqlite3-sys v0.35.0' \
-            'x25519-dalek v2.0.1' \
-            'sqlcipher-src v419.0.6'; do
-            if grep -Fq "$package" <<<"$tree"; then
-              echo "::error::Vulnerable dependency remains: $package"
-              if [[ "$package" == "curve25519-dalek v4.1.3" ]]; then
-                cargo tree --locked --workspace -i curve25519-dalek@4.1.3 || true
-              fi
-              exit 1
-            fi
-          done
-          grep -Fq 'sqlcipher-src v420.0.0' <<<"$tree" || {
-            echo "::error::The patched SQLCipher 4.20.0 source is missing from the dependency graph"
-            exit 1
-          }
-          if grep -Fq 'paste v1.0.15' <<<"$tree"; then
-            echo "::error::Unmaintained paste dependency remains in the graph"
-            exit 1
-          fi
-          if grep -Fq 'chrono v' <<<"$tree"; then
-            echo "::error::Unmaintained chrono dependency remains in the graph"
-            exit 1
-          fi
-          grep -Fq 'pastey v0.2.3' <<<"$tree" || {
-            echo "::error::Maintained pastey dependency is missing from the graph"
-            exit 1
-          }
-
-      - name: Cargo format check
-        working-directory: rust
-        run: cargo fmt --all -- --check
-
-      - name: Cargo clippy
-        working-directory: rust
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
-
-      - name: Check SFU relay crate
-        working-directory: rust
-        run: cargo check --locked -p ghost_sfu_relay
-
-      - name: Install cargo-audit
-        shell: bash
-        run: |
-          cd /tmp
-          curl -LsSf https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-x86_64-unknown-linux-gnu-v0.22.2.tgz -o cargo-audit.tgz
-          echo "ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39  cargo-audit.tgz" | sha256sum -c -
-          tar xzf cargo-audit.tgz -C ~/.cargo/bin --strip-components=1
-
-      - name: Run cargo audit
-        working-directory: rust
-        run: cargo audit
-
-      - name: Install cargo-deny
-        run: cargo install cargo-deny --version 0.22.2 --locked
-
-      - name: Run cargo deny
-        working-directory: rust
-        run: cargo deny check advisories bans sources
-
-      - name: Install cargo-nextest
-        shell: bash
-        run: |
-          cd /tmp
-          curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.145/cargo-nextest-0.9.145-x86_64-unknown-linux-gnu.tar.gz -o cargo-nextest.tar.gz
-          echo "32aa82416099eb12fffae9cf1a279ad201fecbd3f74826c613e32e9006b29867  cargo-nextest.tar.gz" | sha256sum -c -
-          tar xzf cargo-nextest.tar.gz -C ~/.cargo/bin
-
-      - name: Run Rust regression suite
-        working-directory: rust
-        run: >
-          cargo nextest run --locked --release
-          -p ghost_sovereign_core
-          -p core_crypto
-          -p session_store
-          -p p2p_network
-          -p ghost_telemetry
-          -p ghost_sfu_relay
-
-      - name: Run official ML-KEM-768 ACVP vectors
-        working-directory: rust
-        run: cargo test --locked -p core_crypto official_acvp_mlkem_768_fips203 -- --nocapture
-
-      - name: Build native release library
-        working-directory: rust
-        run: cargo build --locked --release --lib
-
-      - name: Commit tested dependency updates
-        shell: bash
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/telemetry/src/lib.rs rust/vendor/libsqlite3-sys rust/vendor/netlink-packet-core
-          if git diff --cached --quiet; then
-            echo "No new dependency changes to commit."
-          else
-            git commit -m "fix(security): update Rust cryptography and SQLite dependencies"
-            git push origin "HEAD:$PR_BRANCH"
-            for workflow in build.yml fuzz.yml; do
-              status="$(curl --silent --show-error --output /tmp/workflow-dispatch.json --write-out '%{http_code}' \
-                --request POST \
-                --header "Accept: application/vnd.github+json" \
-                --header "Authorization: Bearer $GH_TOKEN" \
-                --header "X-GitHub-Api-Version: 2022-11-28" \
-                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" \
-                --data "{\"ref\":\"$PR_BRANCH\"}")"
-              if [ "$status" != "204" ]; then
-                cat /tmp/workflow-dispatch.json
-                echo "::error::Unable to dispatch $workflow for updated dependency commit (HTTP $status)."
-                exit 1
-              fi
-              echo "Dispatched $workflow for updated branch $PR_BRANCH."
-            done
-          fi
-,
-                  text,
-              )
-              if not inline:
-                  raise SystemExit("Could not find netlink-packet-core's paste dependency")
-              text = (
-                  text[:inline.start()]
-                  + 'paste = { package = "pastey", version = "=0.2.3" }'
-                  + text[inline.end():]
-              )
-
-          data = tomllib.loads(text)
-          dep = data.get("dependencies", {}).get("paste")
-          if not isinstance(dep, dict) or dep.get("package") != "pastey" or dep.get("version") != "=0.2.3":
-              raise SystemExit(f"pastey alias validation failed: {dep!r}")
-          manifest.write_text(text, encoding="utf-8")
-
-          root = Path("Cargo.toml")
-          root_text = root.read_text(encoding="utf-8")
-          patch = 'netlink-packet-core = { path = "vendor/netlink-packet-core" }'
-          if patch not in root_text:
-              lines = root_text.splitlines()
-              try:
-                  patch_index = lines.index("[patch.crates-io]")
-              except ValueError:
-                  raise SystemExit("Cargo [patch.crates-io] section was not found")
-              lines.insert(patch_index + 1, patch)
-              root_text = chr(10).join(lines) + chr(10)
-          root.write_text(root_text, encoding="utf-8")
-          PY
-
           cargo update -p libsqlite3-sys
           cargo update -p netlink-packet-core@0.8.2
+          cargo update -p hax-lib-macros@0.3.7
           cargo fetch --locked
           cargo fmt --all
+          # hax-lib-macros 0.3.7 uses the unmaintained proc-macro-error2.
+          # proc-macro-error3 is an API-compatible maintained fork with syn-2 support.
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import tomllib
 
+          lock = tomllib.loads(Path("Cargo.lock").read_text(encoding="utf-8"))
+          package = next(
+              (item for item in lock["package"]
+               if item["name"] == "hax-lib-macros"
+               and item["version"] == "0.3.7"
+               and item.get("source", "").startswith("registry+")),
+              None,
+          )
+          vendor = Path("vendor/hax-lib-macros")
+          if package is not None:
+              sources = list(Path.home().glob(
+                  ".cargo/registry/src/*/hax-lib-macros-0.3.7"
+              ))
+              if len(sources) != 1:
+                  raise SystemExit(
+                      "Expected one downloaded hax-lib-macros 0.3.7 source; "
+                      f"found {len(sources)}"
+                  )
+              if vendor.exists():
+                  shutil.rmtree(vendor)
+              shutil.copytree(sources[0], vendor)
+          elif not vendor.is_dir():
+              raise SystemExit(
+                  "Cargo.lock uses the local hax-lib-macros patch, "
+                  "but vendor/hax-lib-macros is missing"
+              )
+
+          manifest = vendor / "Cargo.toml"
+          manifest_text = manifest.read_text(encoding="utf-8")
+          parsed = tomllib.loads(manifest_text)
+          if "proc-macro-error2" not in parsed.get("dependencies", {}):
+              raise SystemExit("Expected proc-macro-error2 dependency is missing from hax-lib-macros")
+          lines = manifest_text.splitlines()
+          header = "[dependencies.proc-macro-error2]"
+          start = next(
+              (index for index, line in enumerate(lines) if line.strip() == header),
+              None,
+          )
+          if start is None:
+              raise SystemExit("Expected normalized proc-macro-error2 dependency table was not found")
+          end = next(
+              (index for index in range(start + 1, len(lines))
+               if lines[index].lstrip().startswith("[")),
+              len(lines),
+          )
+          retained = [
+              line for line in lines[start + 1:end]
+              if not any(
+                  line.strip().startswith(key + " =")
+                  for key in ("package", "version", "default-features", "features")
+              )
+          ]
+          lines[start:end] = [
+              header,
+              'package = "proc-macro-error3"',
+              'version = "=3.1.1"',
+              "default-features = false",
+              'features = ["syn2-error"]',
+              *retained,
+          ]
+          updated = "\n".join(lines) + "\n"
+          dependency = tomllib.loads(updated)["dependencies"]["proc-macro-error2"]
+          if (
+              dependency.get("package") != "proc-macro-error3"
+              or dependency.get("version") != "=3.1.1"
+              or dependency.get("features") != ["syn2-error"]
+          ):
+              raise SystemExit(
+                  f"Maintained proc-macro-error replacement validation failed: {dependency!r}"
+              )
+          manifest.write_text(updated, encoding="utf-8")
+
+          root = Path("Cargo.toml")
+          lines = root.read_text(encoding="utf-8").splitlines()
+          patch = 'hax-lib-macros = { path = "vendor/hax-lib-macros" }'
+          try:
+              patch_index = lines.index("[patch.crates-io]")
+          except ValueError:
+              raise SystemExit("Cargo [patch.crates-io] section was not found")
+          if patch not in lines:
+              lines.insert(patch_index + 1, patch)
+          root.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
       - name: Verify vulnerable dependency versions are absent
         working-directory: rust
         shell: bash
@@ -1742,6 +1710,23 @@ jobs:
             echo "::error::The patched SQLCipher 4.20.0 source is missing from the dependency graph"
             exit 1
           }
+          for package in \
+            'paste v1.0.15' \
+            'chrono v' \
+            'proc-macro-error2 v' \
+            'bincode v1.3.3' \
+            'bincode v2.0.1'; do
+            if grep -Fq "$package" <<<"$tree"; then
+              echo "::error::Unmaintained dependency remains in the graph: $package"
+              exit 1
+            fi
+          done
+          for package in 'pastey v0.2.3' 'proc-macro-error3 v3.1.1' 'bincode-next v3.2.0'; do
+            grep -Fq "$package" <<<"$tree" || {
+              echo "::error::Maintained replacement is missing from the dependency graph: $package"
+              exit 1
+            }
+          done
 
       - name: Cargo format check
         working-directory: rust
@@ -1810,7 +1795,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/telemetry/src/lib.rs rust/vendor/libsqlite3-sys
+          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/telemetry/src/lib.rs rust/vendor/libsqlite3-sys rust/vendor/netlink-packet-core rust/vendor/hax-lib-macros docs/BINCODE_MIGRATION_PLAN.md
           if git diff --cached --quiet; then
             echo "No new dependency changes to commit."
           else
