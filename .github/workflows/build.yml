@@ -1056,6 +1056,8 @@ jobs:
                    'ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }'),
                   ('x25519-dalek = { version = "2.0", features = ["static_secrets"] }',
                    'x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }'),
+                  ('chrono = { version = "0.4", features = ["serde"] }',
+                   'jiff = "=0.2.38"'),
                   ('rusqlite = { version = "0.37", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }',
                    'rusqlite = { version = "0.41.0", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }'),
                   ('# libp2p 0.57.1 is the current patched Rust release (RUSTSEC-2026-0119/0118).',
@@ -1088,6 +1090,8 @@ jobs:
                    'openmls_traits = { version = "=0.7.0-rc.1",'),
               ],
               "rust/p2p_network/Cargo.toml": [
+                  ('chrono = { version = "0.4", features = ["serde"] }',
+                   ''),
                   ('libp2p = { version = "0.57.0", features = [',
                    'libp2p = { git = "https://github.com/libp2p/rust-libp2p", rev = "3c5302e1279409e8ab41b36c3552b583e498acaa", features = ['),
                   ('ed25519-dalek = { version = "2.2.0",',
@@ -1191,6 +1195,47 @@ jobs:
                       raise SystemExit(f"Expected dependency declaration not found in {filename}: {old}")
               path.write_text(text)
 
+          # Replace the unmaintained chrono calls without changing Unix time units.
+          # Jiff returns the same signed millisecond/second integer representations.
+          time_paths = [
+              "rust/src/api/mod.rs",
+              "rust/src/db.rs",
+              "rust/src/bot_api.rs",
+              "rust/src/kt_store.rs",
+              "rust/src/mailbox_relay.rs",
+              "rust/src/message.rs",
+              "rust/src/messaging.rs",
+              "rust/src/network.rs",
+              "rust/src/phase3.rs",
+              "rust/src/session.rs",
+              "rust/src/sync.rs",
+              "rust/src/payments.rs",
+              "rust/src/protocol.rs",
+          ]
+          for filename in time_paths:
+              path = Path(filename)
+              text = path.read_text()
+              text = text.replace(
+                  "chrono::Utc::now().timestamp_millis()",
+                  "jiff::Timestamp::now().as_millisecond()",
+              )
+              text = text.replace(
+                  "chrono::Utc::now()\\n            .timestamp_millis()",
+                  "jiff::Timestamp::now().as_millisecond()",
+              )
+              text = text.replace("use chrono::Utc;", "use jiff::Timestamp;")
+              text = text.replace(
+                  "Utc::now().timestamp_millis()",
+                  "Timestamp::now().as_millisecond()",
+              )
+              text = text.replace(
+                  "Utc::now().timestamp() as usize",
+                  "Timestamp::now().as_second() as usize",
+              )
+              if "chrono::" in text or "Utc::now()" in text:
+                  raise SystemExit(f"Unmigrated Chrono call remains in {filename}")
+              path.write_text(text)
+
           root = Path("rust/Cargo.toml")
           text = root.read_text()
           old_rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51"
@@ -1212,12 +1257,11 @@ jobs:
           deny = Path("rust/deny.toml")
           text = deny.read_text()
           advisory_policy = '''[advisories]
-          # Keep vulnerabilities blocking. These two crates are currently retained
-          # for bounded legacy-state / wire compatibility and millisecond timestamps;
-          # this is a maintenance notice, not an identified exploitable vulnerability.
+          # These are INFO/unmaintained notices, not known exploitable vulnerabilities.
+          # Keep their uses explicit and scoped while preserving on-disk/network compatibility.
           ignore = [
-            { id = "RUSTSEC-2025-0141", reason = "Bincode 1 is a bounded read-only compatibility decoder for persisted encrypted state; Bincode 2 is the current bounded wire codec. Removal requires versioned data/protocol migration tests." },
-            { id = "RUSTSEC-2026-0543", reason = "Chrono is currently used for Unix-millisecond timestamps only; this maintenance notice is tracked separately from vulnerability advisories while timestamp compatibility is preserved." },
+            { id = "RUSTSEC-2025-0141", reason = "Bincode 1 and 2 remain bounded compatibility codecs for already-persisted state and existing peers. The network decoder rejects legacy unprefixed frames; versioned migration and fixture/backup tests are required before either decoder can be removed." },
+            { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is a transitive build-time-only dependency of hax-lib 0.3.7 via core-models/libcrux proof annotations; no application runtime path links it. Published core-models 0.0.7 requires hax-lib ^0.3.7, so changing the macro API needs an upstream libcrux/core-models compatibility update rather than an unsafe local override." },
           ]
 
           [sources]
