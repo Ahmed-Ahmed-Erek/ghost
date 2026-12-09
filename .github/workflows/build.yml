@@ -1593,9 +1593,6 @@ jobs:
           cargo update -p netlink-packet-core
           cargo update -p libsqlite3-sys
           cargo update -p netlink-packet-core@0.8.2
-          cargo update -p hax-lib-macros@0.3.7
-          cargo fetch --locked
-          cargo fmt --all
           # hax-lib-macros 0.3.7 uses the unmaintained proc-macro-error2.
           # proc-macro-error3 is an API-compatible maintained fork with syn-2 support.
           python3 - <<'PY'
@@ -1686,6 +1683,11 @@ jobs:
               lines.insert(patch_index + 1, patch)
           root.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
+
+          cargo update -p hax-lib-macros@0.3.7
+          cargo fetch --locked
+          cargo fmt --all
+
       - name: Verify vulnerable dependency versions are absent
         working-directory: rust
         shell: bash
