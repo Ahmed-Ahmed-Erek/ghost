@@ -1,0 +1,25 @@
+name: Temporary GitHub Runner Availability Check
+
+on:
+  push:
+    branches:
+      - fix/p0-android-ci-gates
+    paths:
+      - ".github/workflows/runner-availability-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-24-04:
+    name: Confirm ubuntu-24.04 runner startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Confirm a hosted runner was allocated
+        run: |
+          echo "GitHub-hosted runner allocated successfully."
+          uname -a
+          ruby -v
+          ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/build.yml")' 2>/dev/null || true
