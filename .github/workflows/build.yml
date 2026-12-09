@@ -1401,29 +1401,30 @@ jobs:
           PY
 
           # Replace netlink-packet-core's unmaintained paste dependency with the
-          # maintained, source-compatible pastey crate while keeping the alias "paste".
+          # maintained pastey drop-in replacement, preserving the "paste" import alias.
           python3 - <<'PY'
           from pathlib import Path
+          import json
           import re
           import shutil
           import tomllib
 
-          lock = tomllib.loads(Path("Cargo.lock").read_text())
-          registry_netlink = next(
-              (package for package in lock["package"]
-               if package["name"] == "netlink-packet-core"
-               and package["version"] == "0.8.2"
-               and package.get("source", "").startswith("registry+")),
+          lock = tomllib.loads(Path("Cargo.lock").read_text(encoding="utf-8"))
+          package = next(
+              (item for item in lock["package"]
+               if item["name"] == "netlink-packet-core"
+               and item["version"] == "0.8.2"
+               and item.get("source", "").startswith("registry+")),
               None,
           )
           vendor = Path("vendor/netlink-packet-core")
-          if registry_netlink is not None:
+          if package is not None:
               sources = list(Path.home().glob(
                   ".cargo/registry/src/*/netlink-packet-core-0.8.2"
               ))
               if len(sources) != 1:
                   raise SystemExit(
-                      "Expected exactly one downloaded netlink-packet-core 0.8.2 source; "
+                      "Expected one downloaded netlink-packet-core 0.8.2 source; "
                       f"found {len(sources)}"
                   )
               if vendor.exists():
@@ -1431,36 +1432,130 @@ jobs:
               shutil.copytree(sources[0], vendor)
           elif not vendor.is_dir():
               raise SystemExit(
-                  "Cargo.lock already uses the local netlink-packet-core patch, "
+                  "Cargo.lock uses the local netlink-packet-core patch, "
                   "but vendor/netlink-packet-core is missing"
               )
 
           manifest = vendor / "Cargo.toml"
           text = manifest.read_text(encoding="utf-8")
-          section = re.search(r"(?m)^\\[dependencies\\.paste\\]\\s*$", text)
-          if section:
-              start = section.start()
-              next_header = re.search(r"(?m)^\\[", text[section.end():])
-              end = section.end() + next_header.start() if next_header else len(text)
-              block = text[start:end]
-              if 'package = "pastey"' not in block:
-                  block = block.replace(
-                      section.group(0),
-                      section.group(0) + chr(10) + 'package = "pastey"',
-                      1,
-                  )
-              block, count = re.subn(
-                  r'(?m)^version\\s*=\\s*"[^"]+"',
-                  'version = "=0.2.3"',
-                  block,
-                  count=1,
+          parsed = tomllib.loads(text)
+          dependency = parsed.get("dependencies", {}).get("paste")
+          if dependency is None:
+              raise SystemExit("netlink-packet-core does not declare the expected paste dependency")
+
+          # Support both TOML dependency tables and string/inline-table entries.
+          lines = text.splitlines()
+          table_start = next(
+              (index for index, line in enumerate(lines)
+               if line.strip() == "[dependencies.paste]"),
+              None,
+          )
+          if table_start is not None:
+              table_end = next(
+                  (index for index in range(table_start + 1, len(lines))
+                   if lines[index].lstrip().startswith("[")),
+                  len(lines),
               )
-              if count != 1:
-                  raise SystemExit("Could not update the paste version in netlink-packet-core")
-              text = text[:start] + block + text[end:]
+              old_block = lines[table_start:table_end]
+              retained = [
+                  line for line in old_block[1:]
+                  if not re.match(r"^\s*(package|version)\s*=", line)
+              ]
+              new_block = [
+                  "[dependencies.paste]",
+                  'package = "pastey"',
+                  'version = "=0.2.3"',
+                  *retained,
+              ]
+              lines[table_start:table_end] = new_block
+              text = "\n".join(lines) + "\n"
           else:
-              inline = re.search(
-                  r'(?m)^paste\\s*=\\s*("[^"]+"|\\{[^}]+\\})\\s*
+              dependencies_start = next(
+                  (index for index, line in enumerate(lines)
+                   if line.strip() == "[dependencies]"),
+                  None,
+              )
+              if dependencies_start is None:
+                  raise SystemExit("Could not find [dependencies] in netlink-packet-core")
+              dependencies_end = next(
+                  (index for index in range(dependencies_start + 1, len(lines))
+                   if lines[index].lstrip().startswith("[")),
+                  len(lines),
+              )
+              dependency_line = next(
+                  (index for index in range(dependencies_start + 1, dependencies_end)
+                   if re.match(r"^\s*paste\s*=", lines[index])),
+                  None,
+              )
+              if dependency_line is None:
+                  raise SystemExit("Could not locate paste in [dependencies]")
+              old_line = lines[dependency_line]
+              match = re.match(r'^(\s*paste\s*=\s*)(.+?)\s*(#.*)?$', old_line)
+              if match is None:
+                  raise SystemExit(f"Unsupported paste dependency syntax: {old_line!r}")
+              rhs = match.group(2)
+              if rhs.startswith('"') or rhs.startswith("'"):
+                  options = {}
+              elif rhs.startswith("{") and rhs.endswith("}"):
+                  options = tomllib.loads("paste = " + rhs)["paste"]
+                  if not isinstance(options, dict):
+                      raise SystemExit("Inline paste dependency did not parse as a TOML table")
+                  options = {
+                      key: value for key, value in options.items()
+                      if key not in ("package", "version")
+                  }
+              else:
+                  raise SystemExit(f"Unsupported paste dependency value: {rhs!r}")
+
+              def toml_value(value):
+                  if isinstance(value, str):
+                      return json.dumps(value)
+                  if isinstance(value, bool):
+                      return "true" if value else "false"
+                  if isinstance(value, (int, float)):
+                      return str(value)
+                  if isinstance(value, list):
+                      return "[" + ", ".join(toml_value(item) for item in value) + "]"
+                  raise SystemExit(f"Unsupported TOML dependency option value: {value!r}")
+
+              fields = [
+                  'package = "pastey"',
+                  'version = "=0.2.3"',
+              ]
+              fields.extend(
+                  f"{key} = {toml_value(value)}"
+                  for key, value in options.items()
+              )
+              suffix = (" " + match.group(3)) if match.group(3) else ""
+              lines[dependency_line] = match.group(1) + "{ " + ", ".join(fields) + " }" + suffix
+              text = "\n".join(lines) + "\n"
+
+          updated = tomllib.loads(text)
+          updated_dependency = updated.get("dependencies", {}).get("paste")
+          if not isinstance(updated_dependency, dict):
+              raise SystemExit("Updated paste dependency is not a TOML table")
+          if (
+              updated_dependency.get("package") != "pastey"
+              or updated_dependency.get("version") != "=0.2.3"
+          ):
+              raise SystemExit(
+                  f"pastey dependency verification failed: {updated_dependency!r}"
+              )
+          manifest.write_text(text, encoding="utf-8")
+
+          root = Path("Cargo.toml")
+          root_text = root.read_text(encoding="utf-8")
+          patch = 'netlink-packet-core = { path = "vendor/netlink-packet-core" }'
+          lines = root_text.splitlines()
+          try:
+              patch_index = lines.index("[patch.crates-io]")
+          except ValueError:
+              raise SystemExit("Cargo [patch.crates-io] section was not found")
+          if patch not in lines:
+              lines.insert(patch_index + 1, patch)
+          root.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          cargo update -p netlink-packet-core
       - name: Verify vulnerable dependency versions are absent
         working-directory: rust
         shell: bash
