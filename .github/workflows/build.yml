@@ -1399,7 +1399,228 @@ jobs:
               root_text = chr(10).join(lines) + chr(10)
           root.write_text(root_text, encoding="utf-8")
           PY
+
+          # Replace netlink-packet-core's unmaintained paste dependency with the
+          # maintained, source-compatible pastey crate while keeping the alias "paste".
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import shutil
+          import tomllib
+
+          lock = tomllib.loads(Path("Cargo.lock").read_text())
+          registry_netlink = next(
+              (package for package in lock["package"]
+               if package["name"] == "netlink-packet-core"
+               and package["version"] == "0.8.2"
+               and package.get("source", "").startswith("registry+")),
+              None,
+          )
+          vendor = Path("vendor/netlink-packet-core")
+          if registry_netlink is not None:
+              sources = list(Path.home().glob(
+                  ".cargo/registry/src/*/netlink-packet-core-0.8.2"
+              ))
+              if len(sources) != 1:
+                  raise SystemExit(
+                      "Expected exactly one downloaded netlink-packet-core 0.8.2 source; "
+                      f"found {len(sources)}"
+                  )
+              if vendor.exists():
+                  shutil.rmtree(vendor)
+              shutil.copytree(sources[0], vendor)
+          elif not vendor.is_dir():
+              raise SystemExit(
+                  "Cargo.lock already uses the local netlink-packet-core patch, "
+                  "but vendor/netlink-packet-core is missing"
+              )
+
+          manifest = vendor / "Cargo.toml"
+          text = manifest.read_text(encoding="utf-8")
+          section = re.search(r"(?m)^\\[dependencies\\.paste\\]\\s*$", text)
+          if section:
+              start = section.start()
+              next_header = re.search(r"(?m)^\\[", text[section.end():])
+              end = section.end() + next_header.start() if next_header else len(text)
+              block = text[start:end]
+              if 'package = "pastey"' not in block:
+                  block = block.replace(
+                      section.group(0),
+                      section.group(0) + chr(10) + 'package = "pastey"',
+                      1,
+                  )
+              block, count = re.subn(
+                  r'(?m)^version\\s*=\\s*"[^"]+"',
+                  'version = "=0.2.3"',
+                  block,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit("Could not update the paste version in netlink-packet-core")
+              text = text[:start] + block + text[end:]
+          else:
+              inline = re.search(
+                  r'(?m)^paste\\s*=\\s*("[^"]+"|\\{[^}]+\\})\\s*
+      - name: Verify vulnerable dependency versions are absent
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          tree="$(cargo tree --locked --workspace)"
+          for package in \
+            'curve25519-dalek v4.1.3' \
+            'libcrux-ecdsa v0.0.9' \
+            'libsqlite3-sys v0.35.0' \
+            'x25519-dalek v2.0.1' \
+            'sqlcipher-src v419.0.6'; do
+            if grep -Fq "$package" <<<"$tree"; then
+              echo "::error::Vulnerable dependency remains: $package"
+              if [[ "$package" == "curve25519-dalek v4.1.3" ]]; then
+                cargo tree --locked --workspace -i curve25519-dalek@4.1.3 || true
+              fi
+              exit 1
+            fi
+          done
+          grep -Fq 'sqlcipher-src v420.0.0' <<<"$tree" || {
+            echo "::error::The patched SQLCipher 4.20.0 source is missing from the dependency graph"
+            exit 1
+          }
+          if grep -Fq 'paste v1.0.15' <<<"$tree"; then
+            echo "::error::Unmaintained paste dependency remains in the graph"
+            exit 1
+          fi
+          if grep -Fq 'chrono v' <<<"$tree"; then
+            echo "::error::Unmaintained chrono dependency remains in the graph"
+            exit 1
+          fi
+          grep -Fq 'pastey v0.2.3' <<<"$tree" || {
+            echo "::error::Maintained pastey dependency is missing from the graph"
+            exit 1
+          }
+
+      - name: Cargo format check
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: Cargo clippy
+        working-directory: rust
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Check SFU relay crate
+        working-directory: rust
+        run: cargo check --locked -p ghost_sfu_relay
+
+      - name: Install cargo-audit
+        shell: bash
+        run: |
+          cd /tmp
+          curl -LsSf https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-x86_64-unknown-linux-gnu-v0.22.2.tgz -o cargo-audit.tgz
+          echo "ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39  cargo-audit.tgz" | sha256sum -c -
+          tar xzf cargo-audit.tgz -C ~/.cargo/bin --strip-components=1
+
+      - name: Run cargo audit
+        working-directory: rust
+        run: cargo audit
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.22.2 --locked
+
+      - name: Run cargo deny
+        working-directory: rust
+        run: cargo deny check advisories bans sources
+
+      - name: Install cargo-nextest
+        shell: bash
+        run: |
+          cd /tmp
+          curl -LsSf https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.145/cargo-nextest-0.9.145-x86_64-unknown-linux-gnu.tar.gz -o cargo-nextest.tar.gz
+          echo "32aa82416099eb12fffae9cf1a279ad201fecbd3f74826c613e32e9006b29867  cargo-nextest.tar.gz" | sha256sum -c -
+          tar xzf cargo-nextest.tar.gz -C ~/.cargo/bin
+
+      - name: Run Rust regression suite
+        working-directory: rust
+        run: >
+          cargo nextest run --locked --release
+          -p ghost_sovereign_core
+          -p core_crypto
+          -p session_store
+          -p p2p_network
+          -p ghost_telemetry
+          -p ghost_sfu_relay
+
+      - name: Run official ML-KEM-768 ACVP vectors
+        working-directory: rust
+        run: cargo test --locked -p core_crypto official_acvp_mlkem_768_fips203 -- --nocapture
+
+      - name: Build native release library
+        working-directory: rust
+        run: cargo build --locked --release --lib
+
+      - name: Commit tested dependency updates
+        shell: bash
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rust/Cargo.toml rust/Cargo.lock rust/core_crypto/Cargo.toml rust/p2p_network/Cargo.toml rust/telemetry/Cargo.toml rust/deny.toml rust/src/mls_provider.rs rust/core_crypto/src/identity.rs rust/core_crypto/src/mls/group.rs rust/core_crypto/src/ratchet.rs rust/core_crypto/src/xwing.rs rust/telemetry/src/lib.rs rust/vendor/libsqlite3-sys rust/vendor/netlink-packet-core
+          if git diff --cached --quiet; then
+            echo "No new dependency changes to commit."
+          else
+            git commit -m "fix(security): update Rust cryptography and SQLite dependencies"
+            git push origin "HEAD:$PR_BRANCH"
+            for workflow in build.yml fuzz.yml; do
+              status="$(curl --silent --show-error --output /tmp/workflow-dispatch.json --write-out '%{http_code}' \
+                --request POST \
+                --header "Accept: application/vnd.github+json" \
+                --header "Authorization: Bearer $GH_TOKEN" \
+                --header "X-GitHub-Api-Version: 2022-11-28" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/dispatches" \
+                --data "{\"ref\":\"$PR_BRANCH\"}")"
+              if [ "$status" != "204" ]; then
+                cat /tmp/workflow-dispatch.json
+                echo "::error::Unable to dispatch $workflow for updated dependency commit (HTTP $status)."
+                exit 1
+              fi
+              echo "Dispatched $workflow for updated branch $PR_BRANCH."
+            done
+          fi
+,
+                  text,
+              )
+              if not inline:
+                  raise SystemExit("Could not find netlink-packet-core's paste dependency")
+              text = (
+                  text[:inline.start()]
+                  + 'paste = { package = "pastey", version = "=0.2.3" }'
+                  + text[inline.end():]
+              )
+
+          data = tomllib.loads(text)
+          dep = data.get("dependencies", {}).get("paste")
+          if not isinstance(dep, dict) or dep.get("package") != "pastey" or dep.get("version") != "=0.2.3":
+              raise SystemExit(f"pastey alias validation failed: {dep!r}")
+          manifest.write_text(text, encoding="utf-8")
+
+          root = Path("Cargo.toml")
+          root_text = root.read_text(encoding="utf-8")
+          patch = 'netlink-packet-core = { path = "vendor/netlink-packet-core" }'
+          if patch not in root_text:
+              lines = root_text.splitlines()
+              try:
+                  patch_index = lines.index("[patch.crates-io]")
+              except ValueError:
+                  raise SystemExit("Cargo [patch.crates-io] section was not found")
+              lines.insert(patch_index + 1, patch)
+              root_text = chr(10).join(lines) + chr(10)
+          root.write_text(root_text, encoding="utf-8")
+          PY
+
           cargo update -p libsqlite3-sys
+          cargo update -p netlink-packet-core@0.8.2
+          cargo fetch --locked
           cargo fmt --all
 
       - name: Verify vulnerable dependency versions are absent
