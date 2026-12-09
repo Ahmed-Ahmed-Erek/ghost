@@ -1,0 +1,25 @@
+name: Validate CI workflow YAML
+
+on:
+  push:
+    branches:
+      - fix/p0-android-ci-gates
+    paths:
+      - ".github/workflows/build.yml"
+      - ".github/workflows/validate-build-yaml.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-build-workflow:
+    name: Parse build.yml as YAML
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate YAML syntax
+        run: |
+          ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/build.yml"); puts "build.yml YAML syntax is valid"'
