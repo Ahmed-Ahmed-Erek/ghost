@@ -460,7 +460,7 @@ pub fn parse_ghost_link(input: &str) -> Result<GhostLink, String> {
     let timestamp: i64 = map
         .get("timestamp")
         .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| crate::unix_timestamp_millis());
+        .unwrap_or_else(crate::unix_timestamp_millis);
 
     if device_id.is_empty() {
         return Err("deviceId missing in ghost_link".into());
