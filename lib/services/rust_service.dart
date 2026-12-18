@@ -1969,6 +1969,46 @@ class RustService {
     return getMyQrData();
   }
 
+  /// Rebind runtime delivery subscriptions after an encrypted backup has
+  /// replaced the local profile database during onboarding.
+  Future<void> activateRestoredProfile() async {
+    final profile = await rust.loadLocalProfile();
+    if (profile == null || profile.userId.trim().isEmpty) {
+      throw StateError('The restored profile could not be loaded');
+    }
+
+    _state.myPeerId = profile.userId;
+
+    // The P2P runtime is normally initialized during app startup. Keep this
+    // method safe for alternate startup paths as well.
+    if (!_state.isInitialized) {
+      _state.transportPeerId = await rust.initP2PNode();
+      _state.isInitialized = true;
+    }
+
+    // Local restore must remain successful when the device is offline.
+    // Network subscriptions can be retried by the existing service lifecycle.
+    try {
+      await rust.subscribeLocalInbox();
+    } catch (error) {
+      _reportRustServiceError(
+        'Restored profile inbox subscription',
+        error,
+        StackTrace.current,
+      );
+    }
+    try {
+      await rust.subscribeCallSignaling();
+    } catch (error) {
+      _reportRustServiceError(
+        'Restored profile call subscription',
+        error,
+        StackTrace.current,
+      );
+    }
+    _startInboxDelivery();
+  }
+
   Future<String> assignSuggestedUsername(String displayName) async {
     final existing = await rust.getUsername();
     if (existing != null && existing.isNotEmpty) return existing;
