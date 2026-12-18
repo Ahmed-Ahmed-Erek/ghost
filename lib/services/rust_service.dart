@@ -322,6 +322,20 @@ class _AppState {
   String transportPeerId = '';
   bool isInitialized = false;
   final Map<String, bool> blockedUsers = {};
+
+  void clearForRestoredIdentity() {
+    messages.clear();
+    receivedMessageIds.clear();
+    _receivedMessageOrder.clear();
+    groups.clear();
+    contacts.clear();
+    onlineStatus.clear();
+    lastSeen.clear();
+    blockedUsers.clear();
+    myPeerId = '';
+    transportPeerId = '';
+    isInitialized = false;
+  }
 }
 
 final _state = _AppState();
@@ -1977,17 +1991,34 @@ class RustService {
       throw StateError('The restored profile could not be loaded');
     }
 
+    // Drop any in-memory state belonging to the identity that was replaced.
+    _state.clearForRestoredIdentity();
     _state.myPeerId = profile.userId;
 
-    // The P2P runtime is normally initialized during app startup. Keep this
-    // method safe for alternate startup paths as well.
-    if (!_state.isInitialized) {
+    // A running P2P node cannot change its Ed25519 peer identity in place.
+    // The Rust restore API rejects that case before swapping the database.
+    // Here the node is started from the newly restored identity. Keep local
+    // restore successful if the device is offline; networking can retry later.
+    try {
       _state.transportPeerId = await rust.initP2PNode();
       _state.isInitialized = true;
+    } catch (error) {
+      _reportRustServiceError(
+        'Restored profile P2P startup',
+        error,
+        StackTrace.current,
+      );
     }
 
-    // Local restore must remain successful when the device is offline.
-    // Network subscriptions can be retried by the existing service lifecycle.
+    try {
+      await hydrateConversationStates();
+    } catch (error) {
+      _reportRustServiceError(
+        'Restored profile conversation state hydration',
+        error,
+        StackTrace.current,
+      );
+    }
     try {
       await rust.subscribeLocalInbox();
     } catch (error) {
@@ -2007,6 +2038,7 @@ class RustService {
       );
     }
     _startInboxDelivery();
+    startPresencePolling();
   }
 
   Future<String> assignSuggestedUsername(String displayName) async {
