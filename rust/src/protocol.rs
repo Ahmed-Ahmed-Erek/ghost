@@ -90,7 +90,9 @@ fn bincode2_deserialize_media<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
     let (value, consumed) = bincode::serde::decode_from_slice(bytes, media_config())
         .map_err(|e| anyhow!("bincode deserialization failed: {e}"))?;
     if consumed != bytes.len() {
-        return Err(anyhow!("bincode media deserialization failed: trailing bytes"));
+        return Err(anyhow!(
+            "bincode media deserialization failed: trailing bytes"
+        ));
     }
     Ok(value)
 }
@@ -1223,8 +1225,7 @@ mod tests {
     #[test]
     fn versioned_media_frames_reject_trailing_bytes() {
         let packet = valid_packet();
-        let mut bytes =
-            bincode_serialize_media(&packet).expect("media serialization must succeed");
+        let mut bytes = bincode_serialize_media(&packet).expect("media serialization must succeed");
         bytes.push(0);
         assert!(bincode_deserialize_media::<MessagePacket>(&bytes).is_err());
     }
