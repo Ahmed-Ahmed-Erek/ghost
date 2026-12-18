@@ -341,6 +341,10 @@ class _AppState {
 final _state = _AppState();
 
 class RustService {
+  /// True after the P2P node and local runtime have been initialized.
+  /// Replacing the database identity while this is true is not safe.
+  bool get isInitialized => _state.isInitialized;
+
   static const _databaseKeyName = 'ghost.database.key.v1';
   static const _databaseKeyStorage = FlutterSecureStorage();
 
