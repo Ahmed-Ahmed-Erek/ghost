@@ -231,7 +231,7 @@ fn reply_to_story_inner(story_id: String, text: String) -> StoryResult<String> {
             let _ = crate::db::ensure_conversation(
                 creator_id.clone(),
                 Some(format!("[Reply to story {story_id}] {text}")),
-                chrono::Utc::now().timestamp_millis(),
+                crate::unix_timestamp_millis(),
             );
             let _ = conversation_id;
         }
