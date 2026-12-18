@@ -147,7 +147,7 @@ fn open_sealed_message_inner(
     local_id: &str,
     identity: &IdentityKeypair,
 ) -> Result<SealedPlaintext, String> {
-    let now_ms = chrono::Utc::now().timestamp_millis();
+    let now_ms = crate::unix_timestamp_millis();
     let current_bucket = (now_ms / 1000 / 300) as u64;
     if envelope.recipient_id != local_id
         || envelope.epoch_bucket > current_bucket
