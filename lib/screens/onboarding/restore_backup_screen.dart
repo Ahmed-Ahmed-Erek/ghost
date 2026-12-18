@@ -22,7 +22,7 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
   String? _error;
 
   Future<void> _restore() async {
-    final passphrase = _passphraseController.text;
+    final passphrase = _passphraseController.text.trim();
     final profilePin = _profilePinController.text.trim();
 
     if (passphrase.trim().length < 8) {
