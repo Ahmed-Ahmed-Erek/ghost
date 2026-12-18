@@ -249,8 +249,8 @@ fn test_storage_boundary_limits() {
         recipient_pub: None,
         recipient_binding: None,
         envelope_id: uuid::Uuid::new_v4().to_string(),
-        created_at_ms: chrono::Utc::now().timestamp_millis(),
-        expires_at_ms: chrono::Utc::now().timestamp_millis() + 3600 * 1000,
+        created_at_ms: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("system clock must be after Unix epoch").as_millis() as i64,
+        expires_at_ms: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("system clock must be after Unix epoch").as_millis() as i64 + 3600 * 1000,
         ttl_secs: 3600,
         ciphertext: big_payload,
     };
@@ -576,7 +576,7 @@ fn test_persistence_quota_and_fifo_across_restart() {
     assert_eq!(reloaded.envelope_count(), count_before);
     assert_eq!(reloaded.aggregate_bytes(), bytes_before);
     // Prune expired still works after reload
-    let future = chrono::Utc::now().timestamp_millis() + (MAX_TTL_SECS as i64 + 10) * 1000;
+    let future = (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("system clock must be after Unix epoch").as_millis() as i64) + (MAX_TTL_SECS as i64 + 10) * 1000;
     let pruned = reloaded.prune_expired(Some(future));
     assert_eq!(pruned, count_before);
     assert_eq!(reloaded.envelope_count(), 0);
