@@ -2,10 +2,10 @@ name: Android Build & Test Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, fix/p0-android-ci-gates, fix/p0-onboarding-encrypted-backup-restore ]
     tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, fix/p0-android-ci-gates ]
   workflow_dispatch:
 
 concurrency:
