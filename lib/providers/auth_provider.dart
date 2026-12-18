@@ -172,6 +172,34 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Refresh authentication state after Rust has atomically activated an imported backup.
+  Future<void> completeBackupRestore() async {
+    final profile = await ref.read(rustServiceProvider).getProfile();
+    if (profile == null) {
+      throw StateError('The restored backup does not contain a valid profile');
+    }
+
+    final userId = profile['userId'];
+    final displayName = profile['displayName'];
+    final ed25519Public = profile['ed25519Public'];
+    final protected = profile['protected'];
+    if (userId is! String ||
+        userId.isEmpty ||
+        displayName is! String ||
+        ed25519Public is! String ||
+        protected is! bool) {
+      throw const FormatException('Restored profile has invalid fields');
+    }
+
+    ref.read(currentProfileProvider.notifier).state = Profile(
+      userId: userId,
+      displayName: displayName,
+      ed25519Public: ed25519Public,
+      protected: protected,
+    );
+    state = AuthState.authenticated;
+  }
+
   /// Register current device as trusted
   Future<void> registerCurrentDevice(
     String deviceName,
