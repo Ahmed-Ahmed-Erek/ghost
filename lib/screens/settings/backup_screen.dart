@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../providers/auth_provider.dart';
 import '../../services/backup_service.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
@@ -126,6 +127,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         passphrase: passphrase,
         profilePin: profilePin,
       );
+      await ref.read(authProvider.notifier).completeBackupRestore();
       if (!mounted) return;
       setState(() => _statusMessage = 'Backup restored successfully.');
       ScaffoldMessenger.of(context).showSnackBar(
