@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghost_sovereign/src/rust/api.dart' as rust_api;
 
@@ -33,26 +32,31 @@ final flagSecureProvider = StateProvider<bool>((ref) => true);
 
 class LockScreen extends ConsumerStatefulWidget {
   final Widget child;
-  const LockScreen({super.key, required this.child});
+  final bool initiallyLocked;
+  const LockScreen({
+    super.key,
+    required this.child,
+    this.initiallyLocked = true,
+  });
 
   @override
   ConsumerState<LockScreen> createState() => _LockScreenState();
 }
 
 class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObserver {
-  final LocalAuthentication _auth = LocalAuthentication();
-  bool _isLocked = false;
-  Timer? _lockTimer;
-  static const _flagSecureChannel = MethodChannel('ghost_sovereign/flag_secure');
-  final _pinCtrl = TextEditingController();
-  String? _pinError;
+  late bool _isLocked;
 
   @override
   void initState() {
     super.initState();
+    _isLocked = widget.initiallyLocked;
     WidgetsBinding.instance.addObserver(this);
     _applyFlagSecure(true);
   }
+  Timer? _lockTimer;
+  static const _flagSecureChannel = MethodChannel('ghost_sovereign/flag_secure');
+  final _pinCtrl = TextEditingController();
+  String? _pinError;
 
   void _applyFlagSecure(bool enable) {
     try {
@@ -78,30 +82,6 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
     } else if (state == AppLifecycleState.resumed) {
       _lockTimer?.cancel();
       // keep locked until explicit unlock
-    }
-  }
-
-  Future<void> _unlock() async {
-    try {
-      final canCheck = await _auth.canCheckBiometrics.catchError((_) => false);
-      final available = await _auth.isDeviceSupported().catchError((_) => false);
-      // If biometrics unavailable, fall through to PIN (no silent failure).
-      if (canCheck == true && available == true) {
-        final authenticated = await _auth.authenticate(
-          localizedReason: 'Unlock Ghost Sovereign',
-          options: const AuthenticationOptions(biometricOnly: false, stickyAuth: true),
-        );
-        if (authenticated && mounted) setState(() => _isLocked = false);
-        return;
-      }
-      // No biometric path: user must use PIN below (do not auto-unlock).
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Biometrics unavailable — enter PIN below')),
-        );
-      }
-    } catch (e) {
-      final _ = e;
     }
   }
 
@@ -142,10 +122,11 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
               const SizedBox(height: 8),
               Text('Auto-lock: ${ref.watch(autoLockTimeoutProvider).label}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
               const SizedBox(height: 20),
-              ElevatedButton(onPressed: _unlock, child: const Text('Unlock with biometrics')),
+              const Text(
+                'Unlock with your profile PIN to decrypt the local identity keys.',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
-              const Divider(),
-              const Text('Or enter PIN', style: TextStyle(fontSize: 12, color: Colors.grey)),
               const SizedBox(height: 8),
               Semantics(
                 label: 'PIN fallback',
@@ -166,8 +147,7 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
               const SizedBox(height: 8),
               FilledButton(onPressed: _unlockWithPin, child: const Text('Unlock with PIN')),
               const SizedBox(height: 12),
-              TextButton(onPressed: () => ref.read(autoLockTimeoutProvider.notifier).state = AutoLockTimeout.never, child: const Text('Disable auto-lock (not recommended)')),
-            ]),
+                    ]),
           ),
         ),
       );
