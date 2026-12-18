@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'create_identity_screen.dart';
-import 'restore_identity_screen.dart';
+import 'restore_backup_screen.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -34,12 +34,12 @@ class WelcomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               OutlinedButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RestoreIdentityScreen())),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RestoreBackupScreen())),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.all(18),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 ),
-                child: const Text('Restore Identity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                child: const Text('Restore from Encrypted Backup', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
