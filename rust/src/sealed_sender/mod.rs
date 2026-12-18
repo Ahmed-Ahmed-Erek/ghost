@@ -47,7 +47,7 @@ pub(crate) async fn subscribe_sealed_sender_topics(recipient_id: &str) -> Result
     let node = crate::api::GHOST_NODE
         .get()
         .ok_or_else(|| "P2P node not initialized".to_string())?;
-    let current_bucket = (chrono::Utc::now().timestamp() / 300) as u64;
+    let current_bucket = ((crate::unix_timestamp_millis() / 1000) / 300) as u64;
     let desired = (0..=2)
         .map(|offset| sealed_sender_topic(recipient_id, current_bucket.saturating_sub(offset)))
         .collect::<HashSet<_>>();
@@ -92,7 +92,7 @@ pub(crate) async fn receive_sealed_envelope(
     envelope: SealedWireEnvelope,
     local_id: &str,
 ) -> Result<Option<String>, String> {
-    let now_ms = chrono::Utc::now().timestamp_millis();
+    let now_ms = crate::unix_timestamp_millis();
     let (plaintext, local_ed25519_pub) = {
         let identity_lock = crate::api::IDENTITY
             .get()
