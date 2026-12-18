@@ -91,7 +91,7 @@ pub(crate) fn seal_message(input: SealMessageInput<'_>) -> Result<SealedWireEnve
     let ephemeral_public = x25519_dalek::PublicKey::from(&ephemeral_secret);
     envelope.ephemeral_x25519 = *ephemeral_public.as_bytes();
     let recipient_public = x25519_dalek::PublicKey::from(*recipient_x25519_pub);
-    let shared_secret = ephemeral_secret.diffie_hellman(&recipient_public);
+    let shared_secret = Zeroizing::new(ephemeral_secret.diffie_hellman(&recipient_public));
     let hkdf = Hkdf::<Sha256>::new(Some(b"ghost:sealed-sender:v1"), shared_secret.as_bytes());
     let mut key = Zeroizing::new([0u8; 32]);
     hkdf.expand(&envelope.aad, key.as_mut())
