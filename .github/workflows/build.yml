@@ -1760,12 +1760,42 @@ jobs:
               exit 1
             fi
           done
-          for package in 'pastey v0.2.3' 'proc-macro-error3 v3.1.1' 'bincode-next v3.2.0'; do
+          for package in 'pastey v0.2.3' 'bincode-next v3.2.0'; do
             grep -Fq "$package" <<<"$tree" || {
               echo "::error::Maintained replacement is missing from the dependency graph: $package"
               exit 1
             }
           done
+
+          # hax-lib-macros declares proc-macro-error2 as an optional dependency.
+          # Cargo may retain an enabled optional replacement in Cargo.lock without
+          # displaying it in the default active dependency tree. Verify the lock
+          # graph and vendor manifest instead of requiring an inactive tree node.
+          python3 - <<'PY'
+          from pathlib import Path
+          import tomllib
+
+          packages = tomllib.loads(Path("Cargo.lock").read_text())["package"]
+          names = {package["name"] for package in packages}
+          for old_name in ("proc-macro-error2", "proc-macro-error-attr2"):
+              if old_name in names:
+                  raise SystemExit(f"Unmaintained optional dependency remains in Cargo.lock: {old_name}")
+          for replacement in ("proc-macro-error3", "proc-macro-error-attr3"):
+              if replacement not in names:
+                  raise SystemExit(f"Maintained optional dependency replacement is missing from Cargo.lock: {replacement}")
+
+          manifest = tomllib.loads(Path("vendor/hax-lib-macros/Cargo.toml").read_text())
+          matches = []
+          def find_replacement(value):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      if isinstance(child, dict) and key == "proc-macro-error2":
+                          matches.append(child)
+                      find_replacement(child)
+          find_replacement(manifest)
+          if len(matches) != 1 or matches[0].get("package") != "proc-macro-error3" or matches[0].get("version") != "=3.1.1":
+              raise SystemExit(f"Vendored hax-lib-macros replacement mismatch: {matches!r}")
+          PY
 
       - name: Cargo format check
         working-directory: rust
