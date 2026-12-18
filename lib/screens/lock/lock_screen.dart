@@ -127,7 +127,6 @@ class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObse
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              const SizedBox(height: 8),
               Semantics(
                 label: 'PIN fallback',
                 textField: true,
