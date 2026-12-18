@@ -1599,6 +1599,7 @@ jobs:
           # proc-macro-error3 is an API-compatible maintained fork with syn-2 support.
           python3 - <<'PY'
           from pathlib import Path
+          import re
           import shutil
           import tomllib
 
@@ -1632,16 +1633,48 @@ jobs:
           manifest = vendor / "Cargo.toml"
           manifest_text = manifest.read_text(encoding="utf-8")
           parsed = tomllib.loads(manifest_text)
-          if "proc-macro-error2" not in parsed.get("dependencies", {}):
-              raise SystemExit("Expected proc-macro-error2 dependency is missing from hax-lib-macros")
+
+          # Cargo-normalized manifests may put this dependency under a target
+          # table rather than the top-level [dependencies] table. Locate the
+          # dependency by its package identity and preserve its full TOML path.
+          matches = []
+          def find_proc_macro_error2(value, path=()):
+              if not isinstance(value, dict):
+                  return
+              for key, child in value.items():
+                  if isinstance(child, dict) and (
+                      key == "proc-macro-error2"
+                      or child.get("package") == "proc-macro-error2"
+                  ):
+                      matches.append((path + (key,), child))
+                  elif key == "proc-macro-error2":
+                      matches.append((path + (key,), {}))
+                  if isinstance(child, dict):
+                      find_proc_macro_error2(child, path + (key,))
+
+          find_proc_macro_error2(parsed)
+          if len(matches) != 1:
+              raise SystemExit(
+                  "Expected exactly one hax-lib-macros dependency on proc-macro-error2; "
+                  f"found {len(matches)} at {[path for path, _ in matches]}"
+              )
+          dependency_path, _ = matches[0]
+
+          def toml_key(key):
+              if re.fullmatch(r"[A-Za-z0-9_-]+", key):
+                  return key
+              return '"' + key.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+          header = "[" + ".".join(toml_key(key) for key in dependency_path) + "]"
           lines = manifest_text.splitlines()
-          header = "[dependencies.proc-macro-error2]"
           start = next(
               (index for index, line in enumerate(lines) if line.strip() == header),
               None,
           )
           if start is None:
-              raise SystemExit("Expected normalized proc-macro-error2 dependency table was not found")
+              raise SystemExit(
+                  f"Expected normalized dependency table {header!r} was not found"
+              )
           end = next(
               (index for index in range(start + 1, len(lines))
                if lines[index].lstrip().startswith("[")),
@@ -1663,7 +1696,9 @@ jobs:
               *retained,
           ]
           updated = "\n".join(lines) + "\n"
-          dependency = tomllib.loads(updated)["dependencies"]["proc-macro-error2"]
+          dependency = tomllib.loads(updated)
+          for key in dependency_path:
+              dependency = dependency[key]
           if (
               dependency.get("package") != "proc-macro-error3"
               or dependency.get("version") != "=3.1.1"
