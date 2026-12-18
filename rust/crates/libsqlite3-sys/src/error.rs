@@ -2,7 +2,6 @@ use core::error;
 use core::ffi::CStr;
 use core::ffi::c_int;
 use core::fmt;
-use core::num::NonZeroI32;
 
 /// Error Codes
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,7 +60,7 @@ pub enum ErrorCode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Error {
     pub code: ErrorCode,
-    pub extended_code: NonZeroI32,
+    pub extended_code: c_int,
 }
 
 impl Error {
@@ -96,7 +95,7 @@ impl Error {
 
         Self {
             code,
-            extended_code: NonZeroI32::new(result_code).expect("Non-zero error code"),
+            extended_code: result_code,
         }
     }
 }
