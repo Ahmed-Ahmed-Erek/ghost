@@ -6,6 +6,7 @@ use base64::Engine;
 use blake3;
 use hkdf::Hkdf;
 use rand::rngs::OsRng;
+use rand::RngCore;
 use sha2::Sha256;
 use std::time::Duration;
 use zeroize::Zeroizing;
@@ -38,7 +39,7 @@ pub(crate) fn seal_message(input: SealMessageInput<'_>) -> Result<SealedWireEnve
     if delivery_token.is_empty() {
         return Err("Sealed Sender requires a recipient-issued delivery token".to_string());
     }
-    let now_ms = chrono::Utc::now().timestamp_millis();
+    let now_ms = crate::unix_timestamp_millis();
     let expires_at_ms = now_ms
         .checked_add(i64::try_from(ttl.as_millis()).map_err(|_| "Invalid sealed TTL")?)
         .ok_or_else(|| "Invalid sealed message expiry".to_string())?;
@@ -84,11 +85,13 @@ pub(crate) fn seal_message(input: SealMessageInput<'_>) -> Result<SealedWireEnve
     // Wrap the ephemeral private key in `Zeroizing` so every return path (including
     // AEAD/HKDF failures) scrubs it as soon as this scope exits, immediately after
     // the ciphertext has been produced.
-    let ephemeral_secret = Zeroizing::new(x25519_dalek::StaticSecret::random_from_rng(OsRng));
-    let ephemeral_public = x25519_dalek::PublicKey::from(&*ephemeral_secret);
+    let mut ephemeral_seed = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(&mut ephemeral_seed[..]);
+    let ephemeral_secret = x25519_dalek::StaticSecret::from(*ephemeral_seed);
+    let ephemeral_public = x25519_dalek::PublicKey::from(&ephemeral_secret);
     envelope.ephemeral_x25519 = *ephemeral_public.as_bytes();
     let recipient_public = x25519_dalek::PublicKey::from(*recipient_x25519_pub);
-    let shared_secret = Zeroizing::new(ephemeral_secret.diffie_hellman(&recipient_public));
+    let shared_secret = ephemeral_secret.diffie_hellman(&recipient_public);
     let hkdf = Hkdf::<Sha256>::new(Some(b"ghost:sealed-sender:v1"), shared_secret.as_bytes());
     let mut key = Zeroizing::new([0u8; 32]);
     hkdf.expand(&envelope.aad, key.as_mut())
