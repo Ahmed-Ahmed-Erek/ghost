@@ -106,14 +106,14 @@ impl fmt::Display for Error {
             f,
             "Error code {}: {}",
             self.extended_code,
-            code_to_str(self.extended_code.into())
+            code_to_str(self.extended_code)
         )
     }
 }
 
 impl error::Error for Error {
     fn description(&self) -> &str {
-        code_to_str(self.extended_code.into())
+        code_to_str(self.extended_code)
     }
 }
 
