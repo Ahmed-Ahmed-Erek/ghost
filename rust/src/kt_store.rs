@@ -198,7 +198,7 @@ impl KtStoreTrait for KtStore {
             .stored_tree_size(mirror_id)
             .map_err(|error| KtGossipError::Store(error.to_string()))?
             .unwrap_or(0);
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         self.quarantine(mirror_id, current, current, now)
             .map_err(|error| KtGossipError::Store(error.to_string()))
     }

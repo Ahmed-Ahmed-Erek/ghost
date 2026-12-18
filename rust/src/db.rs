@@ -37,7 +37,7 @@ pub fn claim_device_pairing_id(pairing_id: &str, expires_at_ms: i64) -> Result<(
     if uuid::Uuid::parse_str(pairing_id).is_err() {
         return Err("Invalid device pairing ID".to_string());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     if expires_at_ms <= now {
         return Err("Device pairing ID is expired".to_string());
     }
@@ -369,10 +369,10 @@ pub fn claim_received_message(message_id: &str) -> Result<bool, String> {
     let inserted = conn
         .execute(
             "INSERT OR IGNORE INTO received_message_ids (message_id, received_at) VALUES (?1, ?2)",
-            params![message_id, chrono::Utc::now().timestamp_millis()],
+            params![message_id, crate::unix_timestamp_millis()],
         )
         .map_err(|e| e.to_string())?;
-    let cutoff = chrono::Utc::now().timestamp_millis() - RECEIVED_MESSAGE_RETENTION_MS;
+    let cutoff = crate::unix_timestamp_millis() - RECEIVED_MESSAGE_RETENTION_MS;
     conn.execute(
         "DELETE FROM received_message_ids WHERE received_at < ?1",
         params![cutoff],
@@ -429,6 +429,8 @@ pub fn store_received_message_envelope(
     ratchet_chain_key: &[u8],
     ratchet_state: &[u8],
 ) -> Result<bool, String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Message sequence number exceeds SQLite INTEGER range".to_string())?;
     let conn = DB
         .get()
         .ok_or_else(|| r#"Database not initialized "#.to_string())?;
@@ -448,7 +450,7 @@ pub fn store_received_message_envelope(
         return Ok(false);
     }
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let peer_id = if !recipient_id.trim().is_empty() {
         recipient_id
     } else {
@@ -2184,7 +2186,7 @@ pub fn set_group_mls_epoch(group_id: &str, epoch: u64) -> ApiResult<()> {
     let epoch = i64::try_from(epoch).map_err(|_| "Group MLS epoch out of range".to_string())?;
     conn.execute(
         "UPDATE groups SET mls_epoch = ?1, updated_at = ?2 WHERE group_id = ?3",
-        rusqlite::params![epoch, chrono::Utc::now().timestamp_millis(), group_id],
+        rusqlite::params![epoch, crate::unix_timestamp_millis(), group_id],
     )
     .map_err(|error| error.to_string())?;
     Ok(())
@@ -2226,7 +2228,7 @@ pub fn store_contact(
     conn.execute(
         "INSERT INTO contacts (peer_id, name, public_key, added_at) VALUES (?1, ?2, ?3, ?4)
             ON CONFLICT(peer_id) DO UPDATE SET name = excluded.name, public_key = excluded.public_key",
-        params![peer_id, name, public_key, chrono::Utc::now().timestamp_millis()],
+        params![peer_id, name, public_key, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -2262,7 +2264,7 @@ pub fn block_user(
 
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "INSERT INTO blocked_users (blocker_id, blocked_peer_id, reason, created_at)
@@ -2381,8 +2383,8 @@ pub fn store_profile(
             kyber_public,
             kyber_private,
             device_fingerprint,
-            chrono::Utc::now().timestamp_millis(),
-            chrono::Utc::now().timestamp_millis(),
+            crate::unix_timestamp_millis(),
+            crate::unix_timestamp_millis(),
         ],
     )
     .map_err(|e| e.to_string())?;
@@ -2415,7 +2417,7 @@ pub fn store_ml_dsa_identity_key(
                 public_key,
                 encrypted_private_seed,
                 generation,
-                chrono::Utc::now().timestamp_millis(),
+                crate::unix_timestamp_millis(),
             ],
         )
         .map_err(|error| format!("Failed to store ML-DSA-65 identity key: {error}"))?;
@@ -2511,7 +2513,7 @@ pub fn rotate_ml_dsa_identity_key_verified(
                 certificate.public_key,
                 encrypted_private_seed,
                 generation,
-                chrono::Utc::now().timestamp_millis(),
+                crate::unix_timestamp_millis(),
                 user_id,
                 previous_generation,
                 current_public_key,
@@ -2930,7 +2932,7 @@ pub fn set_privacy_read_receipts_global(enabled: bool) -> Result<(), String> {
     conn.execute(
         "INSERT INTO privacy_settings (id, read_receipts_global, updated_at) VALUES (1, ?1, ?2)
          ON CONFLICT(id) DO UPDATE SET read_receipts_global = excluded.read_receipts_global, updated_at = excluded.updated_at",
-        params![enabled as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -2942,7 +2944,7 @@ pub fn set_privacy_typing_indicators_global(enabled: bool) -> Result<(), String>
     conn.execute(
         "INSERT INTO privacy_settings (id, typing_indicators_global, updated_at) VALUES (1, ?1, ?2)
          ON CONFLICT(id) DO UPDATE SET typing_indicators_global = excluded.typing_indicators_global, updated_at = excluded.updated_at",
-        params![enabled as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -2954,7 +2956,7 @@ pub fn set_privacy_incognito_keyboard(enabled: bool) -> Result<(), String> {
     conn.execute(
         "INSERT INTO privacy_settings (id, incognito_keyboard_enabled, updated_at) VALUES (1, ?1, ?2)
          ON CONFLICT(id) DO UPDATE SET incognito_keyboard_enabled = excluded.incognito_keyboard_enabled, updated_at = excluded.updated_at",
-        params![enabled as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -2966,7 +2968,7 @@ pub fn set_privacy_sealed_sender_global(enabled: bool) -> Result<(), String> {
     conn.execute(
         "INSERT INTO privacy_settings (id, sealed_sender_global, updated_at) VALUES (1, ?1, ?2)
          ON CONFLICT(id) DO UPDATE SET sealed_sender_global = excluded.sealed_sender_global, updated_at = excluded.updated_at",
-        params![enabled as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -2978,7 +2980,7 @@ pub fn set_privacy_registration_lock(enabled: bool) -> Result<(), String> {
     conn.execute(
         "INSERT INTO privacy_settings (id, registration_lock_enabled, updated_at) VALUES (1, ?1, ?2)
          ON CONFLICT(id) DO UPDATE SET registration_lock_enabled = excluded.registration_lock_enabled, updated_at = excluded.updated_at",
-        params![enabled as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -2990,7 +2992,7 @@ pub fn set_privacy_username_discoverable(enabled: bool) -> Result<(), String> {
     conn.execute(
         "INSERT INTO privacy_settings (id, username_discoverable, updated_at) VALUES (1, ?1, ?2)
          ON CONFLICT(id) DO UPDATE SET username_discoverable = excluded.username_discoverable, updated_at = excluded.updated_at",
-        params![enabled as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -3016,7 +3018,7 @@ fn ensure_conversation_row_internal(
             params![
                 conversation_id,
                 peer_id,
-                chrono::Utc::now().timestamp_millis()
+                crate::unix_timestamp_millis()
             ],
         )
         .map_err(|e| e.to_string())?;
@@ -3049,7 +3051,7 @@ pub fn ensure_conversation(
 pub fn set_username(user_id: &str, username: &str) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "UPDATE profiles SET username = ?1, username_created_at = ?2, updated_at = ?3 WHERE user_id = ?4",
         params![username, now, now, user_id],
@@ -3135,7 +3137,7 @@ pub fn remove_username(user_id: &str) -> Result<(), String> {
     }
 
     // Clear from profile
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "UPDATE profiles SET username = NULL, username_created_at = NULL, updated_at = ?1 WHERE user_id = ?2",
         params![now, user_id],
@@ -3167,14 +3169,14 @@ pub fn set_registration_lock(pin: &str) -> Result<(), String> {
     let pin_hash_encoded = general_purpose::URL_SAFE_NO_PAD.encode(pin_hash);
     let salt_encoded = general_purpose::URL_SAFE_NO_PAD.encode(salt);
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
     conn.execute(
         "INSERT INTO registration_lock (id, pin_hash, pin_salt, enabled, created_at, updated_at) VALUES (1, ?1, ?2, 1, ?3, ?3)
          ON CONFLICT(id) DO UPDATE SET pin_hash = excluded.pin_hash, pin_salt = excluded.pin_salt, enabled = 1, updated_at = excluded.updated_at",
-        params![pin_hash_encoded, salt_encoded, chrono::Utc::now().timestamp_millis()],
+        params![pin_hash_encoded, salt_encoded, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
 
@@ -3219,13 +3221,13 @@ pub fn remove_registration_lock() -> Result<(), String> {
 
     conn.execute(
         "UPDATE registration_lock SET enabled = 0, updated_at = ?1 WHERE id = 1",
-        params![chrono::Utc::now().timestamp_millis()],
+        params![crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
 
     conn.execute(
         "UPDATE profiles SET registration_lock_pin_hash = NULL, registration_lock_enabled = 0, updated_at = ?1",
-        params![chrono::Utc::now().timestamp_millis()],
+        params![crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
 
@@ -3280,7 +3282,7 @@ pub fn set_sealed_sender_config(enabled: bool, allow_non_contacts: bool) -> Resu
     conn.execute(
         "INSERT INTO sealed_sender_config (id, enabled, allow_non_contacts, updated_at) VALUES (1, ?1, ?2, ?3)
          ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, allow_non_contacts = excluded.allow_non_contacts, updated_at = excluded.updated_at",
-        params![enabled as i32, allow_non_contacts as i32, chrono::Utc::now().timestamp_millis()],
+        params![enabled as i32, allow_non_contacts as i32, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -3328,7 +3330,7 @@ pub fn set_incognito_keyboard_config(
             disable_learning as i32,
             disable_suggestions as i32,
             disable_autocorrect as i32,
-            chrono::Utc::now().timestamp_millis(),
+            crate::unix_timestamp_millis(),
         ],
     )
     .map_err(|e| e.to_string())?;
@@ -3349,7 +3351,7 @@ pub fn create_username_claim(
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
     let claim_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "INSERT INTO username_claims (claim_id, username, user_id, signature, expires_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -3364,7 +3366,7 @@ pub fn verify_username_claim(username: &str, signature: &[u8]) -> Result<Option<
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let result = conn
         .query_row(
             "SELECT user_id FROM username_claims WHERE username = ?1 AND expires_at > ?2 AND signature = ?3",
@@ -3431,7 +3433,7 @@ pub fn load_messages_for_conversation(
 fn snapshot_database_for_backup() -> Result<Zeroizing<Vec<u8>>, String> {
     const SNAPSHOT_SCHEMA: &str = "backup_snapshot";
     let database = DB.get().ok_or("Database is not initialized")?;
-    let source = database.lock().map_err(|error| error.to_string())?;
+    let mut source = database.lock().map_err(|error| error.to_string())?;
     source
         .execute_batch("ATTACH DATABASE ':memory:' AS backup_snapshot KEY '';")
         .map_err(|error| format!("Unable to prepare in-memory backup snapshot: {error}"))?;
@@ -3693,7 +3695,7 @@ pub fn add_trusted_device(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO trusted_devices (device_id, device_name, fingerprint, public_key, is_current_device, added_at, last_seen_at)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
@@ -3727,7 +3729,7 @@ pub fn add_trusted_device_hybrid(
 
     let conn = DB.get().ok_or("Database not initialized".to_string())?;
     let conn = conn.lock().map_err(|error| error.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let updated = conn
         .execute(
             "INSERT INTO trusted_devices
@@ -3841,7 +3843,7 @@ pub fn save_backup_metadata(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO backup_metadata (backup_id, backup_timestamp, device_id, checksum, encrypted_size, created_at)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -3879,7 +3881,7 @@ pub fn log_audit(event_type: &str, data: Option<&str>, severity: &str) -> Result
     let Ok(conn) = conn.try_lock() else {
         return Ok(());
     };
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO audit_log (event_type, event_data, timestamp, severity) VALUES (?1, ?2, ?3, ?4)",
         params![event_type, data, now, severity],
@@ -4066,6 +4068,8 @@ pub fn save_group_state_with_membership(
     if state.len() <= 24 + 16 {
         return Err("Group state must be encrypted before persistence".to_string());
     }
+    let epoch = i64::try_from(epoch)
+        .map_err(|_| "Group epoch exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let mut conn = conn.lock().map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
@@ -4152,6 +4156,8 @@ pub fn store_group_message(
     nonce: &[u8],
     signature: &[u8],
 ) -> Result<(), String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Group message sequence number exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     conn.execute("INSERT INTO group_messages (message_id, group_id, sender_id, content, timestamp, sequence_number, group_key_id, encrypted_payload, nonce, signature) VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9)", params![message_id, group_id, sender_id, timestamp, sequence_number, group_key_id, encrypted_payload, nonce, signature]).map_err(|e| e.to_string())?;
@@ -4212,7 +4218,7 @@ pub fn create_group_call_session(session: &crate::api::GroupCallSession) -> Resu
     ensure_group_call_tables(&conn)?;
 
     let session_json = serde_json::to_string(session).map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "INSERT INTO group_call_sessions (call_id, group_id, host_id, created_at, updated_at, max_participants, recording_enabled, screen_share_enabled, is_active, session_json)
@@ -4345,7 +4351,7 @@ pub fn update_group_call_session(session: &crate::api::GroupCallSession) -> Resu
     ensure_group_call_tables(&conn)?;
 
     let session_json = serde_json::to_string(session).map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "UPDATE group_call_sessions SET host_id = ?1, updated_at = ?2, max_participants = ?3, recording_enabled = ?4, screen_share_enabled = ?5, session_json = ?6 WHERE call_id = ?7",
@@ -4547,6 +4553,8 @@ pub fn store_message_envelope(
     signature: Vec<u8>,
     session_key_id: String,
 ) -> Result<(), String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Message sequence number exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
@@ -4554,7 +4562,7 @@ pub fn store_message_envelope(
     // (1:1 `conv_<peer>` is implicit on first message). Upsert the parent row
     // so the insert below never hits `FOREIGN KEY constraint failed`.
     // `peer_id` best-effort: recipient unless it is ourselves.
-    let now_ms = chrono::Utc::now().timestamp_millis();
+    let now_ms = crate::unix_timestamp_millis();
     let peer_hint = if !recipient_id.trim().is_empty() {
         recipient_id.clone()
     } else {
@@ -4608,7 +4616,7 @@ pub fn next_message_sequence(conversation_id: &str, sender_id: &str) -> Result<u
 pub fn enqueue_dart_outbox(message: &str) -> Result<i64, String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO dart_outbox_spool (message, created_at, delivered) VALUES (?1, ?2, 0)",
         params![message, now],
@@ -4682,7 +4690,7 @@ pub fn enqueue_mailbox_relay(envelope_id: &str, envelope: &[u8]) -> Result<(), S
     conn.execute(
         "INSERT INTO mailbox_relay_outbox (envelope_id, envelope, created_at)
          VALUES (?1, ?2, ?3)",
-        params![envelope_id, envelope, chrono::Utc::now().timestamp_millis()],
+        params![envelope_id, envelope, crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -5082,7 +5090,7 @@ pub fn get_session_key_for_pair(
 ) -> Result<Option<(Vec<u8>, Vec<u8>)>, String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.query_row(
         "SELECT root_key, chain_key FROM session_keys
          WHERE session_id = ?1 AND sender_id = ?2 AND recipient_id = ?3
@@ -5104,7 +5112,7 @@ pub fn get_active_session_keys(
 fn get_active_session_keys_from_connection(
     conn: &Connection,
 ) -> Result<Vec<ActiveSessionRow>, String> {
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let mut statement = conn
         .prepare(
             "SELECT session_id, sender_id, recipient_id, root_key, chain_key,
@@ -5132,7 +5140,7 @@ pub fn update_message_status(message_id: &str, status: &str) -> Result<(), Strin
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "UPDATE message_envelopes 
@@ -5156,7 +5164,7 @@ pub fn store_delivery_receipt(
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "INSERT OR REPLACE INTO delivery_receipts 
@@ -5194,7 +5202,7 @@ pub fn register_push_token(user_id: &str, token: &str, platform: &str) -> Result
     let db = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let mut conn = db.lock().map_err(|e| e.to_string())?;
     let transaction = conn.transaction().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let updated = transaction
         .execute(
             "UPDATE push_tokens SET user_id = ?1, platform = ?2, updated_at = ?3 WHERE token = ?4",
@@ -5280,7 +5288,7 @@ pub fn store_prekey_bundle(
     }
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "INSERT INTO prekey_bundles
@@ -5354,7 +5362,7 @@ pub fn get_prekey_bundle(
                 kyber_public_key, expires_at, signed_prekey_secret_enc
          FROM prekey_bundles WHERE user_id = ?1 AND expires_at > ?2
          ORDER BY created_at DESC LIMIT 1",
-            params![user_id, chrono::Utc::now().timestamp_millis()],
+            params![user_id, crate::unix_timestamp_millis()],
             |row| {
                 Ok((
                     row.get(0)?,
@@ -5382,7 +5390,7 @@ pub fn get_mailbox_peer_x25519_identities(
 ) -> Result<Vec<(String, Vec<u8>)>, String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let mut stmt = conn
         .prepare(
             "SELECT DISTINCT bundle.user_id, bundle.identity_x25519_key
@@ -5436,7 +5444,7 @@ pub fn consume_one_time_prekey(
                     let updated_json =
                         serde_json::to_string(&prekeys).map_err(|e| e.to_string())?;
 
-                    let now = chrono::Utc::now().timestamp_millis();
+                    let now = crate::unix_timestamp_millis();
                     conn.execute(
                         "UPDATE prekey_bundles SET one_time_prekeys_json = ?1, updated_at = ?2 WHERE user_id = ?3",
                         params![updated_json, now, user_id],
@@ -5813,7 +5821,7 @@ pub fn publish_prekey_bundle_to_dht(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let publication_id = uuid::Uuid::new_v4().to_string();
 
     conn.execute(
@@ -5832,7 +5840,7 @@ pub fn get_prekey_bundle_by_dht_key(dht_key: &str) -> Result<Option<String>, Str
 
     let result = conn.query_row(
         "SELECT bundle_id FROM prekey_bundle_publications WHERE dht_key = ?1 AND expires_at > ?2",
-        params![dht_key, chrono::Utc::now().timestamp_millis()],
+        params![dht_key, crate::unix_timestamp_millis()],
         |row| row.get(0),
     ).optional().map_err(|e| e.to_string())?;
 
@@ -5899,7 +5907,7 @@ pub fn store_sync_session_keys(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires_at = now + 30 * 24 * 3600 * 1000; // 30 days
 
     conn.execute(
@@ -5930,7 +5938,7 @@ pub fn get_sync_session_keys(
 ) -> Result<Option<(Vec<u8>, Vec<u8>)>, String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     let result = conn
         .query_row(
@@ -6012,7 +6020,7 @@ pub fn supersede_session(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "UPDATE session_keys SET status = 'superseded', rotated_at = ?1 
@@ -6074,7 +6082,7 @@ pub fn supersede_group(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     // Add superseded_by column if not exists
     migrate_add_column(
@@ -6232,7 +6240,7 @@ pub fn edit_message_envelope(
         .map_err(|e| e.to_string())?;
     let (old_ct, _old_nonce) = old.ok_or("Message not found for edit")?;
     let edit_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("INSERT INTO message_edits (edit_id, message_id, editor_id, old_ciphertext, new_ciphertext, new_nonce, edited_at, signature) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", params![edit_id, message_id, editor_id, old_ct, new_ciphertext.clone(), new_nonce.clone(), now, signature]).map_err(|e| e.to_string())?;
     conn.execute("UPDATE message_envelopes SET encrypted_payload = ?1, nonce = ?2, updated_at = ?3 WHERE message_id = ?4", params![new_ciphertext, new_nonce, now, message_id]).map_err(|e| e.to_string())?;
     // Stale blind-index entries must not survive an edit; the caller
@@ -6256,7 +6264,7 @@ pub fn delete_message_envelope(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("INSERT OR REPLACE INTO message_deletes (message_id, deleter_id, deleted_at, signature, delete_for_everyone) VALUES (?1,?2,?3,?4,?5)", params![message_id, deleter_id, now, signature, for_everyone as i32]).map_err(|e| e.to_string())?;
     if for_everyone {
         conn.execute("UPDATE message_envelopes SET delivery_status = 'deleted', encrypted_payload = x'', nonce = x'' WHERE message_id = ?1", params![message_id]).map_err(|e| e.to_string())?;
@@ -6304,7 +6312,7 @@ pub fn create_poll(
     }
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("INSERT INTO polls (poll_id, conversation_id, group_id, creator_id, question, options_json, allow_multiple, is_anonymous, is_closed, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,0,?9)", params![poll_id, conversation_id, group_id, creator_id, question, options_json, allow_multiple as i32, is_anonymous as i32, now]).map_err(|e| e.to_string())?;
     log_audit("poll_created", Some(&poll_id), "info").ok();
     Ok(())
@@ -6350,7 +6358,7 @@ pub fn vote_poll(
         }
     }
     let vote_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("INSERT INTO poll_votes (vote_id, poll_id, voter_id, option_index, voted_at, signature) VALUES (?1,?2,?3,?4,?5,?6)", params![vote_id, poll_id, voter_id, option_index, now, signature]).map_err(|e| e.to_string())?;
     Ok(vote_id)
 }
@@ -6408,7 +6416,7 @@ pub fn close_poll(poll_id: &str, closer_id: &str) -> Result<(), String> {
     if creator.as_deref() != Some(closer_id) {
         return Err("Only creator can close poll".into());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "UPDATE polls SET is_closed = 1, closed_at = ?1 WHERE poll_id = ?2",
         params![now, poll_id],
@@ -6462,7 +6470,7 @@ pub fn create_story_with_privacy(
     };
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires = now + 24 * 3600 * 1000;
     // Ensure privacy column exists for old DBs
     migrate_add_column(
@@ -6480,7 +6488,7 @@ pub fn get_active_stories(
 ) -> Result<Vec<(String, String, String, Option<String>, i64, i64)>, String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("DELETE FROM stories WHERE expires_at <= ?1", params![now])
         .map_err(|e| e.to_string())?;
     let mut stmt = conn.prepare("SELECT story_id, creator_id, media_type, caption, created_at, expires_at FROM stories WHERE creator_id = ?1 AND expires_at > ?2 ORDER BY created_at DESC").map_err(|e| e.to_string())?;
@@ -6520,7 +6528,7 @@ pub fn get_all_active_stories() -> Result<
         .0;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("DELETE FROM stories WHERE expires_at <= ?1", params![now])
         .map_err(|e| e.to_string())?;
     migrate_add_column(
@@ -6615,7 +6623,7 @@ pub fn mark_story_viewed(story_id: &str, viewer_id: &str) -> Result<(), String> 
     }
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     // Validate story exists and not expired
     let exists: Option<(String, i64)> = conn
         .query_row(
@@ -6679,7 +6687,7 @@ pub fn mute_story_creator(user_id: &str, creator_id: &str) -> Result<(), String>
     }
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute("INSERT OR REPLACE INTO muted_stories (user_id, muted_creator_id, muted_at) VALUES (?1,?2,?3)", params![user_id, creator_id, now]).map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -6727,7 +6735,7 @@ pub fn create_story_reply(
     }
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     // Validate story exists
     let exists: Option<String> = conn
         .query_row(
@@ -6767,7 +6775,7 @@ pub fn schedule_message(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     if scheduled_at <= now {
         return Err("Scheduled time must be in future".into());
     }
@@ -6777,7 +6785,7 @@ pub fn schedule_message(
 pub fn get_due_scheduled_messages() -> Result<Vec<(String, String, String, Vec<u8>)>, String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let mut stmt = conn.prepare("SELECT scheduled_id, conversation_id, sender_id, plaintext FROM scheduled_messages WHERE status = 'pending' AND scheduled_at <= ?1").map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map(params![now], |r| {
@@ -7119,7 +7127,7 @@ pub fn delete_channel(channel_id: &str, requester_id: &str) -> Result<(), String
     if owner.as_deref() != Some(requester_id) {
         return Err("Only owner can delete channel".to_string());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "UPDATE channels SET is_active=0, updated_at=?1 WHERE channel_id=?2",
         params![now, channel_id],
@@ -7178,7 +7186,7 @@ pub fn store_device_sync_chain(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO device_sync_chains (chain_id, device_id, chain_key, chain_index, root_key, created_at, updated_at)
          VALUES (?1,?2,?3,?4,?5,?6,?6)
@@ -7242,7 +7250,7 @@ pub fn advance_device_chain(device_id: &str) -> Result<Vec<u8>, String> {
     next_chain.copy_from_slice(&okm[..32]);
     let mut msg_key = msg_key;
     msg_key.copy_from_slice(&okm[32..]);
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let updated = tx
         .execute(
             "UPDATE device_sync_chains
@@ -7275,7 +7283,7 @@ pub fn store_device_message(
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let merkle_hash =
         crate::sync::hash_envelope(message_id, encrypted_payload, nonce, sequence_number as u64);
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT OR REPLACE INTO device_messages (envelope_id, device_id, message_id, conversation_id, sender_id, sequence_number, encrypted_payload, nonce, signature, session_key_id, timestamp, merkle_hash, created_at)
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
@@ -7394,7 +7402,7 @@ pub fn save_message_bookmark(
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let saved_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT OR REPLACE INTO saved_messages (saved_id, message_id, user_id, saved_at, folder_id, tags_json, notes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![saved_id, message_id, user_id, now, folder_id, tags, notes],
@@ -7495,7 +7503,7 @@ pub fn create_saved_message_folder(
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let folder_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO saved_message_folders (folder_id, user_id, name, icon, color, is_default, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![folder_id, user_id, name, icon, color, is_default as i64, now, now],
@@ -7548,7 +7556,7 @@ pub fn update_saved_message_folder(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     let mut updates = Vec::new();
     let mut params_vec = Vec::new();
@@ -7615,7 +7623,7 @@ pub fn pin_message(
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let pinned_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT OR REPLACE INTO pinned_messages (pinned_id, conversation_id, message_id, pinned_by, pinned_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![pinned_id, conversation_id, message_id, pinned_by, now, expires_at],
@@ -7643,7 +7651,7 @@ pub fn get_pinned_messages(
     let mut stmt = conn
         .prepare("SELECT pinned_id, message_id, pinned_by, pinned_at, expires_at FROM pinned_messages WHERE conversation_id = ?1 AND (expires_at IS NULL OR expires_at > ?2) ORDER BY pinned_at DESC")
         .map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let rows = stmt
         .query_map(params![conversation_id, now], |r| {
             Ok((
@@ -7670,7 +7678,7 @@ pub fn create_message_thread(
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let thread_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO message_threads (thread_id, root_message_id, conversation_id, title, participant_count, last_activity_at, is_archived, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 1, ?5, 0, ?5, ?5)",
         params![thread_id, root_message_id, conversation_id, title, now],
@@ -7694,7 +7702,7 @@ pub fn add_message_to_thread(
 ) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     // Get next sequence number
     let seq: i64 = conn
@@ -7790,7 +7798,7 @@ pub fn get_thread_for_message(message_id: &str) -> Result<Option<String>, String
 pub fn archive_thread(thread_id: &str) -> Result<(), String> {
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "UPDATE message_threads SET is_archived = 1, updated_at = ?1 WHERE thread_id = ?2",
         params![now, thread_id],
@@ -7821,7 +7829,7 @@ pub fn create_search_filter(
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let filter_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     conn.execute(
         "INSERT INTO search_filters (filter_id, user_id, name, query, conversation_id, sender_id, media_types_json, date_from, date_to, has_media, has_links, has_polls, is_pinned, is_saved, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![filter_id, user_id, name, query, conversation_id, sender_id, media_types, date_from, date_to, has_media, has_links, has_polls, is_pinned, is_saved, now],
@@ -7961,7 +7969,7 @@ pub fn search_messages_advanced(
     if let Some(pinned) = is_pinned {
         if pinned {
             conditions.push("EXISTS (SELECT 1 FROM pinned_messages pm WHERE pm.message_id = message_envelopes.message_id AND (pm.expires_at IS NULL OR pm.expires_at > ?))".to_string());
-            params.push(Box::new(chrono::Utc::now().timestamp_millis()));
+            params.push(Box::new(crate::unix_timestamp_millis()));
         }
     }
 
@@ -8067,12 +8075,12 @@ mod tests {
         );
 
         let pairing_id = uuid::Uuid::new_v4().to_string();
-        let expiry = chrono::Utc::now().timestamp_millis() + 60_000;
+        let expiry = crate::unix_timestamp_millis() + 60_000;
         claim_device_pairing_id(&pairing_id, expiry).unwrap();
         assert!(claim_device_pairing_id(&pairing_id, expiry).is_err());
         assert!(claim_device_pairing_id(
             &uuid::Uuid::new_v4().to_string(),
-            chrono::Utc::now().timestamp_millis() - 1
+            crate::unix_timestamp_millis() - 1
         )
         .is_err());
     }
@@ -9126,7 +9134,7 @@ mod tests {
 
         // Need message_envelopes rows for foreign-key target; insert via helper
         let conn = DB.get().unwrap().lock().unwrap();
-        let ts = chrono::Utc::now().timestamp_millis();
+        let ts = crate::unix_timestamp_millis();
         // Ensure conversation row exists for FK
         let _ = conn.execute(
             "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at) VALUES ('conv_bob', 'bob', ?1)",
@@ -9205,7 +9213,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_conv.db").to_string_lossy().to_string());
         let conn = DB.get().unwrap().lock().unwrap();
-        let ts = chrono::Utc::now().timestamp_millis();
+        let ts = crate::unix_timestamp_millis();
         for conv in ["conv_alice", "conv_bob"] {
             let _ = conn.execute(
                 "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at) VALUES (?1, ?2, ?3)",
@@ -9245,7 +9253,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("fts_privacy.db").to_string_lossy().to_string());
         let conn = DB.get().unwrap().lock().unwrap();
-        let ts = chrono::Utc::now().timestamp_millis();
+        let ts = crate::unix_timestamp_millis();
         conn.execute(
             "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at) VALUES ('conv_fts', 'peer_fts', ?1)",
             rusqlite::params![ts],

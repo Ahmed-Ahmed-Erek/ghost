@@ -29,7 +29,7 @@ pub async fn store_pending_pairing_key(pairing_id: &str, secret: [u8; 32]) -> Re
         return Err("pairingId is invalid".into());
     }
     let mut pending = PENDING_PAIRING_KEYS.lock().await;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     pending.retain(|_, key| key.expires_at_ms > now);
     pending.insert(
         pairing_id.to_string(),
@@ -43,7 +43,7 @@ pub async fn store_pending_pairing_key(pairing_id: &str, secret: [u8; 32]) -> Re
 
 pub async fn pending_pairing_secret(pairing_id: &str) -> Option<Zeroizing<[u8; 32]>> {
     let mut pending = PENDING_PAIRING_KEYS.lock().await;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     pending.retain(|_, key| key.expires_at_ms > now);
     pending
         .get(pairing_id)
@@ -368,7 +368,7 @@ pub fn generate_hybrid_ghost_link(
         return Err("ML-DSA-65 identity public key has an invalid length".into());
     }
     decode_b64url_maybe_standard(identity.ephemeral_key)?;
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = crate::unix_timestamp_millis();
     let link = GhostLink {
         device_id: identity.device_id.to_string(),
         pub_key: identity.ed_public_key.to_string(),
@@ -460,7 +460,7 @@ pub fn parse_ghost_link(input: &str) -> Result<GhostLink, String> {
     let timestamp: i64 = map
         .get("timestamp")
         .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
+        .unwrap_or_else(|| crate::unix_timestamp_millis());
 
     if device_id.is_empty() {
         return Err("deviceId missing in ghost_link".into());
@@ -503,7 +503,7 @@ pub fn claim_pairing_id(pairing_id: &str) -> Result<(), String> {
     let mut claimed = CLAIMED_PAIRING_IDS
         .lock()
         .map_err(|_| "pairing replay guard is unavailable".to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     claimed.retain(|_, timestamp| now.saturating_sub(*timestamp) <= 10 * 60 * 1000);
     if claimed.contains_key(pairing_id) {
         return Err("ghost_link pairing code was already used".into());
@@ -522,7 +522,7 @@ pub fn verify_ghost_link(link: &GhostLink, _allow_unsigned: bool) -> Result<(), 
         return Err("ghost_link signature missing — pairing requires signed QR".into());
     }
     // Pairing links expire quickly so leaked QR images have a short useful life.
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     if link.timestamp > now + 5 * 60 * 1000 {
         return Err("ghost_link timestamp in future — clock skew".into());
     }
@@ -634,7 +634,7 @@ mod tests {
             signature: String::new(),
             ml_dsa_signature: String::new(),
             device_name: "Mismatched".to_string(),
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: crate::unix_timestamp_millis(),
         };
         let data = signing_data(&link);
         link.signature = general_purpose::URL_SAFE_NO_PAD.encode(sk.sign(&data).to_bytes());

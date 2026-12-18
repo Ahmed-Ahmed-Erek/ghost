@@ -88,7 +88,7 @@ pub fn create_bot(
         rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut bytes);
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
     });
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let commands_json = "[]".to_string();
 
     let conn = crate::db::get_db().ok_or("Database not initialized".to_string())?;
@@ -126,7 +126,7 @@ pub fn delete_bot(bot_id: String, actor_id: &str) -> Result<(), String> {
     let changed = conn
         .execute(
             "UPDATE bots SET is_active=0, updated_at=?1 WHERE bot_id=?2 AND owner_id=?3",
-            params![chrono::Utc::now().timestamp_millis(), bot_id, actor_id],
+            params![crate::unix_timestamp_millis(), bot_id, actor_id],
         )
         .map_err(|e| e.to_string())?;
     if changed == 0 {
@@ -207,7 +207,7 @@ pub fn set_bot_commands(
     let changed = conn
         .execute(
             "UPDATE bots SET commands_json=?1, updated_at=?2 WHERE bot_id=?3 AND owner_id=?4 AND is_active=1",
-            params![json, chrono::Utc::now().timestamp_millis(), bot_id, actor_id],
+            params![json, crate::unix_timestamp_millis(), bot_id, actor_id],
         )
         .map_err(|e| e.to_string())?;
     if changed == 0 {
@@ -240,7 +240,7 @@ pub fn grant_bot_permission(
     }
     conn.execute(
         "INSERT OR REPLACE INTO bot_permissions (bot_id, user_id, permission, granted_at) VALUES (?1, ?2, ?3, ?4)",
-        params![bot_id.trim(), user_id.trim(), permission.trim(), chrono::Utc::now().timestamp_millis()],
+        params![bot_id.trim(), user_id.trim(), permission.trim(), crate::unix_timestamp_millis()],
     )
     .map_err(|e| e.to_string())?;
     Ok(())
@@ -390,7 +390,7 @@ pub fn handle_bot_message(
     }
 
     let message_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     {
         let conn = crate::db::get_db().ok_or("Database not initialized".to_string())?;
         let conn = conn.lock().map_err(|e| e.to_string())?;
@@ -449,7 +449,7 @@ pub async fn handle_bot_message_async(
             "senderId": sender_id,
             "text": text,
             "messageId": msg_id,
-            "timestamp": chrono::Utc::now().timestamp_millis(),
+            "timestamp": crate::unix_timestamp_millis(),
         })
         .to_string()
         .into_bytes();

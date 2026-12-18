@@ -121,7 +121,7 @@ impl MediaAttachment {
             signature: Vec::new(),
             download_url: None,
             status: "pending".to_string(),
-            created_at: chrono::Utc::now().timestamp_millis(),
+            created_at: crate::unix_timestamp_millis(),
             delivered_at: None,
             thumbnail: None,
             width: None,
@@ -167,14 +167,14 @@ impl MediaProgress {
             total_bytes,
             percentage: 0,
             status: "uploading".to_string(),
-            updated_at: chrono::Utc::now().timestamp_millis(),
+            updated_at: crate::unix_timestamp_millis(),
         }
     }
 
     pub fn update(&mut self, bytes_sent: u64) {
         self.bytes_sent = bytes_sent;
         self.percentage = ((bytes_sent as f64 / self.total_bytes as f64) * 100.0) as u8;
-        self.updated_at = chrono::Utc::now().timestamp_millis();
+        self.updated_at = crate::unix_timestamp_millis();
     }
 }
 
@@ -211,11 +211,11 @@ impl Group {
             owner_id,
             avatar: None,
             member_count: 1,
-            created_at: chrono::Utc::now().timestamp_millis(),
-            updated_at: chrono::Utc::now().timestamp_millis(),
+            created_at: crate::unix_timestamp_millis(),
+            updated_at: crate::unix_timestamp_millis(),
             is_active: true,
             group_key_id: uuid::Uuid::new_v4().to_string(),
-            group_key_rotation: chrono::Utc::now().timestamp_millis() + (7 * 24 * 3600 * 1000), // 7 days
+            group_key_rotation: crate::unix_timestamp_millis() + (7 * 24 * 3600 * 1000), // 7 days
         }
     }
 }
@@ -272,14 +272,14 @@ impl GroupKey {
             group_id,
             key_material: Vec::new(),
             version: 1,
-            created_at: chrono::Utc::now().timestamp_millis(),
-            expires_at: chrono::Utc::now().timestamp_millis() + (30 * 24 * 3600 * 1000), // 30 days
+            created_at: crate::unix_timestamp_millis(),
+            expires_at: crate::unix_timestamp_millis() + (30 * 24 * 3600 * 1000), // 30 days
             creator_id,
         }
     }
 
     pub fn is_expired(&self) -> bool {
-        chrono::Utc::now().timestamp_millis() > self.expires_at
+        crate::unix_timestamp_millis() > self.expires_at
     }
 }
 
@@ -363,7 +363,7 @@ impl Reaction {
             message_id,
             user_id,
             emoji,
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: crate::unix_timestamp_millis(),
         }
     }
 }
@@ -392,7 +392,7 @@ impl Reply {
             replied_to_message_id,
             replied_to_sender,
             replied_to_content_preview,
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: crate::unix_timestamp_millis(),
         }
     }
 }
@@ -431,7 +431,7 @@ impl MessageTimer {
     }
 
     pub fn is_expired(&self, created_at: i64) -> bool {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let ttl = self.to_milliseconds();
         (now - created_at) as u64 > ttl
     }
@@ -452,7 +452,7 @@ pub struct DisappearingMessage {
 
 impl DisappearingMessage {
     pub fn new(message_id: String, conversation_id: String, timer: MessageTimer) -> Self {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let ttl = timer.to_milliseconds() as i64;
         Self {
             message_id,
@@ -467,12 +467,12 @@ impl DisappearingMessage {
     }
 
     pub fn should_delete(&self) -> bool {
-        chrono::Utc::now().timestamp_millis() > self.expires_at
+        crate::unix_timestamp_millis() > self.expires_at
     }
 
     pub fn mark_viewed(&mut self) {
         self.is_viewed = true;
-        self.viewed_at = Some(chrono::Utc::now().timestamp_millis());
+        self.viewed_at = Some(crate::unix_timestamp_millis());
     }
 }
 
@@ -492,7 +492,7 @@ pub struct TypingIndicator {
 
 impl TypingIndicator {
     pub fn new(conversation_id: String, user_id: String) -> Self {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         Self {
             indicator_id: uuid::Uuid::new_v4().to_string(),
             conversation_id,
@@ -503,7 +503,7 @@ impl TypingIndicator {
     }
 
     pub fn is_expired(&self) -> bool {
-        chrono::Utc::now().timestamp_millis() > self.expires_at
+        crate::unix_timestamp_millis() > self.expires_at
     }
 }
 
@@ -599,8 +599,8 @@ mod tests {
             user_id: "user-456".to_string(),
             display_name: "John".to_string(),
             role: GroupRole::Member,
-            joined_at: chrono::Utc::now().timestamp_millis(),
-            last_seen: chrono::Utc::now().timestamp_millis(),
+            joined_at: crate::unix_timestamp_millis(),
+            last_seen: crate::unix_timestamp_millis(),
             is_active: true,
         };
 

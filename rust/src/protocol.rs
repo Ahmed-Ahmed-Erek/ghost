@@ -289,7 +289,7 @@ impl SealedWireEnvelope {
     pub const MAX_TTL_MS: i64 = 5 * 60 * 1000;
 
     pub fn validate(&self) -> Result<(), String> {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         if self.version != Self::VERSION {
             return Err("Unsupported sealed envelope version".to_string());
         }

@@ -165,7 +165,7 @@ fn ensure_payments_table() -> Result<(), String> {
     }
     // Backfill expiry for legacy rows that predate expires_at.
     {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         conn.execute(
             "UPDATE payments SET expires_at=?1 WHERE expires_at=0 OR expires_at IS NULL",
             params![now + INVOICE_TTL_MILLIS],
@@ -244,7 +244,7 @@ pub fn create_invoice_with_options(
     }
     let invoice_id = format!("inv_{}", uuid::Uuid::new_v4());
     let payment_id = format!("pay_{}", uuid::Uuid::new_v4());
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires_at = now + ttl;
     // sender unknown until payer attaches.
     let sender_placeholder = "pending_payer".to_string();
@@ -271,7 +271,7 @@ pub fn pay_invoice(invoice_id: String, sender_id: String) -> Result<Payment, Str
     if invoice_id.is_empty() || sender_id.is_empty() {
         return Err("invoice_id and sender_id required".to_string());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let conn = crate::db::get_db().ok_or("Database not initialized".to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     sweep_expired(&conn, now);
@@ -401,7 +401,7 @@ pub fn confirm_settlement(invoice_id: String, recipient_id: String) -> Result<Pa
     if invoice_id.is_empty() || recipient_id.is_empty() {
         return Err("invoice_id and recipient_id required".to_string());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let conn = crate::db::get_db().ok_or("Database not initialized".to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     sweep_expired(&conn, now);
@@ -512,7 +512,7 @@ pub fn settlement_instructions(invoice_id: String) -> Result<String, String> {
 pub fn get_payment_history(user_id: Option<String>, limit: i64) -> Result<Vec<Payment>, String> {
     ensure_payments_table()?;
     let lim = limit.clamp(1, 100);
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let conn = crate::db::get_db().ok_or("Database not initialized".to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     sweep_expired(&conn, now);
@@ -555,7 +555,7 @@ pub fn get_payment_by_invoice(invoice_id: String) -> Result<Option<Payment>, Str
     if invoice_id.is_empty() {
         return Err("invoice_id cannot be empty".to_string());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let conn = crate::db::get_db().ok_or("Database not initialized".to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     sweep_expired(&conn, now);

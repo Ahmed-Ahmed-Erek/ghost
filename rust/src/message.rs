@@ -56,7 +56,7 @@ impl MessageEnvelope {
             sender_id,
             recipient_id,
             conversation_id,
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: crate::unix_timestamp_millis(),
             sequence_number: 0,
             encrypted_payload,
             nonce,
@@ -80,7 +80,7 @@ impl MessageEnvelope {
 
     /// Check if message is recent (not replayed)
     pub fn is_recent(&self, max_age_seconds: i64) -> bool {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let age_ms = now - self.timestamp;
         age_ms >= 0 && age_ms <= (max_age_seconds * 1000)
     }
@@ -121,8 +121,8 @@ impl SessionKey {
             session_id: uuid::Uuid::new_v4().to_string(),
             sender_id,
             recipient_id,
-            created_at: chrono::Utc::now().timestamp_millis(),
-            expires_at: chrono::Utc::now().timestamp_millis() + (24 * 3600 * 1000), // 24 hours
+            created_at: crate::unix_timestamp_millis(),
+            expires_at: crate::unix_timestamp_millis() + (24 * 3600 * 1000), // 24 hours
             rotated_at: None,
             root_key: Vec::new(),
             chain_key: Vec::new(),
@@ -132,7 +132,7 @@ impl SessionKey {
     }
 
     pub fn is_expired(&self) -> bool {
-        chrono::Utc::now().timestamp_millis() > self.expires_at
+        crate::unix_timestamp_millis() > self.expires_at
     }
 
     pub fn is_active(&self) -> bool {
@@ -257,7 +257,7 @@ pub struct OfflineQueueEntry {
 
 impl OfflineQueueEntry {
     pub fn new(message_id: String, conversation_id: String, envelope: MessageEnvelope) -> Self {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         Self {
             queue_id: uuid::Uuid::new_v4().to_string(),
             message_id,
@@ -275,7 +275,7 @@ impl OfflineQueueEntry {
     pub fn should_retry(&self, max_retries: u32) -> bool {
         self.retry_count < max_retries
             && self.status == "pending"
-            && chrono::Utc::now().timestamp_millis() >= self.next_retry_at
+            && crate::unix_timestamp_millis() >= self.next_retry_at
     }
 }
 
@@ -317,7 +317,7 @@ impl Conversation {
             is_muted: false,
             notification_level: "all".to_string(),
             encryption_level: "e2e".to_string(),
-            created_at: chrono::Utc::now().timestamp_millis(),
+            created_at: crate::unix_timestamp_millis(),
             updated_at: None,
         }
     }
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn test_session_key_expiry() {
         let mut key = SessionKey::new("sender".to_string(), "recipient".to_string());
-        key.expires_at = chrono::Utc::now().timestamp_millis() - 1000; // Expired
+        key.expires_at = crate::unix_timestamp_millis() - 1000; // Expired
 
         assert!(key.is_expired());
         assert!(!key.is_active());

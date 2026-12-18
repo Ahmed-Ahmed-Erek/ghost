@@ -32,7 +32,7 @@ fn merge_records(
     records: impl IntoIterator<Item = Vec<u8>>,
     slot: &[u8; 32],
 ) -> Result<DhtMailboxRecord, String> {
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let mut envelopes = HashMap::new();
     let mut receipts = HashMap::new();
 
@@ -163,7 +163,7 @@ async fn publish_merged_record(
             "Merged mailbox record exceeds {MAX_ENVELOPES_PER_DHT_RECORD} pending messages"
         ));
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires_at = active_record_expiry(record)
         .ok_or_else(|| "Mailbox record has no unexpired envelopes".to_string())?;
     let ttl_ms = expires_at.saturating_sub(now);

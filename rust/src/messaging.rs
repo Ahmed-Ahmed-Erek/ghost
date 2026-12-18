@@ -4,7 +4,6 @@
 use crate::db::{get_db, log_audit};
 use crate::message::{MessageEnvelope, ReceiptType};
 use anyhow::{anyhow, Result};
-use chrono::Utc;
 use rusqlite::{params, OptionalExtension};
 use std::sync::{Arc, Mutex};
 
@@ -36,7 +35,7 @@ impl OfflineMessageQueueManager {
 
         let queue_id = uuid::Uuid::new_v4().to_string();
         let envelope_json = serde_json::to_vec(envelope)?;
-        let now = Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let next_retry = now;
 
         conn.execute(
@@ -133,7 +132,7 @@ impl OfflineMessageQueueManager {
         let mut conn = self.db.lock().map_err(|e| anyhow!(e.to_string()))?;
         let tx = conn.transaction()?;
 
-        let now = Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
 
         let candidates = {
             let mut stmt = tx.prepare(
@@ -199,7 +198,7 @@ impl OfflineMessageQueueManager {
     pub fn cleanup_old_messages(&self, days: i64) -> Result<usize> {
         let conn = self.db.lock().map_err(|e| anyhow!(e.to_string()))?;
 
-        let cutoff = Utc::now().timestamp_millis() - (days * 24 * 3600 * 1000);
+        let cutoff = crate::unix_timestamp_millis() - (days * 24 * 3600 * 1000);
 
         let rows_deleted = conn
             .execute(
@@ -278,7 +277,7 @@ impl DeliveryReceiptManager {
         let mut conn = self.db.lock().map_err(|e| anyhow!(e.to_string()))?;
 
         let receipt_id = uuid::Uuid::new_v4().to_string();
-        let now = Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let receipt_type_str = receipt_type.to_string();
         let status_str = match receipt_type {
             ReceiptType::Delivered => "delivered",
@@ -346,7 +345,7 @@ impl DeliveryReceiptManager {
     pub fn mark_as_read(&self, conversation_id: &str, user_id: &str) -> Result<u32> {
         let conn = self.db.lock().map_err(|e| anyhow!(e.to_string()))?;
 
-        let now = Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
 
         let rows_updated = conn
             .execute(
