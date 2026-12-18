@@ -16,7 +16,7 @@ fn envelope(expires_at_ms: i64) -> SealedWireEnvelope {
 
 #[test]
 fn sealed_v1_wire_envelope_round_trips_with_bounded_fields() {
-    let expires_at = chrono::Utc::now().timestamp_millis() + 60_000;
+    let expires_at = ghost_sovereign_core::unix_timestamp_millis() + 60_000;
     let original = envelope(expires_at);
     let encoded = original.encode().expect("valid envelope should encode");
     let decoded = SealedWireEnvelope::decode(&encoded).expect("valid envelope should decode");
@@ -27,10 +27,10 @@ fn sealed_v1_wire_envelope_round_trips_with_bounded_fields() {
 
 #[test]
 fn sealed_v1_wire_codec_rejects_expired_or_oversized_envelopes() {
-    let expired = envelope(chrono::Utc::now().timestamp_millis() - 1);
+    let expired = envelope(ghost_sovereign_core::unix_timestamp_millis() - 1);
     assert!(expired.encode().is_err());
 
-    let mut oversized = envelope(chrono::Utc::now().timestamp_millis() + 60_000);
+    let mut oversized = envelope(ghost_sovereign_core::unix_timestamp_millis() + 60_000);
     oversized.delivery_token = vec![0; SealedWireEnvelope::MAX_TOKEN_BYTES + 1];
     assert!(oversized.encode().is_err());
 }
