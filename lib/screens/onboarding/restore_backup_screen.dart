@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -69,14 +70,16 @@ class _RestoreBackupScreenState extends ConsumerState<RestoreBackupScreen> {
 
       _passphraseController.clear();
       _profilePinController.clear();
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) => const LockScreen(
-            initiallyLocked: false,
-            child: HomeShell(),
+      unawaited(
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (_) => const LockScreen(
+              initiallyLocked: false,
+              child: HomeShell(),
+            ),
           ),
+          (_) => false,
         ),
-        (_) => false,
       );
     } catch (error) {
       if (mounted) {
