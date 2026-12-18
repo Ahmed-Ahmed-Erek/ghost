@@ -96,7 +96,7 @@ jobs:
             echo "## Dependency refresh candidate"
             echo
             echo "- Branch: `chore/dependency-refresh-sqlcipher-2026-12-08`"
-            echo "- Cargo lockfile update: attempted with `cargo update`"
+            echo "- Cargo lockfile update: attempted with cargo update"
             echo "- Clippy and Rust regression tests are required before candidate lockfile commit."
             echo "- Audit and advisory/bans/source reports are retained as visible results."
             echo "- No changes are made to the primary PR branch by this workflow."
