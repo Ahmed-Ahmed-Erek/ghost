@@ -12893,7 +12893,6 @@ mod security_regression_tests {
     }
 }
 
-
 #[cfg(test)]
 mod backup_restore_precondition_tests {
     use super::ensure_backup_restore_network_stopped;
