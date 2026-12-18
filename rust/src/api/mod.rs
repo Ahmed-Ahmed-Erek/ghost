@@ -314,7 +314,7 @@ async fn persist_channel_session(session: &HybridGroupSession) -> ApiResult<()> 
         &sealed,
         session.epoch as i64,
         &owner_id,
-        chrono::Utc::now().timestamp_millis(),
+        crate::unix_timestamp_millis(),
     )?;
     Ok(())
 }
@@ -387,7 +387,7 @@ async fn persist_group_session_with_membership(
         &key_id,
         session.epoch,
         &sealed,
-        chrono::Utc::now().timestamp_millis(),
+        crate::unix_timestamp_millis(),
         added_members,
         removed_members,
     )
@@ -654,7 +654,7 @@ async fn add_mls_member(group_id: &str, member_id: &str, display_name: &str) -> 
         member_id,
         display_name,
         "member",
-        chrono::Utc::now().timestamp_millis(),
+        crate::unix_timestamp_millis(),
     )?;
     send_mls_packet(
         member_id,
@@ -768,7 +768,7 @@ async fn receive_mls_group_packet(packet: GroupWirePacket) -> Result<String, Str
                     Ok((group, members, epoch))
                 })?;
             let _ = group;
-            let now = chrono::Utc::now().timestamp_millis();
+            let now = crate::unix_timestamp_millis();
             let key_id = format!("{}-{epoch}", packet.group_id);
             db::create_group(
                 &packet.group_id,
@@ -821,7 +821,7 @@ async fn receive_mls_group_packet(packet: GroupWirePacket) -> Result<String, Str
                 })?;
             let previous: HashSet<String> = previous_members.into_iter().collect();
             let current: HashSet<String> = members.into_iter().collect();
-            let now = chrono::Utc::now().timestamp_millis();
+            let now = crate::unix_timestamp_millis();
             for member_id in current.difference(&previous) {
                 if member_id != &packet.sender_id {
                     db::add_group_member(&packet.group_id, member_id, member_id, "member", now)?;
@@ -872,7 +872,7 @@ async fn receive_mls_group_packet(packet: GroupWirePacket) -> Result<String, Str
                 &message_id,
                 &packet.group_id,
                 &packet.sender_id,
-                chrono::Utc::now().timestamp_millis(),
+                crate::unix_timestamp_millis(),
                 0,
                 None,
                 &message,
@@ -1468,7 +1468,7 @@ async fn prepare_encrypted_message(
     };
 
     let message_id = uuid::Uuid::new_v4().to_string();
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = crate::unix_timestamp_millis();
     if sealed_enabled {
         let token = outbound_sealed_tokens()
             .lock()
@@ -1493,7 +1493,7 @@ async fn prepare_encrypted_message(
             &token,
             &sender_id,
             &recipient_ed25519_pub,
-            chrono::Utc::now().timestamp_millis(),
+            crate::unix_timestamp_millis(),
         )?;
         let recipient_x25519_pub: [u8; 32] = bundle
             .2
@@ -2371,7 +2371,7 @@ pub async fn create_group(group_name: String, member_ids: Vec<String>) -> Result
             .map_err(|error| error.to_string())?;
         Ok::<u64, String>(group.epoch())
     })?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let key_id = format!("{}-1", group_id);
     db::create_group(&group_id, group_name.trim(), &owner_id, &key_id, now)?;
     db::set_group_mls_epoch(&group_id, epoch)?;
@@ -2450,7 +2450,7 @@ pub async fn remove_member(group_id: String, member_id: String) -> Result<(), St
             ))
         })?;
     record_mls_epoch(&group_id, epoch);
-    db::remove_group_member(&group_id, &member_id, chrono::Utc::now().timestamp_millis())?;
+    db::remove_group_member(&group_id, &member_id, crate::unix_timestamp_millis())?;
     for peer_id in remaining_members {
         if peer_id != owner_id {
             send_mls_packet(
@@ -2486,11 +2486,11 @@ pub async fn leave_group(group_id: String) -> Result<(), String> {
         let conn = conn.lock().map_err(|e| e.to_string())?;
         conn.execute(
             "UPDATE groups SET is_active=0, updated_at=?1 WHERE group_id=?2",
-            rusqlite::params![chrono::Utc::now().timestamp_millis(), gid],
+            rusqlite::params![crate::unix_timestamp_millis(), gid],
         )
         .map_err(|e| e.to_string())?;
     }
-    db::remove_group_member(gid, &my_id, chrono::Utc::now().timestamp_millis())?;
+    db::remove_group_member(gid, &my_id, crate::unix_timestamp_millis())?;
     group_sessions().lock().await.remove(gid);
     Ok(())
 }
@@ -2530,7 +2530,7 @@ pub async fn send_group_message(group_id: String, text: String) -> Result<(), St
         &message_id,
         &group_id,
         &local_id,
-        chrono::Utc::now().timestamp_millis(),
+        crate::unix_timestamp_millis(),
         epoch,
         None,
         &message,
@@ -2677,7 +2677,7 @@ pub async fn receive_group_message(payload: Vec<u8>) -> Result<String, String> {
                     return Err("Welcome conflicts with existing group state".to_string());
                 }
             } else {
-                let now = chrono::Utc::now().timestamp_millis();
+                let now = crate::unix_timestamp_millis();
                 let key_id = format!("{}-{}", packet.group_id, welcome.epoch);
                 db::create_group(
                     &packet.group_id,
@@ -2786,7 +2786,7 @@ pub async fn receive_group_message(payload: Vec<u8>) -> Result<String, String> {
             // succeeded and the sender-key state is committed, so the
             // message must still be delivered to the user.
             let stored_id = uuid::Uuid::new_v4().to_string();
-            let received_at = chrono::Utc::now().timestamp_millis();
+            let received_at = crate::unix_timestamp_millis();
             if db::store_group_message(
                 &stored_id,
                 &packet.group_id,
@@ -2839,7 +2839,7 @@ async fn rotate_expired_group_keys() -> Result<(), String> {
         None => return Ok(()), // No profile loaded
     };
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     // Phase 3: legacy sender-key rotation is disabled. MLS groups get
     // post-compromise security from MLS commits (see create_group's
@@ -2854,7 +2854,7 @@ async fn rotate_expired_group_keys() -> Result<(), String> {
         let mut new_key = [0u8; 32];
         OsRng.fill_bytes(&mut new_key);
 
-        let new_key_id = format!("{}-{}", group_id, chrono::Utc::now().timestamp_millis());
+        let new_key_id = format!("{}-{}", group_id, crate::unix_timestamp_millis());
         let next_rotation = now + 7 * 24 * 3600 * 1000; // 7 days
 
         // Store new group key (locks internally, short-lived).
@@ -3286,7 +3286,7 @@ pub async fn init_p2p_node() -> Result<String, String> {
                         log::warn!("Rejecting packet with invalid associated data");
                         continue;
                     }
-                    let now = chrono::Utc::now().timestamp_millis();
+                    let now = crate::unix_timestamp_millis();
                     if packet.timestamp > now + 5 * 60 * 1000
                         || now.saturating_sub(packet.timestamp) > 7 * 24 * 3600 * 1000
                     {
@@ -3443,7 +3443,7 @@ pub async fn init_p2p_node() -> Result<String, String> {
 
                         let timestamp = envelope["timestamp"]
                             .as_i64()
-                            .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
+                            .unwrap_or_else(|| crate::unix_timestamp_millis());
                         let conversation_id = envelope["conversation_id"]
                             .as_str()
                             .unwrap_or(&format!("conv_{}", sender_id))
@@ -3553,7 +3553,7 @@ pub async fn init_p2p_node() -> Result<String, String> {
                                             || live_id.is_empty()
                                             || !(-90.0..=90.0).contains(&latitude)
                                             || !(-180.0..=180.0).contains(&longitude)
-                                            || expires_at <= chrono::Utc::now().timestamp_millis()
+                                            || expires_at <= crate::unix_timestamp_millis()
                                         {
                                             log::warn!(
                                                 "Dropping invalid or expired live-location update"
@@ -4703,7 +4703,7 @@ fn commit_rotation_keys(
     new_root: &[u8; 32],
     new_chain: &[u8; 32],
 ) -> Result<(), String> {
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let storage_key = session_storage_key(local_id, peer_id)?;
     let root_enc = encrypt_payload(&storage_key, new_root, b"ghost:session-root:v1")
         .map_err(|e| e.to_string())?;
@@ -4794,7 +4794,7 @@ async fn initiate_session_rotation_inner(peer_id: &str) -> Result<(String, Vec<u
         sender_id: local_id,
         recipient_id: peer_id.to_string(),
         ephemeral_public: eph_pub.to_vec(),
-        timestamp: chrono::Utc::now().timestamp_millis(),
+        timestamp: crate::unix_timestamp_millis(),
         signature: Vec::new(),
     };
     packet.signature = identity
@@ -4916,7 +4916,7 @@ pub async fn accept_session_rotation(propose_bytes: Vec<u8>) -> Result<Vec<u8>, 
         session_id: session_id.clone(),
         sender_id: local_id,
         recipient_id: packet.sender_id.clone(),
-        timestamp: chrono::Utc::now().timestamp_millis(),
+        timestamp: crate::unix_timestamp_millis(),
         accepted: true,
         signature: Vec::new(),
     };
@@ -5027,7 +5027,7 @@ pub async fn enqueue_message_for_delivery(
 
     // Create unique queue ID
     let queue_id = format!("queue_{}", uuid::Uuid::new_v4());
-    let _timestamp = chrono::Utc::now().timestamp_millis();
+    let _timestamp = crate::unix_timestamp_millis();
 
     // Store queue entry in database (simplified)
     db::log_audit("message_queued", Some(&queue_id), "info")
@@ -5335,7 +5335,7 @@ pub async fn send_media_message(
 
     let media_id = uuid::Uuid::new_v4().to_string();
     let message_id = uuid::Uuid::new_v4().to_string();
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = crate::unix_timestamp_millis();
     let sequence_number = db::next_message_sequence(&conversation_id, &sender_id)?;
 
     // Build media metadata JSON
@@ -5552,7 +5552,7 @@ pub async fn process_incoming_media(envelope_json: String) -> Result<(), String>
         download_url: None,
         status: "received".to_string(),
         created_at: timestamp,
-        delivered_at: Some(chrono::Utc::now().timestamp_millis()),
+        delivered_at: Some(crate::unix_timestamp_millis()),
         thumbnail: None,
         width: media_meta["width"].as_u64().map(|v| v as u32),
         height: media_meta["height"].as_u64().map(|v| v as u32),
@@ -5729,7 +5729,7 @@ pub async fn process_incoming_location(envelope_json: String) -> Result<(), Stri
             "",
             "received",
             timestamp,
-            chrono::Utc::now().timestamp_millis(),
+            crate::unix_timestamp_millis(),
             Vec::<u8>::new(),
             0,
             0,
@@ -5772,7 +5772,7 @@ pub async fn send_location_message(
         .ok_or_else(|| "Session key not found".to_string())?;
 
     let message_id = uuid::Uuid::new_v4().to_string();
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = crate::unix_timestamp_millis();
     let sequence_number = db::next_message_sequence(&conversation_id, &sender_id)?;
 
     let location_data = serde_json::json!({
@@ -5885,7 +5885,7 @@ pub async fn send_live_location_update(
     if !(-90.0..=90.0).contains(&latitude) || !(-180.0..=180.0).contains(&longitude) {
         return Err("Invalid coordinates".to_string());
     }
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let duration_ms = i64::try_from(duration_ms)
         .map_err(|_| "Live-location duration is too large".to_string())?;
     let expires_at_ms = now
@@ -6287,7 +6287,7 @@ async fn send_fcm_notification(
         "data": {
             "type": wakeup_type,
             "wakeup": "1",
-            "timestamp": chrono::Utc::now().timestamp_millis().to_string(),
+            "timestamp": crate::unix_timestamp_millis().to_string(),
         },
         "priority": "high",
         "content_available": true,
@@ -6341,7 +6341,7 @@ async fn send_apns_notification(
         },
         "type": wakeup_type,
         "wakeup": "1",
-        "timestamp": chrono::Utc::now().timestamp_millis(),
+        "timestamp": crate::unix_timestamp_millis(),
     });
 
     let url = format!("{}/{}", base_url.trim_end_matches('/'), token);
@@ -6367,10 +6367,9 @@ async fn send_apns_notification(
 }
 
 fn generate_apns_jwt(team_id: &str, key_id: &str, private_key_pem: &str) -> Result<String, String> {
-    use chrono::Utc;
     use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 
-    let now = Utc::now().timestamp() as usize;
+    let now = (crate::unix_timestamp_millis() / 1000) as usize;
     let claims = serde_json::json!({
         "iss": team_id,
         "iat": now,
@@ -6499,13 +6498,15 @@ pub async fn generate_prekey_bundle(
         .and_then(|guard| guard.clone())
         .ok_or_else(|| "Profile is locked. Unlock the profile first.".to_string())?;
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires_at = now + (expires_in_days as i64) * 24 * 3600 * 1000;
     let bundle_id = uuid::Uuid::new_v4().to_string();
 
     // Generate signed prekey
     let mut rng = rand::rngs::OsRng;
-    let signed_prekey = x25519_dalek::StaticSecret::random_from_rng(&mut rng);
+    let mut signed_prekey_seed = Zeroizing::new([0u8; 32]);
+    rng.fill_bytes(&mut signed_prekey_seed[..]);
+    let signed_prekey = x25519_dalek::StaticSecret::from(*signed_prekey_seed);
     let signed_prekey_public = x25519_dalek::PublicKey::from(&signed_prekey)
         .to_bytes()
         .to_vec();
@@ -6525,7 +6526,9 @@ pub async fn generate_prekey_bundle(
     let mut one_time_prekeys = Vec::new();
     let mut one_time_prekeys_json = Vec::new();
     for _ in 0..num_one_time_prekeys {
-        let otp = x25519_dalek::StaticSecret::random_from_rng(&mut rng);
+        let mut otp_seed = Zeroizing::new([0u8; 32]);
+        rng.fill_bytes(&mut otp_seed[..]);
+        let otp = x25519_dalek::StaticSecret::from(*otp_seed);
         let otp_public = x25519_dalek::PublicKey::from(&otp).to_bytes().to_vec();
         let prekey_id = uuid::Uuid::new_v4().to_string();
 
@@ -6909,7 +6912,7 @@ pub async fn respond_hybrid_x3dh_session(
     )
     .map_err(|e| e.to_string())?;
     // Persist the agreed root encrypted-at-rest under the initiator's id.
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires_at = now + 30 * 24 * 3600 * 1000;
     let storage_key = session_storage_key(&local_user_id, &peer_id)?;
     let root_enc =
@@ -6964,7 +6967,7 @@ pub async fn add_reaction(message_id: String, emoji: String) -> Result<String, S
         .0;
 
     let reaction_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     let conn = crate::db::get_db().ok_or("Database not initialized")?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
@@ -7068,7 +7071,7 @@ pub async fn create_reply(
     }
 
     let reply_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     let conn = crate::db::get_db().ok_or("Database not initialized")?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
@@ -7144,7 +7147,7 @@ pub fn set_disappearing_timer(conversation_id: String, timer_ms: i64) -> Result<
     conn.execute(
         "INSERT OR REPLACE INTO disappearing_messages_config (conversation_id, timer_ms, created_at)
          VALUES (?1, ?2, ?3)",
-        rusqlite::params![conversation_id, timer_ms, chrono::Utc::now().timestamp_millis()],
+        rusqlite::params![conversation_id, timer_ms, crate::unix_timestamp_millis()],
     ).map_err(|e| e.to_string())?;
 
     Ok(())
@@ -7187,7 +7190,7 @@ pub fn mark_disappearing_message_viewed(message_id: String) -> Result<(), String
 
     let conn = crate::db::get_db().ok_or("Database not initialized")?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     conn.execute(
         "UPDATE disappearing_messages SET is_viewed = 1, viewed_at = ?1 WHERE message_id = ?2",
@@ -7221,7 +7224,7 @@ pub fn start_typing(conversation_id: String) -> Result<(), String> {
         .0;
 
     let indicator_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let expires_at = now + 10_000; // 10 seconds
 
     let conn = crate::db::get_db().ok_or("Database not initialized")?;
@@ -7285,7 +7288,7 @@ pub async fn get_typing_indicators(
 
     let rows = stmt
         .query_map(
-            rusqlite::params![conversation_id, chrono::Utc::now().timestamp_millis()],
+            rusqlite::params![conversation_id, crate::unix_timestamp_millis()],
             |row| {
                 Ok((
                     row.get(0)?,
@@ -7650,7 +7653,7 @@ pub async fn send_sync_batch(
         "type": "sync_batch",
         "sessionId": session_id,
         "messages": messages,
-        "timestamp": chrono::Utc::now().timestamp_millis(),
+        "timestamp": crate::unix_timestamp_millis(),
         "merkleRoot": merkle_b64,
     });
     let plaintext = Zeroizing::new(serde_json::to_vec(&payload_json).map_err(|e| e.to_string())?);
@@ -7910,7 +7913,7 @@ pub async fn publish_contact_info(fingerprint: String) -> Result<String, String>
     let contact_info = serde_json::json!({
         "peer_id": local_id,
         "fingerprint": fingerprint,
-        "published_at": chrono::Utc::now().timestamp_millis(),
+        "published_at": crate::unix_timestamp_millis(),
     });
 
     let record_key = kad::RecordKey::new(&dht_key);
@@ -8035,9 +8038,8 @@ fn verify_device_link_request(request: &DeviceLinkRequest, pairing_id: &str) -> 
         || request.pairing_id != pairing_id
         || request.requester_id.trim().is_empty()
         || request.requester_ml_dsa_generation == 0
-        || request.timestamp > chrono::Utc::now().timestamp_millis() + 60_000
-        || chrono::Utc::now()
-            .timestamp_millis()
+        || request.timestamp > crate::unix_timestamp_millis() + 60_000
+        || crate::unix_timestamp_millis()
             .saturating_sub(request.timestamp)
             > DEVICE_LINK_TTL.as_millis() as i64
     {
@@ -8125,7 +8127,9 @@ pub async fn generate_ghost_link(device_name: Option<String>) -> Result<String, 
     GHOST_NODE
         .get()
         .ok_or_else(|| "Initialize the P2P node before generating a pairing QR".to_string())?;
-    let pairing_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+    let mut pairing_seed = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(&mut pairing_seed[..]);
+    let pairing_secret = x25519_dalek::StaticSecret::from(*pairing_seed);
     let pairing_public = x25519_dalek::PublicKey::from(&pairing_secret);
     let x_public_b64 = general_purpose::URL_SAFE_NO_PAD.encode(pairing_public.as_bytes());
     let name = device_name.unwrap_or_else(|| "Ghost".to_string());
@@ -8336,7 +8340,9 @@ pub async fn complete_ghost_pairing(qr_data: String) -> Result<String, String> {
     let node = GHOST_NODE
         .get()
         .ok_or_else(|| "P2P node is not initialized".to_string())?;
-    let local_ephemeral = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+    let mut local_ephemeral_seed = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(&mut local_ephemeral_seed[..]);
+    let local_ephemeral = x25519_dalek::StaticSecret::from(*local_ephemeral_seed);
     let local_ephemeral_secret = Zeroizing::new(local_ephemeral.to_bytes());
     let local_ephemeral_public = general_purpose::URL_SAFE_NO_PAD
         .encode(x25519_dalek::PublicKey::from(&local_ephemeral).as_bytes());
@@ -8362,7 +8368,7 @@ pub async fn complete_ghost_pairing(qr_data: String) -> Result<String, String> {
             .encode(&identity.ml_dsa_public),
         requester_ml_dsa_generation: identity.ml_dsa_generation,
         requester_ephemeral: local_ephemeral_public,
-        timestamp: chrono::Utc::now().timestamp_millis(),
+        timestamp: crate::unix_timestamp_millis(),
         signature: String::new(),
         ml_dsa_signature: String::new(),
     };
@@ -8660,7 +8666,7 @@ pub async fn upgrade_session(
         new_id: new_session_id.clone(),
         upgrade_type: "session".to_string(),
         reason,
-        timestamp: chrono::Utc::now().timestamp_millis(),
+        timestamp: crate::unix_timestamp_millis(),
         upgraded_by: local_id.clone(),
     };
     db::store_upgrade_record(&upgrade)?;
@@ -8702,7 +8708,7 @@ pub async fn upgrade_group(
         new_id: new_group_id.clone(),
         upgrade_type: "group".to_string(),
         reason,
-        timestamp: chrono::Utc::now().timestamp_millis(),
+        timestamp: crate::unix_timestamp_millis(),
         upgraded_by: local_id.clone(),
     };
     db::store_upgrade_record(&upgrade)?;
@@ -8711,7 +8717,7 @@ pub async fn upgrade_group(
     if let Some(members) = new_members {
         for member_id in members {
             if !member_id.trim().is_empty() {
-                let now = chrono::Utc::now().timestamp_millis();
+                let now = crate::unix_timestamp_millis();
                 db::add_group_member(&new_group_id, &member_id, &member_id, "member", now)?;
             }
         }
@@ -9127,7 +9133,7 @@ async fn process_mailbox_payload(payload: &[u8]) -> Result<Option<(String, Vec<u
     let sequence_number = envelope["sequence_number"]
         .as_u64()
         .ok_or_else(|| "Mailbox message has invalid sequence number".to_string())?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     if timestamp > now + 5 * 60 * 1000 || now.saturating_sub(timestamp) > 7 * 24 * 3600 * 1000 {
         return Err("Mailbox message is stale or timestamped in the future".to_string());
     }
@@ -9344,7 +9350,7 @@ pub async fn forward_message(
         .0;
     let c2 = crate::db::get_db().ok_or("DB not init")?;
     let c2 = c2.lock().map_err(|e| e.to_string())?;
-    c2.execute("INSERT INTO message_forwards (forward_id, original_message_id, forwarder_id, target_conversation_id, forwarded_at) VALUES (?1,?2,?3,?4,?5)", rusqlite::params![fid, original_message_id, sender_id, target_conversation_id, chrono::Utc::now().timestamp_millis()]).map_err(|e| e.to_string())?;
+    c2.execute("INSERT INTO message_forwards (forward_id, original_message_id, forwarder_id, target_conversation_id, forwarded_at) VALUES (?1,?2,?3,?4,?5)", rusqlite::params![fid, original_message_id, sender_id, target_conversation_id, crate::unix_timestamp_millis()]).map_err(|e| e.to_string())?;
     Ok(fid)
 }
 #[frb]
@@ -9423,7 +9429,7 @@ pub async fn schedule_message_api(
         return Err("Message content cannot be empty".into());
     }
     let sender_id = local_user_id()?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     if scheduled_at <= now {
         return Err("Scheduled time must be in future".into());
     }
@@ -9538,7 +9544,7 @@ pub async fn set_unread_count(conversation_id: String, count: i64) -> Result<(),
 }
 #[frb]
 pub async fn sweep_expired_messages() -> Result<usize, String> {
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     let conn = crate::db::get_db().ok_or("DB not init")?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let expired: Vec<String> = {
@@ -9685,7 +9691,7 @@ pub async fn save_message_api(message_id: String) -> Result<(), String> {
     let conn = crate::db::get_db().ok_or("DB not init")?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     let sid = uuid::Uuid::new_v4().to_string();
-    conn.execute("INSERT OR IGNORE INTO saved_messages (saved_id, message_id, user_id, saved_at) VALUES (?1,?2,?3,?4)", rusqlite::params![sid, message_id, uid, chrono::Utc::now().timestamp_millis()]).map_err(|e| e.to_string())?;
+    conn.execute("INSERT OR IGNORE INTO saved_messages (saved_id, message_id, user_id, saved_at) VALUES (?1,?2,?3,?4)", rusqlite::params![sid, message_id, uid, crate::unix_timestamp_millis()]).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -9994,7 +10000,7 @@ pub async fn create_channel(
     }
     let channel_id = uuid::Uuid::new_v4().to_string();
     let invite_link = format!("ghost://channel?cid={}", channel_id);
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     // Channel key: 32 random bytes stored encrypted
     let mut key_material = [0u8; 32];
     rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut key_material);
@@ -10103,7 +10109,7 @@ pub async fn subscribe_channel(channel_id: String) -> Result<(), String> {
         &uid,
         &uid,
         "subscriber",
-        chrono::Utc::now().timestamp_millis(),
+        crate::unix_timestamp_millis(),
     )?;
     if let Some(node) = GHOST_NODE.get() {
         let _ = node.subscribe(format!("ghost-channel-{}", cid)).await;
@@ -10135,7 +10141,7 @@ pub async fn unsubscribe_channel(channel_id: String) -> Result<(), String> {
     if cid.is_empty() {
         return Err("Channel ID empty".to_string());
     }
-    db::remove_channel_member(&cid, &uid, chrono::Utc::now().timestamp_millis())?;
+    db::remove_channel_member(&cid, &uid, crate::unix_timestamp_millis())?;
     channel_sessions().lock().await.remove(&cid);
     Ok(())
 }
@@ -10163,7 +10169,7 @@ pub async fn send_channel_message(channel_id: String, text: String) -> Result<St
     let signature = sign_group_bytes(&unsigned)?;
     persist_channel_session(&session).await?;
     let message_id = uuid::Uuid::new_v4().to_string();
-    let ts = chrono::Utc::now().timestamp_millis();
+    let ts = crate::unix_timestamp_millis();
     let seq = db::next_channel_sequence(&channel_id)? as u64;
     let key_id = db::load_channel_key(&channel_id)?
         .map(|(k, _, _)| k)
@@ -10328,7 +10334,7 @@ pub async fn receive_channel_message(payload: Vec<u8>) -> Result<String, String>
             }
             persist_channel_session(&session).await?;
             let stored_id = uuid::Uuid::new_v4().to_string();
-            let received_at = chrono::Utc::now().timestamp_millis();
+            let received_at = crate::unix_timestamp_millis();
             let key_id = db::load_channel_key(&packet.channel_id)?
                 .map(|(k, _, _)| k)
                 .unwrap_or_else(|| format!("{}-{}", packet.channel_id, message.epoch));
@@ -10368,7 +10374,7 @@ pub async fn create_broadcast_list(
         return Err("Broadcast name empty".to_string());
     }
     let bid = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     db::create_broadcast_list(&bid, &name, &owner_id, now)?;
     for rid in recipient_ids
         .iter()
@@ -10394,7 +10400,7 @@ pub async fn send_broadcast_message(broadcast_id: String, text: String) -> Resul
         return Err("Broadcast list has no recipients".to_string());
     }
     let message_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
     // Persist broadcast message
     {
         let conn = crate::db::get_db().ok_or("DB not init".to_string())?;
@@ -10986,7 +10992,7 @@ mod prekey_session_tests {
                     backup_path,
                     "correct horse",
                     |connection| {
-                        let now = chrono::Utc::now().timestamp_millis();
+                        let now = crate::unix_timestamp_millis();
                         connection
                             .execute(
                                 "INSERT INTO session_keys
@@ -11177,7 +11183,7 @@ mod prekey_session_tests {
             (None, None) => Vec::new(),
             _ => panic!("prekey public key and ID must be present together"),
         };
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let bundle = PrekeyBundle {
             bundle_id: uuid::Uuid::new_v4().to_string(),
             identity_key: core_bundle.identity_pk,
@@ -11267,7 +11273,7 @@ mod prekey_session_tests {
                 "INSERT INTO profiles (user_id, display_name, pin_hash, pin_salt,
              ed25519_public, ed25519_private, x25519_public, x25519_private,
              created_at, updated_at) VALUES (?1, 'test', '', '', '', '', '', '', ?2, ?2)",
-                rusqlite::params![user_id, chrono::Utc::now().timestamp_millis()],
+                rusqlite::params![user_id, crate::unix_timestamp_millis()],
             )
             .unwrap();
 
@@ -11312,7 +11318,7 @@ mod prekey_session_tests {
                 "INSERT INTO profiles (user_id, display_name, pin_hash, pin_salt,
              ed25519_public, ed25519_private, x25519_public, x25519_private,
              created_at, updated_at) VALUES (?1, 'test', '', '', '', '', '', '', ?2, ?2)",
-                rusqlite::params![user_id, chrono::Utc::now().timestamp_millis()],
+                rusqlite::params![user_id, crate::unix_timestamp_millis()],
             )
             .unwrap();
 
@@ -11353,7 +11359,7 @@ mod prekey_session_tests {
             std::env::temp_dir().join(format!("ghost_legacy_prekey_{}.db", uuid::Uuid::new_v4()));
         db::test_init_db(db_path.to_string_lossy().to_string());
         let conn = db::get_db().unwrap();
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = crate::unix_timestamp_millis();
         let private_key = [0x55u8; 32];
         let prekey_id = "legacy-otp";
         let otp_json = serde_json::json!([{
@@ -11720,7 +11726,7 @@ pub async fn create_group_call(
     }
 
     let call_id = format!("group_call_{}", uuid::Uuid::new_v4());
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = crate::unix_timestamp_millis();
 
     let session = GroupCallSession {
         call_id: call_id.clone(),
@@ -11792,7 +11798,7 @@ pub async fn join_group_call(call_id: String) -> Result<GroupCallSession, String
         display_name: db::get_contact_name(&local_id)?.unwrap_or_else(|| local_id.clone()),
         tracks: vec![],
         is_host: local_id == session.host_id,
-        joined_at: chrono::Utc::now().timestamp_millis(),
+        joined_at: crate::unix_timestamp_millis(),
     };
 
     let participant_for_signal = participant.clone();
@@ -11849,7 +11855,7 @@ pub async fn leave_group_call(call_id: String) -> Result<(), String> {
         let signal = serde_json::json!({
             "type": "call_ended",
             "callId": call_id,
-            "timestamp": chrono::Utc::now().timestamp_millis(),
+            "timestamp": crate::unix_timestamp_millis(),
         });
         let payload = signal.to_string().into_bytes();
         node.publish(format!("ghost-group-call-{}", session.group_id), payload)
@@ -11865,7 +11871,7 @@ pub async fn leave_group_call(call_id: String) -> Result<(), String> {
             "callId": call_id,
             "participantId": local_id,
             "newHostId": if was_host { Some(session.host_id.clone()) } else { None },
-            "timestamp": chrono::Utc::now().timestamp_millis(),
+            "timestamp": crate::unix_timestamp_millis(),
         });
         let payload = signal.to_string().into_bytes();
         node.publish(format!("ghost-group-call-{}", session.group_id), payload)
@@ -11907,7 +11913,7 @@ pub async fn update_group_call_media(
         "callId": call_id,
         "participantId": local_id,
         "tracks": tracks,
-        "timestamp": chrono::Utc::now().timestamp_millis(),
+        "timestamp": crate::unix_timestamp_millis(),
     });
     let payload = signal.to_string().into_bytes();
     node.publish(format!("ghost-group-call-{}", session.group_id), payload)
@@ -12081,7 +12087,7 @@ pub async fn start_screen_share(
         session_id: format!("screen_{}", uuid::Uuid::new_v4()),
         call_id: call_id.clone(),
         participant_id: local_id.clone(),
-        started_at: chrono::Utc::now().timestamp_millis(),
+        started_at: crate::unix_timestamp_millis(),
         ended_at: None,
         is_active: true,
     };
@@ -12151,7 +12157,7 @@ pub async fn stop_screen_share(call_id: String) -> Result<(), String> {
         "type": "screen_share_stopped",
         "callId": call_id,
         "participantId": local_id,
-        "timestamp": chrono::Utc::now().timestamp_millis(),
+        "timestamp": crate::unix_timestamp_millis(),
     });
     let payload = signal.to_string().into_bytes();
     node.publish(format!("ghost-group-call-{}", session.group_id), payload)
@@ -12190,7 +12196,7 @@ pub async fn end_group_call(call_id: String) -> Result<(), String> {
         "type": "call_ended",
         "callId": call_id,
         "endedBy": local_id,
-        "timestamp": chrono::Utc::now().timestamp_millis(),
+        "timestamp": crate::unix_timestamp_millis(),
     });
     let payload = signal.to_string().into_bytes();
     node.publish(format!("ghost-group-call-{}", session.group_id), payload)
@@ -12516,7 +12522,9 @@ mod security_regression_tests {
 
     fn test_identity() -> IdentityKeypair {
         let signing_key = SigningKey::generate(&mut OsRng);
-        let x_private = x25519_dalek::StaticSecret::random_from_rng(OsRng);
+        let mut x_seed = Zeroizing::new([0u8; 32]);
+        OsRng.fill_bytes(&mut x_seed[..]);
+        let x_private = x25519_dalek::StaticSecret::from(*x_seed);
         let x_public = x25519_dalek::PublicKey::from(&x_private);
         let mut ml_dsa_seed = [0u8; 32];
         OsRng.fill_bytes(&mut ml_dsa_seed);
@@ -12547,7 +12555,7 @@ mod security_regression_tests {
                 .encode(&identity.ml_dsa_public),
             requester_ml_dsa_generation: identity.ml_dsa_generation,
             requester_ephemeral: general_purpose::URL_SAFE_NO_PAD.encode([0x42; 32]),
-            timestamp: chrono::Utc::now().timestamp_millis(),
+            timestamp: crate::unix_timestamp_millis(),
             signature: String::new(),
             ml_dsa_signature: String::new(),
         };
@@ -12579,7 +12587,7 @@ mod security_regression_tests {
             version: 1,
             sender_id: general_purpose::URL_SAFE_NO_PAD.encode(public_key),
             ed25519_pub: public_key,
-            expires_at_ms: chrono::Utc::now().timestamp_millis() + 24 * 60 * 60 * 1000,
+            expires_at_ms: crate::unix_timestamp_millis() + 24 * 60 * 60 * 1000,
             sig_by_identity_key: [0; 64],
         };
         let signature = identity
@@ -12601,7 +12609,7 @@ mod security_regression_tests {
         remaining_uses: u32,
     ) -> Result<Vec<u8>, String> {
         let unsigned = SealedSenderToken {
-            expires_at_ms: chrono::Utc::now().timestamp_millis() + 60_000,
+            expires_at_ms: crate::unix_timestamp_millis() + 60_000,
             remaining_uses,
             signature: [0; 64],
         };
@@ -12668,7 +12676,7 @@ mod security_regression_tests {
         let conversation_id = db::ensure_conversation(
             format!("sealed-sender-{}", uuid::Uuid::new_v4()),
             None,
-            chrono::Utc::now().timestamp_millis(),
+            crate::unix_timestamp_millis(),
         )
         .expect("conversation must be created");
         db::set_conversation_typing_indicators(&conversation_id, false)
@@ -12802,7 +12810,7 @@ mod security_regression_tests {
             identity: &sender,
         })
         .expect("test message should seal");
-        sealed.expires_at_ms = chrono::Utc::now().timestamp_millis() - 1;
+        sealed.expires_at_ms = crate::unix_timestamp_millis() - 1;
         sealed.aad = sealed_aad(&sealed);
         assert!(sealed.validate().is_err());
         assert!(open_sealed_message(&sealed, &recipient_id, &recipient).is_err());
@@ -12825,7 +12833,7 @@ mod security_regression_tests {
             .try_into()
             .expect("test Ed25519 public key must have 32 bytes");
         let sender_id = general_purpose::URL_SAFE_NO_PAD.encode(&test_identity().ed_public);
-        let now_ms = chrono::Utc::now().timestamp_millis();
+        let now_ms = crate::unix_timestamp_millis();
         assert!(
             verify_sealed_delivery_token(&[], &sender_id, &recipient_public, now_ms)
                 .await
