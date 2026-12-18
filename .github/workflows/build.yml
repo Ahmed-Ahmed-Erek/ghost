@@ -1143,6 +1143,8 @@ jobs:
                    ('        let sequence_number = i64::try_from(seq)\n            .map_err(|_| "Sync message sequence exceeds the database range".to_string())?;', '        if seq < 0 {\n            return Err("Sync message sequence cannot be negative".to_string());\n        }\n        let sequence_number = seq;'),
                   ('    let signed_prekey = x25519_dalek::StaticSecret::random_from_rng(&mut rng);',
                    '    let mut signed_prekey_seed = Zeroizing::new([0u8; 32]);\n    rng.fill_bytes(&mut signed_prekey_seed[..]);\n    let signed_prekey = x25519_dalek::StaticSecret::from(*signed_prekey_seed);'),
+                  ('        let otp = x25519_dalek::StaticSecret::random_from_rng(&mut rng);',
+                   '        let mut otp_seed = Zeroizing::new([0u8; 32]);\n        rng.fill_bytes(&mut otp_seed[..]);\n        let otp = x25519_dalek::StaticSecret::from(*otp_seed);'),
                   ('    let pairing_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);',
                    '    let mut pairing_seed = Zeroizing::new([0u8; 32]);\n    OsRng.fill_bytes(&mut pairing_seed[..]);\n    let pairing_secret = x25519_dalek::StaticSecret::from(*pairing_seed);'),
                   ('    let local_ephemeral = x25519_dalek::StaticSecret::random_from_rng(OsRng);',
@@ -1238,6 +1240,10 @@ jobs:
           # Jiff returns the same signed millisecond/second integer representations.
           time_paths = [
               "rust/src/api/mod.rs",
+              "rust/src/api/stories.rs",
+              "rust/src/sealed_sender/seal.rs",
+              "rust/src/sealed_sender/wire.rs",
+              "rust/src/sealed_sender/mod.rs",
               "rust/src/db.rs",
               "rust/src/bot_api.rs",
               "rust/src/kt_store.rs",
@@ -1266,6 +1272,14 @@ jobs:
               text = text.replace(
                   "Utc::now().timestamp_millis()",
                   "Timestamp::now().as_millisecond()",
+              )
+              text = text.replace(
+                  "chrono::Utc::now().timestamp()",
+                  "jiff::Timestamp::now().as_second()",
+              )
+              text = text.replace(
+                  "Utc::now().timestamp()",
+                  "Timestamp::now().as_second()",
               )
               text = text.replace(
                   "Utc::now().timestamp() as usize",
