@@ -174,7 +174,9 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// Refresh authentication state after Rust has atomically activated an imported backup.
   Future<void> completeBackupRestore() async {
-    final profile = await ref.read(rustServiceProvider).getProfile();
+    final rust = ref.read(rustServiceProvider);
+    await rust.activateRestoredProfile();
+    final profile = await rust.getProfile();
     if (profile == null) {
       throw StateError('The restored backup does not contain a valid profile');
     }
