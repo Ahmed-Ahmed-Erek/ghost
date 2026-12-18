@@ -4122,12 +4122,26 @@ pub async fn export_backup_to(path: String, passphrase: String) -> Result<(), St
     db::export_backup_to(path, passphrase)
 }
 
+/// Replacing the active identity while a libp2p node is alive would leave
+/// the node advertising the old Ed25519 peer identity. Restores are allowed
+/// only before networking starts; the caller then starts a fresh node from
+/// the restored identity.
+fn ensure_backup_restore_network_stopped(network_initialized: bool) -> Result<(), String> {
+    if network_initialized {
+        return Err(
+            "Backup restore is unavailable after P2P networking has started. Restart the app and restore from onboarding before opening the network.".to_string(),
+        );
+    }
+    Ok(())
+}
+
 #[frb]
 pub async fn import_backup_from(
     path: String,
     passphrase: String,
     pin: String,
 ) -> Result<(), String> {
+    ensure_backup_restore_network_stopped(GHOST_NODE.get().is_some())?;
     let mut passphrase = Zeroizing::new(passphrase);
     let pin = Zeroizing::new(pin);
     let staged = db::stage_backup(&path, &passphrase)?;
@@ -12876,5 +12890,23 @@ mod security_regression_tests {
         let wire = prepared_message_envelope(&prepared).expect("legacy envelope should serialize");
         assert_eq!(wire["sender_id"], "legacy-sender");
         assert_eq!(wire["format"], "ratchet");
+    }
+}
+
+
+#[cfg(test)]
+mod backup_restore_precondition_tests {
+    use super::ensure_backup_restore_network_stopped;
+
+    #[test]
+    fn restore_is_allowed_before_p2p_starts() {
+        assert!(ensure_backup_restore_network_stopped(false).is_ok());
+    }
+
+    #[test]
+    fn restore_is_rejected_after_p2p_starts() {
+        let error = ensure_backup_restore_network_stopped(true)
+            .expect_err("an initialized network node must keep its original identity");
+        assert!(error.contains("P2P networking has started"));
     }
 }
