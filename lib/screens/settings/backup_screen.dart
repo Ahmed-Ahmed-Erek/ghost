@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../services/backup_service.dart';
+import '../../services/rust_service.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -92,6 +93,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Future<void> _importBackup() async {
+    if (ref.read(rustServiceProvider).isInitialized) {
+      setState(() {
+        _statusMessage =
+            'In-place restore is blocked while P2P networking is active. '
+            'Export the backup here, then restore it on the destination device '
+            'during first-run onboarding, before creating an identity.';
+      });
+      return;
+    }
+
     final passphrase = _passphraseController.text.trim();
     final profilePin = _profilePinController.text;
     if (passphrase.length < 8) {
@@ -161,7 +172,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Use a strong passphrase. The backup is protected with the encrypted backup format already implemented in the Rust core.',
+              'Export an encrypted backup here. Restore it on a destination device during first-run onboarding, before the P2P network starts.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 20),
