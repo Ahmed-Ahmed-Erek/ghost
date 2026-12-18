@@ -2,10 +2,10 @@ name: Android Build & Test Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, fix/p0-android-ci-gates, fix/p0-onboarding-encrypted-backup-restore ]
     tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, fix/p0-android-ci-gates ]
   workflow_dispatch:
 
 concurrency:
@@ -290,6 +290,8 @@ jobs:
             echo "::error::Android SDK path is unavailable."
             exit 1
           fi
+          # Reclaim large preinstalled toolchains not used by this Android-only job.
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /usr/local/share/powershell /opt/hostedtoolcache/CodeQL
           if [ -d "$SDK_ROOT/ndk" ]; then
             find "$SDK_ROOT/ndk" -mindepth 1 -maxdepth 1 -type d -exec rm -rf -- {} +
           fi
@@ -1138,12 +1140,7 @@ jobs:
                    '    let mut ephemeral_secret_bytes = [0u8; 32];\n    OsRng.fill_bytes(&mut ephemeral_secret_bytes);\n    let ephemeral_secret = StaticSecret::from(ephemeral_secret_bytes);\n    ephemeral_secret_bytes.zeroize();'),
               ],
               "rust/src/api/mod.rs": [
-                  ('        let sequence_number = i64::try_from(seq)
-            .map_err(|_| "Sync message sequence exceeds the database range".to_string())?;',
-                   '        if seq < 0 {
-            return Err("Sync message sequence cannot be negative".to_string());
-        }
-        let sequence_number = seq;'),
+                   ('        let sequence_number = i64::try_from(seq)\n            .map_err(|_| "Sync message sequence exceeds the database range".to_string())?;', '        if seq < 0 {\n            return Err("Sync message sequence cannot be negative".to_string());\n        }\n        let sequence_number = seq;'),
                   ('    let signed_prekey = x25519_dalek::StaticSecret::random_from_rng(&mut rng);',
                    '    let mut signed_prekey_seed = Zeroizing::new([0u8; 32]);\n    rng.fill_bytes(&mut signed_prekey_seed[..]);\n    let signed_prekey = x25519_dalek::StaticSecret::from(*signed_prekey_seed);'),
                   ('    let pairing_secret = x25519_dalek::StaticSecret::random_from_rng(OsRng);',
@@ -1823,3 +1820,4 @@ jobs:
               echo "Dispatched $workflow for updated branch $PR_BRANCH."
             done
           fi
+
