@@ -8039,8 +8039,7 @@ fn verify_device_link_request(request: &DeviceLinkRequest, pairing_id: &str) -> 
         || request.requester_id.trim().is_empty()
         || request.requester_ml_dsa_generation == 0
         || request.timestamp > crate::unix_timestamp_millis() + 60_000
-        || crate::unix_timestamp_millis()
-            .saturating_sub(request.timestamp)
+        || crate::unix_timestamp_millis().saturating_sub(request.timestamp)
             > DEVICE_LINK_TTL.as_millis() as i64
     {
         return Err("Device-link request is invalid or expired".into());
