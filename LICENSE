@@ -43,15 +43,21 @@ by the GitHub Platform Terms.
 3. LIMITED GITHUB PLATFORM PERMISSION
 
 This notice does not purport to remove, narrow, or override permissions that
-GitHub grants to users under the GitHub Platform Terms as a condition of
-hosting a public repository. Those terms may permit users to view the
-repository and to make forks within GitHub, subject to GitHub's functionality
-and terms.
+GitHub grants under the GitHub Platform Terms. Under the current Terms of
+Service, public-repository content may be viewed and forked by other users,
+and GitHub receives separate rights to store, host, archive, parse, display,
+and copy content as needed to operate, develop, and improve its services.
+The current Terms also describe use of public content for developing and
+improving GitHub and affiliate AI features and models. The exact scope of
+those platform permissions is controlled by the then-current GitHub Platform
+Terms, not by this file.
 
-This Section is limited to permissions supplied by GitHub for operation of
-the GitHub service. It is not an additional license from the Copyright Holder
-to exploit, publish, distribute, sell, sublicense, or otherwise use the
-Covered Material outside the scope of those platform permissions.
+Users may make forks within GitHub as permitted by GitHub's functionality and
+terms. This Section does not grant any additional permission from the
+Copyright Holder to exploit, publish, distribute, sell, sublicense, or
+otherwise use the Covered Material outside the scope of the platform
+permissions. Review the GitHub Platform Terms before making this repository
+public, because those terms may change.
 
 4. RESTRICTED USES OUTSIDE THE PLATFORM PERMISSION
 
