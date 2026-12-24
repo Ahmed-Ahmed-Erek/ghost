@@ -6,9 +6,10 @@ Run after installing Rust dependencies and running flutter pub get:
     python3 scripts/audit_dependency_licenses.py
     python3 scripts/audit_dependency_licenses.py --strict
 
-This inventory is not a legal opinion. Native SDKs, operating-system
-components, fonts, images, icons, maps, and other bundled assets require
-additional platform-specific review.
+This inventory is not a legal opinion or release clearance. Native
+Gradle/Maven and CocoaPods dependencies, platform SDKs, operating-system
+components, fonts, images, icons, maps, generated code, and bundled assets
+require separate platform-specific review.
 """
 
 from __future__ import annotations
@@ -270,6 +271,30 @@ def write_reports(
         'cargo_feature_warning': feature_warning,
         'pub_command': pub_command,
         'packages': records,
+        'strict_blockers': {
+            'unresolved_or_sdk_only': [
+                {
+                    'ecosystem': row['ecosystem'],
+                    'name': row['name'],
+                    'version': row['version'],
+                    'license': row['license'],
+                }
+                for row in unresolved
+            ],
+            'packages_without_collected_notice_files': [
+                {
+                    'ecosystem': row['ecosystem'],
+                    'name': row['name'],
+                    'version': row['version'],
+                    'license': row['license'],
+                }
+                for row in no_text
+            ],
+            'cargo_all_features_fallback_used': bool(feature_warning),
+            'platform_native_dependencies_reviewed': False,
+            'assets_provenance_reviewed': False,
+            'human_license_compatibility_reviewed': False,
+        },
     }
     (output / 'dependency-license-audit.json').write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + '\n',
@@ -283,6 +308,10 @@ def write_reports(
         '- Pub packages: ' + str(len(pub)),
         '- Unresolved or SDK-only license entries: ' + str(len(unresolved)),
         '- Packages without locally collected license/notice files: ' + str(len(no_text)),
+        '- Cargo all-features fallback used: ' + ('yes' if feature_warning else 'no'),
+        '- Platform-native dependencies reviewed by this script: no',
+        '- Bundled asset provenance reviewed by this script: no',
+        '- Human license compatibility review performed by this script: no',
         '',
         '> Inventory aid only; not a legal opinion or release clearance.',
         '> Review license expressions, required notices, native SDKs, and assets.',
@@ -322,7 +351,12 @@ def main() -> int:
     parser.add_argument(
         '--strict',
         action='store_true',
-        help='Return failure if any package has unresolved or SDK-only license status',
+        help=(
+            'Return failure if any package license is unresolved, any local '
+            'license/notice text is missing, or Cargo had to fall back from '
+            '--all-features. This still does not clear native platform '
+            'dependencies or bundled assets.'
+        ),
     )
     args = parser.parse_args()
     output = Path(args.output_dir).expanduser().resolve()
@@ -346,12 +380,21 @@ def main() -> int:
     print('Unresolved or SDK-only license entries: ' + str(unresolved))
     print('Packages without collected notice files: ' + str(no_text))
     print('Reports written to: ' + str(output))
-    if args.strict and unresolved:
+    if args.strict and (unresolved or no_text or feature_warning):
         print(
-            'STRICT FAILURE: resolve all unknown and SDK license entries before release.',
+            'STRICT FAILURE: manual review is required for every unresolved '
+            'license, every package without collected license/notice text, '
+            'and any Cargo feature-resolution fallback.',
             file=sys.stderr,
         )
         return 1
+    if args.strict:
+        print(
+            'PACKAGE-LEVEL STRICT CHECK PASSED. This is NOT release clearance: '
+            'native platform dependencies, SDKs, OS components, assets, copied '
+            'source, and human license compatibility review remain outside this script.',
+            file=sys.stderr,
+        )
     return 0
 
 
