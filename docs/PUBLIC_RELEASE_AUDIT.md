@@ -115,3 +115,13 @@ The branch/PR list in Sections 1–2 describes the baseline at the time it was f
 The GitHub Actions Build & Test Pipeline run associated with PR #4's head revision `42a3232a073091b6bd6705294b1d5e27dde1b607` completed with conclusion **failure** (run ID `51549129043`, run #69). The Rust tests, Flutter tests, Android WebRTC integration, x86_64 and ARM64 ML-KEM jobs, and Linux/macOS/Windows desktop builds were all reported as failed; web, iOS, and Android release jobs were skipped.
 
 The connector returned no step summaries for those jobs and the job-log download endpoint returned unavailable blobs. Therefore, the failure's root cause is **unknown** from the evidence available here. Do not attribute the failure to the documentation/generated-file changes, and do not treat it as harmless or ignore it. Retrieve the run's full job logs in GitHub Actions and rerun the pipeline on the exact current PR head before merging. The PR remains draft.
+
+
+## 12. CI result observed for legal/audit PR #3
+
+The latest inspected PR #3 head at that point (`e8622ed8890b52f553346dceb9cae69fe9b7eb28`) had two completed GitHub Actions runs:
+
+- Build & Test Pipeline run #73 (`51549432033`): failed. Rust, Flutter, Android WebRTC, both ML-KEM architecture jobs, and Linux/macOS/Windows desktop builds were all reported failed; iOS, web, and Android release jobs were skipped.
+- Dependency License Inventory run #5 (`51549432016`): the single package-inventory job was reported failed.
+
+The connector returned empty step summaries and unavailable log blobs for these jobs. The root causes are **unknown**. In particular, the package-inventory result does not establish whether the failure occurred during toolchain setup, dependency resolution, Cargo metadata, Pub metadata, the strict gate, or report generation. Retrieve the actual GitHub Actions logs and rerun both workflows on the current PR head before merge. Do not describe this workflow as passing.
