@@ -125,3 +125,10 @@ The latest inspected PR #3 head at that point (`e8622ed8890b52f553346dceb9cae69f
 - Dependency License Inventory run #5 (`51549432016`): the single package-inventory job was reported failed.
 
 The connector returned empty step summaries and unavailable log blobs for these jobs. The root causes are **unknown**. In particular, the package-inventory result does not establish whether the failure occurred during toolchain setup, dependency resolution, Cargo metadata, Pub metadata, the strict gate, or report generation. Retrieve the actual GitHub Actions logs and rerun both workflows on the current PR head before merge. Do not describe this workflow as passing.
+
+
+### Latest rerun status (24 December 2026)
+
+After the audit PR was updated, its latest inspected head `c8e62ecb8b4281c6375967347d54e7c85b73d017` produced Build & Test Pipeline run #75 (`51549667300`) with conclusion **failure** and Dependency License Inventory run #6 (`51549667341`) with conclusion **failure**. The individual job summaries show the package inventory job failed, but no step-level diagnostics or downloadable logs were returned. The failure point remains unknown. The pipeline's failed jobs are described in the run summaries above; retrieve logs directly from GitHub Actions and diagnose before merging.
+
+The hygiene PR's updated head `7d6a7eebe1cb75e7b69fa2fd905f0c4bc96bb9de` produced Build & Test Pipeline run #74 (`51549561598`), also **failure** across the core test/build jobs. Full step diagnostics were unavailable. Do not merge either PR until the failed runs are understood and required checks pass on the exact heads.
