@@ -1,0 +1,56 @@
+name: Dependency License Inventory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'rust/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'scripts/audit_dependency_licenses.py'
+      - 'third_party_licenses/**'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.github/workflows/license-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: license-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    name: Package license inventory (not release clearance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
+        with:
+          toolchain: stable
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Generate package license inventory
+        run: python3 scripts/audit_dependency_licenses.py --strict
+
+      - name: Upload inventory report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dependency-license-inventory
+          path: build/license-audit/
+          if-no-files-found: warn
+          retention-days: 14
