@@ -92,3 +92,19 @@ A proprietary root notice does not remove GitHub's own public-repository permiss
 ## 9. Audit conclusion
 
 The repository is **not ready for public visibility** on the evidence currently available. Some documentation and notice work has been added to draft branches, and two missing MIT license texts plus SQLCipher's license were preserved on the SQLCipher branch. The core blockers remain: history-wide secret scanning, full branch/tag/artifact review, complete package/platform/assets licensing, SQLCipher/Cargo resolution, workflow pinning and validation, and the project's existing P0 production-readiness gates.
+
+
+## 10. Follow-up hygiene PR created on 24 December 2026
+
+A separate draft PR was opened from `chore/public-repository-hygiene-2026-12-24` to `main`:
+
+- PR #4: https://github.com/Ahmed-Ahmed-Erek/ghost/pull/4
+- Adds the root `README.md`, `SECURITY.md`, and `CONTRIBUTING.md`.
+- Adds ignore rules for `.idea/`, `ios/Flutter/Generated.xcconfig`, `ios/Flutter/flutter_export_environment.sh`, and `*.xcuserstate`.
+- Removes the two tracked IDE state files and the two generated iOS local-environment files listed above.
+
+PR #4 is draft and unmerged. These hygiene changes are proposed, not present on `main`.
+
+The legal/audit PR #3 was also expanded after the initial branch inventory to include the public-release audit, strict package-level license inventory workflow, upstream MIT notices for rusqlite/libsqlite3-sys and OpenMLS, and vendored-source provenance notes. It remains draft and unmerged.
+
+The branch/PR list in Sections 1–2 describes the baseline at the time it was first inspected; use the live GitHub refs and PR pages for the current state.
