@@ -1,0 +1,94 @@
+# Ghost public-repository and release-readiness audit
+
+**Review date:** 24 December 2026  
+**Default branch inspected:** `main` at `9ebaa54c48b5836f8e73b9d9409553093dcc8cc2`  
+**Decision:** **NO-GO for public visibility and public release until the blockers below are resolved.**  
+**Scope:** repository metadata, current branches and open PRs, selected manifests/lockfiles, workflow configuration, generated local files, and existing project audit documents. This is not a line-by-line source review, an independent security or cryptographic audit, or a legal opinion.
+
+## 1. Repository state and branch inventory
+
+The repository was private at the time of inspection. The default branch is `main`. The following refs were found and compared against `main`:
+
+| Branch | Difference from main | Finding |
+|---|---:|---|
+| `main` | baseline | Default branch. No root README, SECURITY.md, or CONTRIBUTING.md was present when inspected. |
+| `fix/p0-android-ci-gates` | 115 commits ahead | Large integration branch; draft PR #1 targets main. Includes application, Rust, CI, and production-readiness changes. |
+| `chore/ci-free-tier-optimization-2026-12-22` | 119 commits ahead | Draft PR #2 targets `fix/p0-android-ci-gates`, not main. Includes the P0 branch plus workflow changes. |
+| `audit/repository-baseline-2026-12-05` | 1 commit ahead | Adds the repository baseline audit documentation. |
+| `chore/dependency-refresh-2026-12-08` | 71 commits ahead | Dependency/security update branch; not a completed release candidate. |
+| `chore/dependency-refresh-sqlcipher-2026-12-08` | 112 commits ahead | Contains copied Rust source and a manifest/lockfile inconsistency described below. Upstream license files were added during this review. |
+| `feat/call-media-mode-fix` | 65 commits ahead | Separate call-media feature branch; do not assume it is validated or equivalent to the integration branch. |
+| `chore/fix-session-store-debt-reference` | 1 commit behind | Its change is already represented on main; the branch ref remains. |
+| `legal/proprietary-license-and-third-party-notices` | separate PR branch | Draft PR #3; contains the proprietary-license draft, preliminary notices, SQLCipher notice, and the inventory script. |
+
+Open PRs #1, #2, and #3 were all still drafts and unmerged. PR #2 is based on the P0 integration branch, not main. Do not merge any of these solely to make the repository public.
+
+Tags and release artifacts were not fully inspectable through the available repository connection. They are **not cleared** by this review. Before changing visibility, inspect tags, releases, attached binaries, workflow artifacts, and all historical refs for secrets, copied code, personal data, and third-party notices.
+
+## 2. Confirmed repository hygiene issues on main
+
+The following tracked files are generated or local-environment files and should not be committed:
+
+- `ios/Flutter/Generated.xcconfig`
+- `ios/Flutter/flutter_export_environment.sh`
+
+Both contain local Codespaces paths such as `/home/codespace/toolchains/flutter` and `/workspaces/ghost`. These are not credentials, but they expose machine-specific paths and make the repository non-portable.
+
+The following IDE state files were also present:
+
+- `.idea/workspace.xml`
+- `.idea/modules.xml`
+
+The workspace XML records IDE state. It is not required to build the application. Remove these files from version control and ignore `.idea/`.
+
+A separate hygiene PR should add the missing root documentation and ignore rules, then remove these generated files. This audit document does not remove anything from main.
+
+## 3. Secret scanning limitations
+
+A limited set of indexed code searches on the default branch for common patterns (private-key headers, Google API-key prefix, GitHub-token prefix, client-secret, API-key, and password assignment) returned no matches.
+
+This is **not** a clean secret-scan result. The search does not certify all files, all branches, deleted files, Git history, PR refs, workflow logs, artifacts, or external service dashboards. Run a dedicated history-aware secret scanner over every ref and historical commit before making the repository public. Rotate any credential that may have been committed, even if later deleted.
+
+## 4. Dependency and license status
+
+The main lockfiles contain 615 Cargo package entries and 234 Pub package entries (849 name/version entries total). This is only a package inventory, not license verification. Native Android Gradle/Maven and iOS CocoaPods dependencies, SDKs, operating-system libraries, fonts, images, icons, stickers, maps, generated code, and other assets remain outside that count.
+
+PR #3 contains the expanded register and a script. The script's strict mode has been corrected to fail for unresolved/SDK-only license records, packages without locally collected notice text, and Cargo all-features fallback. The script still cannot certify native platform dependencies, assets, provenance, or compatibility; it is a report generator, not a legal sign-off.
+
+The SQLCipher dependency branch has missing notices now supplied, but the dependency graph is inconsistent: its manifest asks for rusqlite 0.41.1 and local libsqlite3-sys 0.39.1, while the same branch's Cargo.lock still shows rusqlite 0.37.0 and libsqlite3-sys 0.35.0 and no sqlcipher-src entry. Main also declares the SQLCipher feature while the inspected main lockfile had no sqlcipher-src entry. Resolve and verify both graphs with the actual toolchain and build artifacts; do not assume SQLCipher is present.
+
+## 5. Workflow and CI findings
+
+The main build workflow uses pinned commit SHAs for several actions, but the inspected workflow also contains mutable version-tag references (including `actions/cache@v4` and `ReactiveCircus/android-emulator-runner@v2`). Pin remaining actions to verified full commit SHAs and review permissions, triggers, and third-party action ownership.
+
+PR #1's own description records unresolved `cargo audit` and `cargo deny` findings, a failed/incomplete WebRTC emulator run, and release gates still open. PR #2's description records an earlier failed fuzz run and a build run that failed before jobs were reported; it explicitly asks to keep the PR in draft until fresh CI validation is obtained. These descriptions are not proof of the current head's status; rerun checks on the exact candidate SHA.
+
+Main-branch protection was previously reported as absent. Verify current protection/rulesets and require review plus passing checks before relying on PR-only integration.
+
+## 6. Application production-readiness status
+
+The production-readiness checklist on the P0 branch says **NO-GO**. It requires, among other things, an independent cryptographic review, a complete key rotation/revocation lifecycle, production Key Transparency anchors, a server-side Play Integrity verifier or disabled feature, database-key recovery tests, real-device WebRTC/network testing, deployed relay/service operations, privacy/data-flow review, and tested rollback/recovery procedures.
+
+Passing primitive test vectors or a successful CI run cannot substitute for those system-level checks. Do not claim that every communication path is post-quantum protected or that Ghost is production-ready unless the exact release candidate has evidence for those claims.
+
+## 7. Public-visibility release gate
+
+Do not make the repository public until all of the following are completed:
+
+- Run a history-aware secret scan across every branch, tag, PR head, and historical commit; inspect artifacts and workflow logs; rotate any exposed credentials.
+- Remove generated local files and unnecessary IDE state; review all other tracked files for machine paths and personal information.
+- Review every branch and draft PR, including copied source, old lockfiles, and code that will become visible when the repository is public.
+- Complete a per-target SBOM and exact license/NOTICE audit for Rust, Dart/Flutter, Android/Gradle, iOS/CocoaPods, native libraries, SDKs, and all bundled assets.
+- Validate the intended SQLCipher feature graph and actual release binaries; resolve Cargo.lock/manifest mismatches.
+- Pin all workflow actions to full commit SHAs, verify permissions and triggers, add branch protection/rulesets, and rerun CI on the exact final candidate SHA.
+- Review data flows and privacy disclosures against the actual implementation.
+- Obtain an adult/legal review of copyright ownership, contributor rights, the proprietary notice, and third-party license compatibility. A project pseudonym does not prove ownership or transfer contributors' rights.
+- Have a responsible release owner review the complete evidence and explicitly approve the visibility change.
+
+## 8. Important platform permission
+
+A proprietary root notice does not remove GitHub's own public-repository permissions. GitHub's Terms say public content can be viewed and forked within the service, and grant platform permissions to reproduce content through GitHub functionality. Review the current Terms before changing visibility; the custom license cannot override them.
+
+## 9. Audit conclusion
+
+The repository is **not ready for public visibility** on the evidence currently available. Some documentation and notice work has been added to draft branches, and two missing MIT license texts plus SQLCipher's license were preserved on the SQLCipher branch. The core blockers remain: history-wide secret scanning, full branch/tag/artifact review, complete package/platform/assets licensing, SQLCipher/Cargo resolution, workflow pinning and validation, and the project's existing P0 production-readiness gates.
