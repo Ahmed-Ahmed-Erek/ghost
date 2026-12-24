@@ -1090,3 +1090,15 @@ The main branch also declares `bundled-sqlcipher-vendored-openssl` in `rust/Carg
 ### What the automated script does not clear
 
 The updated `scripts/audit_dependency_licenses.py --strict` now fails when a package has an unresolved/SDK-only license, when local license/notice text was not collected, or when Cargo metadata falls back from `--all-features`. A successful package-level run still does not review Gradle/Maven, CocoaPods, Android/iOS SDKs, OS libraries, fonts, images, maps, icons, bundled data, copied source provenance, or license compatibility. A human release review remains mandatory.
+
+
+### Preserved upstream license texts
+
+The following upstream MIT license texts are now included under `third_party_licenses/` for the relevant Rust components:
+
+- `RUSQLITE_LIBSQLITE3_SYS_MIT.txt` — rusqlite / libsqlite3-sys upstream MIT notice.
+- `OPENMLS_MIT.txt` — OpenMLS upstream MIT notice.
+- `SQLCIPHER_COMMUNITY_EDITION_LICENSE.txt` — SQLCipher Community Edition notice, conditional on verifying inclusion in the release.
+- `VENDORED_SOURCE_PROVENANCE.md` — identifies the upstream sources and the limits of the provenance evidence.
+
+These preserved texts address identified MIT/SQLCipher notice gaps only. They do not complete the audit of AWS-LC, OpenSSL, ring, Flutter plugins, native Gradle/CocoaPods dependencies, SDKs, or bundled assets.
