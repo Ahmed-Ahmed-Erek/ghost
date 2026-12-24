@@ -1061,3 +1061,32 @@ the following:
 
 Do not use this file as a substitute for legal advice or a completed
 dependency-license audit.
+
+
+## 9. Follow-up evidence from non-main branches (24 December 2026)
+
+A separate dependency-refresh branch contains copied third-party source under:
+
+- `rust/crates/libsqlite3-sys/`
+- `rust/crates/openmls_sqlite_storage/`
+
+The following notices were added directly to `chore/dependency-refresh-sqlcipher-2026-12-08`:
+
+- `rust/crates/libsqlite3-sys/LICENSE` — MIT text from the rusqlite upstream repository. The copied manifest declares `libsqlite3-sys 0.39.1` and `license = "MIT"`.
+- `rust/crates/openmls_sqlite_storage/LICENSE` — MIT text from OpenMLS at revision `5cd48cd6de554068a024dac3f90316deae1cb0a1`. The copied manifest declares version `0.4.0-rc.1` and `license = "MIT"`.
+- `third_party_licenses/SQLCIPHER_COMMUNITY_EDITION_LICENSE.txt` — SQLCipher Community Edition license text checked against Zetetic's official text.
+- `third_party_licenses/VENDORED_SOURCE_PROVENANCE.md` — source and scope notes.
+
+These are preservation steps, not a byte-for-byte provenance verification of every copied file. The local OpenMLS storage copy is not the path selected by the root manifest's Git patch in that branch; it still requires source-history review because it remains in the repository.
+
+### SQLCipher branch lockfile inconsistency — release blocker
+
+In `chore/dependency-refresh-sqlcipher-2026-12-08`, the root `rust/Cargo.toml` requests `rusqlite = "=0.41.1"` and patches `libsqlite3-sys` to `crates/libsqlite3-sys`, whose manifest declares version `0.39.1`. The `rust/Cargo.lock` fetched from that same branch still contains `rusqlite 0.37.0` and `libsqlite3-sys 0.35.0`, and no `sqlcipher-src` package entry was found. This is not a validated locked dependency graph.
+
+Do not manually edit the lockfile or assume SQLCipher is compiled. Regenerate/resolve the lockfile with the intended toolchain and manifest, inspect the resolved feature graph, run the actual native build with `--locked`, inspect the produced artifacts, and rerun database compatibility tests. Until then, SQLCipher inclusion and its exact transitive components remain **unverified**.
+
+The main branch also declares `bundled-sqlcipher-vendored-openssl` in `rust/Cargo.toml`, while the main lockfile inspected in this review had no `sqlcipher-src` package entry. The actual feature resolution and binaries must be checked there as well.
+
+### What the automated script does not clear
+
+The updated `scripts/audit_dependency_licenses.py --strict` now fails when a package has an unresolved/SDK-only license, when local license/notice text was not collected, or when Cargo metadata falls back from `--all-features`. A successful package-level run still does not review Gradle/Maven, CocoaPods, Android/iOS SDKs, OS libraries, fonts, images, maps, icons, bundled data, copied source provenance, or license compatibility. A human release review remains mandatory.
