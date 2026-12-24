@@ -108,3 +108,10 @@ PR #4 is draft and unmerged. These hygiene changes are proposed, not present on 
 The legal/audit PR #3 was also expanded after the initial branch inventory to include the public-release audit, strict package-level license inventory workflow, upstream MIT notices for rusqlite/libsqlite3-sys and OpenMLS, and vendored-source provenance notes. It remains draft and unmerged.
 
 The branch/PR list in Sections 1–2 describes the baseline at the time it was first inspected; use the live GitHub refs and PR pages for the current state.
+
+
+## 11. CI result observed for the hygiene PR candidate
+
+The GitHub Actions Build & Test Pipeline run associated with PR #4's head revision `42a3232a073091b6bd6705294b1d5e27dde1b607` completed with conclusion **failure** (run ID `51549129043`, run #69). The Rust tests, Flutter tests, Android WebRTC integration, x86_64 and ARM64 ML-KEM jobs, and Linux/macOS/Windows desktop builds were all reported as failed; web, iOS, and Android release jobs were skipped.
+
+The connector returned no step summaries for those jobs and the job-log download endpoint returned unavailable blobs. Therefore, the failure's root cause is **unknown** from the evidence available here. Do not attribute the failure to the documentation/generated-file changes, and do not treat it as harmless or ignore it. Retrieve the run's full job logs in GitHub Actions and rerun the pipeline on the exact current PR head before merging. The PR remains draft.
