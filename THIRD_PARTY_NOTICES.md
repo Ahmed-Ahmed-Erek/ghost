@@ -154,7 +154,7 @@ the licenses attached to material already present on another branch or in
 repository history.
 
 
-## 7. Complete resolved package-name inventory (license status still pending)
+## 6. Complete resolved package-name inventory (license status still pending)
 
 The following appendices enumerate package names and exact versions parsed
 from the two lockfiles on `main`. They improve traceability, but they are
@@ -1038,7 +1038,7 @@ may not describe bundled native code or assets.
 No package in these appendices should be presumed MIT, BSD, Apache, or
 otherwise permissively licensed solely because of its ecosystem or name.
 
-## 8. Required release gate
+## 7. Required release gate
 
 This register is **not yet a complete Software Bill of Materials (SBOM)** and
 does not certify that the repository or an application release is cleared
@@ -1063,7 +1063,7 @@ Do not use this file as a substitute for legal advice or a completed
 dependency-license audit.
 
 
-## 9. Follow-up evidence from non-main branches (24 December 2026)
+## 8. Follow-up evidence from non-main branches (24 December 2026)
 
 A separate dependency-refresh branch contains copied third-party source under:
 
