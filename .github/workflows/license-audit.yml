@@ -44,9 +44,17 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Generate package license inventory
-        run: python3 scripts/audit_dependency_licenses.py --strict
+        id: audit
+        shell: bash
+        run: |
+          mkdir -p build/license-audit
+          set +e
+          python3 scripts/audit_dependency_licenses.py --strict 2>&1 | tee build/license-audit/run.log
+          audit_status=${PIPESTATUS[0]}
+          echo "exit_code=${audit_status}" >> "$GITHUB_OUTPUT"
+          exit 0
 
-      - name: Upload inventory report
+      - name: Upload inventory report and diagnostic log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -54,3 +62,18 @@ jobs:
           path: build/license-audit/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Enforce strict audit result
+        if: always()
+        env:
+          AUDIT_EXIT_CODE: ${{ steps.audit.outputs.exit_code }}
+        shell: bash
+        run: |
+          if [[ -z "$AUDIT_EXIT_CODE" ]]; then
+            echo "The audit step did not report an exit code."
+            exit 1
+          fi
+          if [[ "$AUDIT_EXIT_CODE" != "0" ]]; then
+            echo "Strict dependency-license audit failed with exit code $AUDIT_EXIT_CODE."
+            exit "$AUDIT_EXIT_CODE"
+          fi
