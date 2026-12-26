@@ -1,6 +1,6 @@
 // lib/widgets/qr_scanner.dart
 import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class QRScanner extends StatefulWidget {
