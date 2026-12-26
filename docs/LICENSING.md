@@ -1,87 +1,42 @@
 # GHOST proprietary licensing policy
 
-**Status: proprietary / all rights reserved. No public license grant is made by this policy.**
+**Status: proprietary source code with a limited personal end-user license for officially distributed app binaries.**
 
-## 1. Project licensing decision
+## 1. Licensing decision
 
-The current project policy is to keep original GHOST materials proprietary and
-to reserve all rights. The root `LICENSE` file is a rights-reservation notice,
-not an open-source license and not a general permission to use the software.
+GHOST's original source code and project materials remain proprietary and all rights are reserved. The root `LICENSE` grants only a narrow permission for an individual to download, install, and run an official executable version of the Application for personal, non-commercial use.
 
-Unless the actual Rights Holder gives a separate, express written
-authorization, no permission is granted to copy, modify, create derivative
-works from, distribute, sublicense, sell, host, or otherwise exploit original
-GHOST materials.
+That permission does not grant a source-code license. It does not permit users to copy or publish source code, modify the Application, create derivative works, redistribute or sell the Application, sublicense it, or use it commercially.
 
-This policy does not make a claim over third-party components or over works
-the project does not own or control. Those remain subject to their own
-licenses and their actual Rights Holders.
+The permitted user journey is: obtain the official binary from an authorized distribution channel, install it on a device the user owns or is authorized to use, and use it personally and non-commercially.
 
-## 2. Ownership and contributor clearance
+## 2. Rights ownership and project contributors
 
-Copyright ownership must be established per work or contribution. Repository
-ownership, administrator status, merge permission, account name, commit email,
-or possession of source code does not by itself establish ownership of every
-file.
+The project maintainer has stated that there are no outside contributors and that the original project work was created by the maintainer. The repository history and all included materials should still be reviewed before release to confirm that statement for the actual files being distributed.
 
-Maintain a private rights-holder register identifying, for each original
-contribution or asset: the relevant files and commit range, actual author,
-actual Rights Holder, any employer/client/third-party interest, existing
-license or permission, and the scope of any authorization granted to GHOST.
+This project-level statement does not automatically establish ownership of third-party dependencies, copied code, SDKs, fonts, icons, graphics, datasets, generated assets, or material created under an employment, school, client, or other agreement. Each such item must be checked separately.
 
-Do not infer that multiple GitHub accounts belong to one person or that they
-belong to different people solely from their names or commit metadata. Resolve
-that question using appropriate evidence and keep personal identity records
-and signatures out of the repository.
+Keep a private record of the provenance of original code and assets. Do not put personal identity documents, signatures, or private records in Git history.
 
-A contributor retains whatever rights they own unless a separate valid
-agreement says otherwise. GHOST may only exercise the permissions that the
-relevant Rights Holder has actually granted. Unclear or uncleared material
-must be excluded, replaced, or separately cleared before a distribution that
-requires permission.
+## 3. End-user permission model
 
-## 3. Permission model
+The root `LICENSE` grants an individual end user a limited, non-exclusive, non-transferable, non-sublicensable permission to download, install, and run the official executable Application for personal, non-commercial purposes, using an Official Distribution Channel.
 
-Any permitted evaluation, testing, contribution, integration, deployment, or
-commercial use must be documented in a separate Written Authorization that
-identifies:
+The permission does not include:
 
-- the actual Rights Holder and the authorized recipient;
-- the specific files, components, versions, or other materials covered;
-- the permitted acts and purpose;
-- whether modification, distribution, hosting, or sublicensing is allowed;
-- territory, duration, fees (if any), and termination conditions;
-- ownership of changes and treatment of third-party components; and
-- governing law, dispute forum, and notice/contact details.
+- a right to obtain or use GHOST source code;
+- a right to copy, modify, adapt, translate, or create derivative works;
+- a right to redistribute, share, sell, rent, lease, sublicense, or transfer the Application;
+- a right to use GHOST in a paid product, commercial service, or hosted offering; or
+- a right to use GHOST branding independently of the official unmodified Application.
 
-Do not infer permission from repository access, a private invitation, review
-of a pull request, acceptance of a commit, an issue discussion, or silence.
-A limited permission for evaluation does not authorize publication,
-distribution, commercial use, or derivative works unless those acts are
-expressly included.
+Narrow technical copies necessary for permitted installation, updates, backup, or operation are allowed only to the extent described in the root `LICENSE` and permitted by applicable law and platform terms.
 
-Where an enforceable agreement is contemplated, the actual Rights Holders
-and recipients, capacity to enter the agreement, and applicable local law
-must be verified with qualified adult and intellectual-property legal
-review before signature or reliance.
+Any permission beyond personal, non-commercial use must be separately documented in writing by the actual Rights Holder. A repository invitation, message, issue, or access to a file is not an expanded license.
 
-## 4. Scope and legal boundaries
+## 4. Third-party components and assets
 
-The proprietary notice applies only to original materials for which the
-relevant Rights Holder has authority. It does not claim ownership over ideas,
-facts, algorithms, procedures, methods of operation, or other subject matter
-that applicable law does not protect. It does not prohibit independent
-development that does not copy or unlawfully use protected expression.
-
-Restrictions on reverse engineering, automated analysis, text/data mining,
-or AI training apply only to the extent permitted by applicable law. Nothing
-in the notice removes mandatory legal exceptions, limitations, or rights.
-
-## 5. Third-party software and assets
-
-Third-party packages, source code, SDKs, native libraries, fonts, images,
-icons, stickers, maps, generated files, and other assets are not relicensed
-by the GHOST notice. Each remains subject to its own license and notices.
+Third-party packages, source code, SDKs, native libraries, fonts, images, icons, stickers, maps, and other assets are not relicensed by the GHOST notice. Each remains subject to its own license and notices.
 
 See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and
 [third_party_licenses/](../third_party_licenses/). The register remains
@@ -90,13 +45,17 @@ SDKs, and bundled assets have been checked against the actual release
 artifacts. A manifest declaration alone is not proof that a dependency is
 present in a shipped binary.
 
-## 6. Hosting and repository visibility
+Where a third-party license grants rights that differ from the GHOST License,
+those rights apply only to the third-party component covered by that license.
+The project must not claim ownership of or impose GHOST restrictions on
+third-party material beyond the rights it actually holds.
+
+## 5. Hosting and repository visibility
 
 The project notice does not override GitHub's Terms of Service or platform
-permissions. GitHub documents that public repositories can be viewed and
-forked by other GitHub users under its platform terms. Therefore, if public
-forking is not intended, the repository must remain private and collaborator
-access must be limited to people who need it.
+permissions. Public repositories may be viewable and forkable under the
+platform's terms. Keep the source repository private if public viewing or
+forking is not intended, and limit collaborator and token access.
 
 Changing a repository to private does not erase copies or forks already made.
 Review repository visibility, collaborators, deploy keys, tokens, release
@@ -108,37 +67,53 @@ Official platform references:
 - GitHub Terms of Service:
   https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
 
-## 7. No open-source license is currently proposed
+## 6. Legal boundaries
 
-The earlier Apache-2.0 proposal is superseded and is not an active project
-decision. No Apache-2.0, MIT, GPL, BSD, or other open-source license is
-granted by the current GHOST policy. Any future change would require a fresh
-review and valid authorization from every relevant Rights Holder for the
-materials affected.
+Restrictions on reverse engineering, automated analysis, text/data mining, or
+similar activities apply only to the extent permitted by applicable law.
+Nothing in the root License removes mandatory statutory exceptions,
+limitations, consumer protections, or rights that cannot lawfully be waived.
 
-## 8. Release and publication gates
+The root License does not select a governing law or dispute forum. Do not add
+a jurisdiction-specific clause without review of the applicable facts and
+law.
+
+Before relying on the License as a legal instrument or distributing GHOST,
+the actual Rights Holder should review it with a qualified intellectual-
+property lawyer and an appropriate trusted adult where legal capacity or
+age may matter. This repository policy is not legal advice and does not
+guarantee enforceability in every jurisdiction.
+
+## 7. Release and publication gates
 
 Before distributing source or binaries:
 
-1. Verify the actual Rights Holder for every original file and asset included.
-2. Record valid Written Authorizations for any permissions relied upon.
-3. Generate a per-target software bill of materials and complete all third-party
+1. Verify ownership and provenance for the original code and every asset
+   included in the release.
+2. Confirm that no outside contribution, copied work, or third-party asset
+   is being treated as exclusively owned without a valid basis.
+3. Generate a per-target software bill of materials and complete third-party
    license and notice reviews.
 4. Verify the actual dependency graph and shipped native libraries for each
    release target.
-5. Run a history-aware secret and privacy review over every branch, tag,
+5. Generate and review the final binary and ensure it is distributed only
+   through approved channels under the end-user terms.
+6. Run history-aware secret and privacy review over every branch, tag,
    pull request, artifact, and workflow log.
-6. Keep repository visibility consistent with the intended access model.
-7. Obtain review of the final notice and any separate agreements from the
-   relevant adult Rights Holders and qualified intellectual-property counsel.
+7. Keep repository visibility consistent with the intended source-code
+   access model.
+8. Obtain qualified legal review of the final License and any separate
+   commercial or distribution agreements.
 
 Passing CI does not establish ownership, permission, license compatibility,
 or legal enforceability.
 
-## 9. Current status
+## 8. Current status
 
-- Root `LICENSE`: proprietary rights-reservation notice; no public license grant.
-- Project-wide ownership and authority: must be verified per contribution.
+- Root `LICENSE`: limited personal end-user license for official binaries.
+- Original source code: proprietary; no public source-code license.
+- Outside contributors: project maintainer reports none; repository history
+  and file provenance still require release review.
 - Third-party inventory: preliminary and incomplete.
 - Open-source licensing proposal: superseded.
-- Public visibility or release: not approved by this policy.
+- Public source publication or redistribution: not authorized by this policy.
