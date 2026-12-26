@@ -82,12 +82,12 @@ Do not make the repository public until all of the following are completed:
 - Validate the intended SQLCipher feature graph and actual release binaries; resolve Cargo.lock/manifest mismatches.
 - Pin all workflow actions to full commit SHAs, verify permissions and triggers, add branch protection/rulesets, and rerun CI on the exact final candidate SHA.
 - Review data flows and privacy disclosures against the actual implementation.
-- Obtain an adult/legal review of copyright ownership, contributor rights, the proprietary notice, and third-party license compatibility. A project pseudonym does not prove ownership or transfer contributors' rights.
+- Obtain an adult/legal review of copyright ownership, contributor rights, the proposed Apache-2.0 relicensing and third-party license compatibility. A project pseudonym does not prove ownership or transfer contributors' rights.
 - Have a responsible release owner review the complete evidence and explicitly approve the visibility change.
 
 ## 8. Important platform permission
 
-A proprietary root notice does not remove GitHub's own public-repository permissions. GitHub's Terms say public content can be viewed and forked within the service, and grant platform permissions to reproduce content through GitHub functionality. Review the current Terms before changing visibility; the custom license cannot override them.
+A project-level license does not remove GitHub's own public-repository permissions. GitHub's Terms say public content can be viewed and forked within the service, and grant platform permissions to reproduce content through GitHub functionality. Review the current Terms before changing visibility; the custom license cannot override them.
 
 ## 9. Audit conclusion
 
@@ -134,21 +134,24 @@ After the audit PR was updated, its latest inspected head `c8e62ecb8b4281c637596
 The hygiene PR's updated head `7d6a7eebe1cb75e7b69fa2fd905f0c4bc96bb9de` produced Build & Test Pipeline run #74 (`51549561598`), also **failure** across the core test/build jobs. Full step diagnostics were unavailable. Do not merge either PR until the failed runs are understood and required checks pass on the exact heads.
 
 
-## 13. Legal review branch updates — 26 December 2026
+## 13. Open-source licensing proposal and CI repair — 26 December 2026
 
-The imported legal branch in the new repository was updated for review:
+The new repository's legal review branch has been retitled and redirected from a proprietary-license draft to an open-source relicensing proposal:
 
 - Branch: `migration/imported/legal/proprietary-license-and-third-party-notices`
 - Draft PR: https://github.com/ma12222333333-ctrl/ghost/pull/4
-- The root `LICENSE` was rewritten as a clearer proposed proprietary notice. It remains explicitly marked **DRAFT FOR REVIEW** and does not claim that the project pseudonym owns every contribution.
-- `docs/LICENSING.md` now explains contributor ownership and the GitHub Terms of Service, including Sections D.4, D.5, D.6, and E.3.
-- `docs/LICENSING_REVIEW_CHECKLIST.md` records the ownership, contributor, third-party, build, and release checks that remain.
-- A Settings → Third-party licenses screen was added, with bundled copies of the third-party notice register and the currently preserved OpenMLS, rusqlite/libsqlite3-sys, and SQLCipher license texts.
+- Proposed target: Apache License 2.0 (SPDX: `Apache-2.0`), subject to rights-holder clearance.
+- Root `LICENSE`: temporary no-grant notice. It is deliberately **not** an open-source license and grants no project-wide permission.
+- `docs/OPEN_SOURCE_RELICENSING_PLAN.md`, `docs/LICENSING.md`, and `docs/LICENSING_REVIEW_CHECKLIST.md` describe the required rights-holder, contributor, third-party, and release gates.
+- The PR remains Draft. Historical GitHub author accounts have not been conclusively mapped to actual rights holders, and no authorization has been recorded to relicense all original work.
+- The project must not be called open source, the root LICENSE must not be replaced with an operative Apache-2.0 grant, and repository visibility must not be changed until the relevant rights holders authorize it and the required legal review is complete.
 
-These are proposed changes on the draft branch only. They are not in `main`, are not a legal opinion or approval, and do not establish copyright ownership or license compatibility.
+Engineering changes made on this branch include the official `material_ui` migration for Flutter 3.50, matching localization delegate migration in CI, packaging the Material/Cupertino license notices in the in-app notices screen, adding Linux GStreamer development libraries, installing `unzip` before Windows Flutter setup, restoring the explicit production **NO-GO** checklist, and reclaiming runner disk before Android emulator creation.
 
-At the latest check on this review branch head, the Build & Test Pipeline was pending and the Dependency License Inventory workflow was in progress. No passing result was available yet. Earlier runs for the legal/audit branch failed with diagnostic logs unavailable through the connector; those failures remain unresolved until the current workflows complete and their results are reviewed.
+The earlier WebRTC emulator failure was diagnosed from the job log: the emulator's default userdata partition required approximately 7.37 GB, while only approximately 3.82 GB was available. The emulator never started; `adb device not found` was a consequence, not the root cause. The workflow now removes unused preinstalled NDKs and large unused toolchains before creating the emulator. This change requires a fresh CI run to verify.
 
-The following remain release blockers: proof of ownership and contributor permissions; parent/guardian and qualified intellectual-property counsel review; complete per-target SBOM and native Android/iOS dependency review; verification of SQLCipher/OpenSSL feature resolution and shipped binaries; validation of all in-app notices on real release builds; history-aware secret and artifact review; and successful CI on the exact release candidate.
+The strict license-inventory job also found that the committed `pubspec.lock` does not match the current `pubspec.yaml`. The workflow now regenerates dependencies, emits the generated lockfile into the job log for controlled repair, and fails with a clear diagnostic until the exact regenerated lockfile is committed. Do not bypass `--enforce-lockfile` or treat a failed inventory as clearance.
 
-**Decision remains NO-GO for public visibility or distribution. Do not merge PR #4 or publish the repository based only on these documentation and UI changes.**
+The production-readiness checklist remains **NO-GO**. A clean build does not establish cryptographic security, operational readiness, copyright ownership, or license compatibility. The current candidate must pass CI on its exact final SHA, and the full platform/native/asset inventory and history-wide secret/privacy checks must be completed before public visibility.
+
+**Decision remains NO-GO for merge, public visibility, and distribution as open source until all technical and legal gates are evidenced.**
