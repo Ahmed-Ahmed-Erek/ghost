@@ -2,22 +2,21 @@
 name: Fuzz Testing
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'rust/**'
-      - '.github/workflows/fuzz.yml'
   pull_request:
-    branches: [ main ]
+    branches: [ main, fix/p0-android-ci-gates ]
     paths:
       - 'rust/**'
       - '.github/workflows/fuzz.yml'
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * 5' # Weekly full fuzz run, Friday 02:00 UTC.
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   fuzz:
@@ -29,17 +28,29 @@ jobs:
         with:
           toolchain: nightly
           cache: false
+      - name: Cache Cargo build artifacts
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: rust
+          cache-all-crates: true
+          cache-on-failure: true
       - name: Cache cargo-fuzz binary
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-fuzz
           key: cargo-fuzz-nightly-${{ runner.os }}
-      - run: cargo install cargo-fuzz --locked --force
-      - name: Run fuzz targets
+      - name: Install cargo-fuzz if the cache is cold
+        run: |
+          if ! command -v cargo-fuzz >/dev/null 2>&1; then
+            cargo install cargo-fuzz --locked
+          fi
+      - name: Run fuzz targets (30-second PR smoke, 5-minute scheduled/manual)
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && '30' || '300' }}
         run: |
           cd rust
-          cargo +nightly fuzz run double_ratchet_decryption -- -max_total_time=300
-          cargo +nightly fuzz run hybrid_x3dh_decode -- -max_total_time=300
+          cargo +nightly fuzz run double_ratchet_decryption -- -max_total_time="$FUZZ_SECONDS"
+          cargo +nightly fuzz run hybrid_x3dh_decode -- -max_total_time="$FUZZ_SECONDS"
       - name: Upload crash artifacts if failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # pinned v4

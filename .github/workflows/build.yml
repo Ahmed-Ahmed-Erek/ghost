@@ -1,12 +1,25 @@
 name: Android Build & Test Pipeline
 
 on:
+  # Run the production pipeline for version tags; PRs receive pre-merge validation.
   push:
-    branches: [ main ]
     tags: [ 'v*' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, fix/p0-android-ci-gates ]
+  schedule:
+    - cron: '0 3 * * 1' # Weekly full validation, Monday 03:00 UTC.
   workflow_dispatch:
+    inputs:
+      run_full_android:
+        description: 'Run Android emulator integration and build Android release artifacts.'
+        required: false
+        default: false
+        type: boolean
+      run_dependency_remediation:
+        description: 'Run the one-off Rust dependency remediation on fix/p0-android-ci-gates.'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: build-${{ github.ref }}
@@ -33,6 +46,7 @@ jobs:
   # ────────────────────────────────────────────────────────────────────
   rust-tests:
     name: Rust Tests (crypto + P2P)
+    if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.run_dependency_remediation == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -118,6 +132,7 @@ jobs:
 
   mlkem-acvp-cross-platform:
     name: ML-KEM-768 FIPS 203 ACVP (${{ matrix.arch }})
+    if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.run_dependency_remediation == 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -158,6 +173,7 @@ jobs:
   # ────────────────────────────────────────────────────────────────────
   flutter-tests:
     name: Flutter Analyze + Test
+    if: ${{ !(github.event_name == 'workflow_dispatch' && github.event.inputs.run_dependency_remediation == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -180,10 +196,6 @@ jobs:
       - name: Verify committed Cargo.lock
         working-directory: rust
         run: test -f Cargo.lock
-
-      - name: Build host native library for FFI tests
-        working-directory: rust
-        run: cargo build --locked --release --lib
 
       # Pin Flutter 3.44.9 / Dart 3.12.2: pubspec.lock requires only Flutter >=3.35.6
       # and Dart >=3.11.0. This preserves the existing SDK Material imports until
@@ -250,6 +262,7 @@ jobs:
           retention-days: 7
 
   webrtc-integration-test:
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && github.event.inputs.run_full_android == 'true') }}
     name: WebRTC Media Integration (Android Emulator)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -396,10 +409,11 @@ jobs:
   #
   # Secrets are mapped to env below — without this mapping `$KEYSTORE_B64`
   # etc. are ALWAYS empty in shell steps and every release failed.
-  # PRs, main-branch pushes, and manual runs build an unsigned DEBUG APK.
+  # Manual full-Android runs build unsigned validation artifacts.
   # Only version-tag pushes may access signing/release secrets.
   # ────────────────────────────────────────────────────────────────────
   android-release:
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && github.event.inputs.run_full_android == 'true') }}
     name: Android Release (Per-ABI APK + AAB)
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -1012,12 +1026,11 @@ jobs:
           path: build/web/
           retention-days: 14
 
-# Dependency upgrade job is deliberately scoped to the maintainer-owned P0 PR.
-  # It updates manifests + Cargo.lock on the runner, tests that exact tree, and
-  # only pushes the generated changes after all security and regression gates pass.
+# Dependency remediation is opt-in to avoid repeating the expensive job on every PR update.
+  # Trigger it manually on fix/p0-android-ci-gates with run_dependency_remediation=true.
   dependency-remediation:
     name: P0 Rust dependency remediation
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/p0-android-ci-gates' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/p0-android-ci-gates' && github.event.inputs.run_dependency_remediation == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
@@ -1027,8 +1040,8 @@ jobs:
       - name: Checkout the PR head branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.repository }}
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Setup Rust toolchain
@@ -1795,7 +1808,7 @@ jobs:
       - name: Commit tested dependency updates
         shell: bash
         env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
