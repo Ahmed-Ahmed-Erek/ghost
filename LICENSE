@@ -1,0 +1,204 @@
+GHOST PROPRIETARY SOFTWARE
+LIMITED PERSONAL END-USER LICENSE
+SOURCE CODE: ALL RIGHTS RESERVED
+
+Copyright in each GHOST Material remains with its applicable lawful rights
+holder. This notice does not transfer ownership.
+
+IMPORTANT
+This document grants a narrow permission to install and use an officially
+distributed executable version of the GHOST application for personal,
+non-commercial purposes. It does NOT grant a license to the GHOST source
+code, and it does not authorize copying, modifying, redistributing, selling,
+sublicensing, or commercially exploiting GHOST Materials.
+
+1. DEFINITIONS
+
+“GHOST” or “Application” means the GHOST software product and its official
+executable application versions made available by or with the authorization
+of the applicable Rights Holder.
+
+“GHOST Materials” means the original source code, object code, documentation,
+designs, graphics, branding, and other works included in or associated with
+GHOST, but only to the extent those materials are owned or controlled by the
+applicable Rights Holder.
+
+“Rights Holder” means the person or legal entity that actually owns or is
+authorized to license the relevant GHOST Material. The owner of a repository,
+GitHub account, or project name is not automatically the owner of every
+third-party component or asset.
+
+“Official Distribution Channel” means an app store, website, download page,
+or other channel expressly designated by the applicable Rights Holder to
+distribute an official executable version of GHOST.
+
+“Third-Party Materials” means software, libraries, SDKs, fonts, images,
+icons, data, and other materials that are not owned by the applicable GHOST
+Rights Holder and are governed by separate terms or licenses.
+
+2. LIMITED PERSONAL-USE LICENSE
+
+Subject to compliance with this License, the applicable Rights Holder grants
+the individual end user a limited, non-exclusive, non-transferable,
+non-sublicensable permission to:
+
+(a) download and install an official executable version of GHOST from an
+    Official Distribution Channel; and
+
+(b) run that installed executable on devices the end user owns or is
+    authorized to use, solely for the end user's own personal,
+    non-commercial purposes.
+
+This permission applies only to the executable Application made available
+through an Official Distribution Channel. It does not grant access to, or
+permission to use, the source code or development materials.
+
+Any installation or technical copy strictly necessary to perform the
+permitted download, installation, update, backup, or operation is allowed
+only to the extent necessary for that personal use and permitted by the
+applicable distribution platform and law.
+
+3. RESTRICTIONS
+
+Except for the limited permission expressly stated in Section 2, and to the
+maximum extent permitted by applicable law, the end user must not:
+
+(a) copy, reproduce, publish, distribute, transmit, share, or make GHOST or
+    any GHOST Materials available to another person;
+
+(b) access, copy, extract, publish, or distribute GHOST source code or
+    development materials;
+
+(c) modify, adapt, translate, port, merge, patch, or create derivative works
+    from GHOST or any GHOST Materials;
+
+(d) sell, resell, rent, lease, sublicense, transfer, or commercially exploit
+    GHOST or any GHOST Materials;
+
+(e) use GHOST as part of a paid product or service, provide it as a hosted or
+    managed service, or use it for another person's or organization's
+    commercial benefit without separate written authorization;
+
+(f) remove, hide, alter, or misrepresent copyright, proprietary, or
+    attribution notices;
+
+(g) bypass access controls or use credentials, private repositories, APIs,
+    or distribution channels beyond the permission granted to the end user;
+    or
+
+(h) reverse engineer, decompile, or disassemble the Application, except to
+    the extent applicable mandatory law does not allow that restriction.
+
+No permission is granted to redistribute the Application, even without
+charge, except where a separate written authorization or mandatory law
+expressly permits it.
+
+4. OWNERSHIP AND RESERVED RIGHTS
+
+The Application is licensed, not sold. The applicable Rights Holder retains
+all rights, title, and interest in GHOST Materials owned or controlled by
+that Rights Holder.
+
+No rights are granted by implication, estoppel, exhaustion, or otherwise,
+except for the limited personal-use permission in Section 2 and rights that
+cannot lawfully be excluded. No source-code license, patent license,
+trademark license, or permission to use GHOST branding is granted.
+
+The GHOST name, logos, icons, and other branding may be used only as part of
+the unmodified official Application and only as necessary for its permitted
+personal use. No separate branding rights are granted.
+
+5. THIRD-PARTY MATERIALS
+
+Third-Party Materials are not owned or relicensed by this document. They
+remain subject to their own license terms, notices, attribution requirements,
+and restrictions. If a third-party license grants rights that differ from
+this License, those rights apply only to the Third-Party Materials covered
+by that license and do not grant rights in original GHOST Materials.
+
+The project's third-party notices and inventory may be incomplete. The
+distributor of any release must identify the components actually included
+in that release and satisfy each applicable third-party license.
+
+6. UPDATES AND AVAILABILITY
+
+The Rights Holder may make updates, changes, or service changes available
+through an Official Distribution Channel. This License does not promise that
+GHOST, any feature, or any service will remain available or supported for a
+particular period. Any separate terms presented with an update or service
+must be reviewed on their own terms.
+
+7. NO WARRANTY AND LIABILITY
+
+To the maximum extent permitted by applicable law, GHOST is provided
+“AS IS” and “AS AVAILABLE”, without warranties of any kind, whether express,
+implied, or statutory, including warranties of merchantability, fitness for
+a particular purpose, availability, and non-infringement.
+
+To the maximum extent permitted by law, the applicable Rights Holder is not
+liable for indirect, incidental, special, consequential, or punitive loss
+arising from use or inability to use GHOST. Nothing in this document excludes
+or limits liability, consumer rights, or remedies that applicable law does
+not permit to be excluded or limited.
+
+8. TERMINATION
+
+The personal-use permission ends if the end user materially breaches this
+License, to the extent permitted by applicable law. Upon termination, the
+end user must stop using the Application and uninstall it, except where
+retention or continued use is required or protected by mandatory law.
+
+Termination does not affect rights or obligations that accrued before
+termination, or any rights that applicable law says must continue.
+
+9. LEGAL LIMITATIONS
+
+This License applies only to GHOST Materials that the relevant Rights Holder
+owns or is authorized to license. It does not claim ownership over ideas,
+facts, algorithms, procedures, methods of operation, or independently
+created works that applicable law does not protect.
+
+Nothing in this License removes mandatory statutory exceptions, limitations,
+consumer protections, or other rights that cannot lawfully be waived or
+restricted. If any provision is unenforceable in a jurisdiction, it will be
+limited only as far as necessary there; the remaining provisions continue
+to the extent permitted by law.
+
+10. APP STORES AND HOSTING PLATFORMS
+
+This License does not override the terms of an app store, operating system,
+or hosting provider. The end user must also comply with the applicable
+platform terms. If a platform's mandatory terms conflict with this License,
+the platform terms control only to the extent of that conflict.
+
+This document does not cancel rights that GitHub or another hosting provider
+grants under its own terms. Keep source repositories private if public
+viewing or forking is not intended.
+
+11. NO OPEN-SOURCE SOURCE-CODE LICENSE
+
+GHOST source code and original GHOST Materials are not offered under
+Apache-2.0, MIT, GPL, BSD, or another open-source license by this document.
+The limited personal-use permission for the official executable is not a
+source-code license and does not authorize public forks, source publication,
+or redistribution.
+
+12. PERMISSIONS BEYOND PERSONAL USE
+
+Any permission beyond the personal, non-commercial use in Section 2 must be
+granted separately in writing by the actual Rights Holder for the relevant
+materials. The written authorization must identify the recipient, covered
+materials, permitted acts, purpose, duration, and conditions. Repository
+access, a message, an issue, or possession of a copy is not, by itself, an
+expanded license.
+
+13. GOVERNING LAW AND CONTACT
+
+This License does not select a governing law, court, or dispute forum.
+Those matters must be determined in a properly reviewed agreement taking
+account of the relevant parties and applicable jurisdictions.
+
+Permission requests must be directed to the verified Rights Holder through
+the official GHOST contact channel, if one is published.
+
+END OF LICENSE
