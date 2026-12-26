@@ -1,9 +1,9 @@
 # Third-Party Notices and License Register
 
 **Status: preliminary register — not a release clearance.**
-**Scope inspected:** the `main` branch manifests and lockfiles available when this file was prepared (23 December 2026).
+**Scope inspected:** the `main` branch manifests and lockfiles available when this file was prepared (23 December 2026). This is a preliminary inventory, not a release-specific SBOM.
 
-This register is independent of project-wide licensing. As of this revision, no project-wide open-source license is effective; the root `LICENSE` is a temporary no-grant notice. If Apache-2.0 is later authorized, it will cover only original material cleared by its actual rights holders and will not replace, modify, or override any third-party license.
+GHOST's original source code is proprietary. The root `LICENSE` grants an individual a limited, personal, non-commercial permission to use an official executable release only. It does not relicense third-party components, which remain governed by their own licenses and notices.
 
 ## 1. Compliance rule
 
@@ -144,13 +144,12 @@ A prior inspection identified copied third-party source on
 The copied manifests identify these upstream projects as MIT-licensed and
 point to the rusqlite and OpenMLS upstream repositories. The copies must
 carry the original upstream LICENSE files and preserve copyright headers,
-license notices, and any additional notices. The proposed Ghost project license
-must not be applied to those copied directories.
+license notices, and any additional notices. The GHOST end-user license must not be applied to those copied directories.
 
 Before making the whole repository public, separately inspect every branch,
 tag, draft PR, commit history, workflow artifact, and distributed build.
-A root license file added to `main` does not retroactively remove or replace
-the licenses attached to material already present on another branch or in
+The GHOST end-user license does not retroactively remove or replace the
+licenses attached to material already present on another branch or in
 repository history.
 
 
@@ -1104,35 +1103,51 @@ The following upstream MIT license texts are now included under `third_party_lic
 These preserved texts address identified MIT/SQLCipher notice gaps only. They do not complete the audit of AWS-LC, OpenSSL, ring, Flutter plugins, native Gradle/CocoaPods dependencies, SDKs, or bundled assets.
 
 
-## 7. User-facing access in the legal review candidate
+## 7. User-facing access to third-party notices
 
-The legal review branch `migration/imported/legal/proprietary-license-and-third-party-notices`
-adds a Settings entry named **Third-party licenses**. It bundles and displays
-this register together with the preserved OpenMLS MIT, rusqlite/libsqlite3-sys
-MIT, and SQLCipher Community Edition license texts.
+The application-integration candidate adds a Settings entry named
+**Third-party licenses** in `lib/screens/settings/third_party_notices_screen.dart`.
+The screen is intended to display this register and selected preserved
+upstream license texts. It is a presentation surface only: it does not prove
+that every dependency, native library, SDK, font, image, icon, or bundled
+asset has been identified or cleared. The screen and its assets must be
+included and tested in each actual release build, and all required notices
+must be checked against that build's resolved dependency set.
 
-This is a user-interface improvement, not proof that every dependency notice
-has been identified or that a particular native component is shipped. The
-page and bundled assets must be included in the final release build and
-tested on each supported target. Any additional license or attribution text
-required by the exact shipped dependencies and assets must also be added.
-
-The SQLCipher text is displayed conditionally as an attribution record. The
-actual SQLCipher feature graph and release binaries remain unverified; its
-presence in this screen or in a manifest does not prove that SQLCipher is
-included in the application.
+The SQLCipher notice is retained as a conditional attribution record. The
+actual SQLCipher feature graph and release binaries remain unverified; the
+presence of a license text in this repository or screen does not prove that
+SQLCipher is included in the Application.
 
 
-## 7. Project-level open-source status
+## 8. Project-level licensing status
 
-The project is evaluating Apache-2.0 as a proposed target. No project-wide open-source license is effective at this revision. The root `LICENSE` is a temporary no-grant notice and must not be mistaken for Apache-2.0 or another open-source license. See [docs/OPEN_SOURCE_RELICENSING_PLAN.md](docs/OPEN_SOURCE_RELICENSING_PLAN.md). Third-party permissions remain component-specific and are not affected by the proposed project license.
+GHOST's original source code and project materials are proprietary. The root
+`LICENSE` provides a limited personal, non-commercial end-user permission
+for an official executable release only; it does not grant a source-code
+license or authorize copying, modification, redistribution, or commercial
+use. This is not an open-source license. The earlier Apache-2.0 proposal is
+superseded and is not active. See
+[docs/OPEN_SOURCE_RELICENSING_PLAN.md](docs/OPEN_SOURCE_RELICENSING_PLAN.md).
+Third-party permissions remain component-specific and are not changed by
+the GHOST end-user license.
 
 
-## 8. Standalone Flutter design-system packages
+## 9. Standalone Flutter design-system packages in the application candidate
 
-The Flutter 3.50 migration in this branch adds `material_ui` 1.14.0 as a direct dependency. The package's published license is BSD-3-Clause. Its transitive `cupertino_ui` package is also BSD-3-Clause; the upstream `cupertino_ui` license file additionally reproduces a MIT notice for `liquid_glass_renderer`. Exact license texts copied from the Flutter packages repository are included at:
+The application-integration branch adds `material_ui` as a direct dependency
+and resolves the following packages in the regenerated `pubspec.lock` using
+Flutter 3.50.4:
 
-- `third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt`
-- `third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt`
+- `material_ui 1.14.0` — BSD-3-Clause; see
+  `third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt`.
+- `cupertino_ui 1.1.8` — BSD-3-Clause; the preserved upstream notice also
+  includes a separate MIT notice for `liquid_glass_renderer); see
+  `third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt`.
 
-These notices are bundled in the app's Settings → Third-party licenses screen. The final audit must still confirm the exact package versions resolved in `pubspec.lock` and the contents of the actual release build.
+These packages are additions in the application-integration branch and are
+not part of the 23 December 2026 `main` lockfile inventory listed above.
+The exact package archives, transitive files, and the final release artifacts
+must still be checked before distribution. The notices are included in the
+candidate application's Settings → Third-party licenses screen; that screen
+does not replace the full release audit.
