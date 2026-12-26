@@ -1,215 +1,204 @@
 GHOST PROPRIETARY SOFTWARE
-ALL RIGHTS RESERVED — NO PUBLIC LICENSE GRANT
+LIMITED PERSONAL END-USER LICENSE
+SOURCE CODE: ALL RIGHTS RESERVED
 
-Copyright in each Project Material remains with its respective lawful
-copyright owner. Copyright is not transferred to the repository owner,
-maintainer, or any other contributor merely because material is stored,
-reviewed, merged, or distributed through this repository.
+Copyright in each GHOST Material remains with its applicable lawful rights
+holder. This notice does not transfer ownership.
 
-IMPORTANT STATUS
-This document is a proprietary rights-reservation notice. It is not an
-open-source license and does not grant the public, repository viewers,
-contributors, or downloaders a general permission to use the Project
-Materials. Unless the applicable rights holder gives a separate, express,
-written authorization, all rights are reserved.
+IMPORTANT
+This document grants a narrow permission to install and use an officially
+distributed executable version of the GHOST application for personal,
+non-commercial purposes. It does NOT grant a license to the GHOST source
+code, and it does not authorize copying, modifying, redistributing, selling,
+sublicensing, or commercially exploiting GHOST Materials.
 
 1. DEFINITIONS
 
-“Project” means the software project identified as Ghost or GHOST.
+“GHOST” or “Application” means the GHOST software product and its official
+executable application versions made available by or with the authorization
+of the applicable Rights Holder.
 
-“Project Materials” means only original source code, object code,
-documentation, designs, graphics, and other works that are both included in
-the Project and owned or controlled by a rights holder who has authority to
-reserve or license those particular materials.
+“GHOST Materials” means the original source code, object code, documentation,
+designs, graphics, branding, and other works included in or associated with
+GHOST, but only to the extent those materials are owned or controlled by the
+applicable Rights Holder.
 
-“Rights Holder” means the person or legal entity that actually owns or
-lawfully controls the relevant copyright or other intellectual-property
-right. A repository owner, maintainer, GitHub account holder, or project
-administrator is not automatically the Rights Holder for every contribution.
+“Rights Holder” means the person or legal entity that actually owns or is
+authorized to license the relevant GHOST Material. The owner of a repository,
+GitHub account, or project name is not automatically the owner of every
+third-party component or asset.
 
-“Third-Party Materials” means software, source code, libraries, SDKs,
-fonts, images, icons, data, generated content, or other material that is not
-owned by the relevant Project Rights Holder, including material supplied
-under a separate third-party license.
+“Official Distribution Channel” means an app store, website, download page,
+or other channel expressly designated by the applicable Rights Holder to
+distribute an official executable version of GHOST.
 
-“Written Authorization” means a separate written license or permission
-that clearly identifies the Rights Holder, the recipient, the specific
-materials, the permitted acts, the purpose, the duration, and any conditions.
-A repository invitation, account permission, issue, pull request, chat
-message, or access to a file is not, by itself, Written Authorization.
+“Third-Party Materials” means software, libraries, SDKs, fonts, images,
+icons, data, and other materials that are not owned by the applicable GHOST
+Rights Holder and are governed by separate terms or licenses.
 
-2. NO GENERAL PERMISSION
+2. LIMITED PERSONAL-USE LICENSE
 
-No license or other permission is granted by this notice to reproduce,
-copy, download for use, adapt, translate, modify, create derivative works
-from, publish, distribute, transmit, sublicense, sell, rent, lease, host,
-make available, publicly display, publicly perform, or otherwise exploit
-Project Materials.
+Subject to compliance with this License, the applicable Rights Holder grants
+the individual end user a limited, non-exclusive, non-transferable,
+non-sublicensable permission to:
 
-No permission is granted to use Project Materials in a product, service,
-commercial offering, hosted service, competing product, or other project,
-whether for commercial or non-commercial purposes, unless the relevant
-Rights Holder has expressly authorized that use in writing.
+(a) download and install an official executable version of GHOST from an
+    Official Distribution Channel; and
 
-Access to a private repository, receipt of a source archive, possession of
-a binary, or ability to view a file does not itself grant any right to use,
-copy, modify, distribute, or commercialize the material.
+(b) run that installed executable on devices the end user owns or is
+    authorized to use, solely for the end user's own personal,
+    non-commercial purposes.
 
-3. RESTRICTED ACTIVITIES
+This permission applies only to the executable Application made available
+through an Official Distribution Channel. It does not grant access to, or
+permission to use, the source code or development materials.
 
-To the maximum extent permitted by applicable law, and unless covered by
-Written Authorization from the relevant Rights Holder, no person may:
+Any installation or technical copy strictly necessary to perform the
+permitted download, installation, update, backup, or operation is allowed
+only to the extent necessary for that personal use and permitted by the
+applicable distribution platform and law.
 
-(a) copy, reproduce, publish, distribute, sell, rent, sublicense, or make
-    Project Materials available to another person;
+3. RESTRICTIONS
 
-(b) modify, translate, adapt, port, merge, or create derivative works from
-    Project Materials;
+Except for the limited permission expressly stated in Section 2, and to the
+maximum extent permitted by applicable law, the end user must not:
 
-(c) remove, obscure, alter, or misrepresent copyright notices, authorship
-    notices, proprietary notices, or attribution information;
+(a) copy, reproduce, publish, distribute, transmit, share, or make GHOST or
+    any GHOST Materials available to another person;
 
-(d) use Project Materials, or substantial protected portions of them, to
-    build, train, fine-tune, evaluate, or populate an artificial-intelligence
-    or machine-learning model or dataset where that activity requires the
-    Rights Holder’s authorization under applicable law;
+(b) access, copy, extract, publish, or distribute GHOST source code or
+    development materials;
 
-(e) use Project names, logos, icons, branding, or other protected marks in
-    a way that suggests sponsorship, endorsement, affiliation, or approval;
+(c) modify, adapt, translate, port, merge, patch, or create derivative works
+    from GHOST or any GHOST Materials;
 
-(f) bypass access controls or technical restrictions protecting Project
-    Materials, or use credentials or repository access beyond the scope for
-    which they were provided; or
+(d) sell, resell, rent, lease, sublicense, transfer, or commercially exploit
+    GHOST or any GHOST Materials;
 
-(g) reverse engineer, decompile, or disassemble object code, except to the
-    extent a restriction of that activity is prohibited by mandatory law.
+(e) use GHOST as part of a paid product or service, provide it as a hosted or
+    managed service, or use it for another person's or organization's
+    commercial benefit without separate written authorization;
 
-This section does not claim rights over ideas, facts, algorithms, procedures,
-methods of operation, or other subject matter that applicable copyright law
-does not protect. It does not prohibit independent development that does not
-copy or unlawfully use protected Project Materials.
+(f) remove, hide, alter, or misrepresent copyright, proprietary, or
+    attribution notices;
 
-4. LIMITED PERMISSIONS MUST BE EXPRESS
+(g) bypass access controls or use credentials, private repositories, APIs,
+    or distribution channels beyond the permission granted to the end user;
+    or
 
-Any permission must be granted by the actual Rights Holder for the relevant
-material. A permission is limited to the exact recipient, material, purpose,
-acts, territory, duration, and conditions stated in the Written Authorization.
-No permission may be transferred or sublicensed unless the Written
-Authorization expressly allows it.
+(h) reverse engineer, decompile, or disassemble the Application, except to
+    the extent applicable mandatory law does not allow that restriction.
 
-A permission granted for evaluation, testing, review, or contribution does
-not imply permission to publish, distribute, commercialize, host, or create
-derivative works. Silence, delay, repository access, review comments, or
-acceptance of a contribution must not be treated as an expanded license.
+No permission is granted to redistribute the Application, even without
+charge, except where a separate written authorization or mandatory law
+expressly permits it.
 
-If a separate Written Authorization conflicts with this notice, it controls
-only for the specific materials and permissions it expressly identifies.
-All other rights remain reserved.
+4. OWNERSHIP AND RESERVED RIGHTS
 
-5. OWNERSHIP, COPYRIGHT, PATENTS, AND TRADEMARKS
+The Application is licensed, not sold. The applicable Rights Holder retains
+all rights, title, and interest in GHOST Materials owned or controlled by
+that Rights Holder.
 
-Each Rights Holder retains all rights, title, and interest in the Project
-Materials that the Rights Holder owns or controls. No ownership transfer is
-made by this notice.
+No rights are granted by implication, estoppel, exhaustion, or otherwise,
+except for the limited personal-use permission in Section 2 and rights that
+cannot lawfully be excluded. No source-code license, patent license,
+trademark license, or permission to use GHOST branding is granted.
 
-No patent license, trademark license, trade-secret license, or other
-intellectual-property license is granted by implication, estoppel, exhaustion,
-or otherwise, except where such a grant cannot lawfully be excluded or is
-expressly stated in a separate Written Authorization.
+The GHOST name, logos, icons, and other branding may be used only as part of
+the unmodified official Application and only as necessary for its permitted
+personal use. No separate branding rights are granted.
 
-The GHOST name, project identity, logos, and branding are reserved to their
-respective lawful owners. Permission to use software does not automatically
-include permission to use project branding.
+5. THIRD-PARTY MATERIALS
 
-6. CONTRIBUTIONS AND MULTIPLE RIGHTS HOLDERS
+Third-Party Materials are not owned or relicensed by this document. They
+remain subject to their own license terms, notices, attribution requirements,
+and restrictions. If a third-party license grants rights that differ from
+this License, those rights apply only to the Third-Party Materials covered
+by that license and do not grant rights in original GHOST Materials.
 
-A contribution, commit, pull request, merge, or repository transfer does not
-by itself assign copyright or prove that the submitter had authority to grant
-rights in the submitted material.
+The project's third-party notices and inventory may be incomplete. The
+distributor of any release must identify the components actually included
+in that release and satisfy each applicable third-party license.
 
-Each contributor retains whatever rights that contributor owns, subject to
-any separate agreement or license that actually applies. The Project may
-use, modify, distribute, or relicense a contribution only to the extent the
-relevant Rights Holder has validly authorized those acts.
+6. UPDATES AND AVAILABILITY
 
-No maintainer may grant rights in another person’s contribution without
-documented authority from that Rights Holder. Materials whose ownership or
-permission cannot be established must be excluded, replaced, or separately
-cleared before any distribution that requires such permission.
+The Rights Holder may make updates, changes, or service changes available
+through an Official Distribution Channel. This License does not promise that
+GHOST, any feature, or any service will remain available or supported for a
+particular period. Any separate terms presented with an update or service
+must be reviewed on their own terms.
 
-7. THIRD-PARTY MATERIALS
+7. NO WARRANTY AND LIABILITY
 
-This notice does not replace, amend, or override the license governing any
-Third-Party Materials. Those materials remain subject to their own license
-terms, attribution requirements, notices, and restrictions.
+To the maximum extent permitted by applicable law, GHOST is provided
+“AS IS” and “AS AVAILABLE”, without warranties of any kind, whether express,
+implied, or statutory, including warranties of merchantability, fitness for
+a particular purpose, availability, and non-infringement.
 
-The third-party register and notices in this repository are informational
-and may be incomplete. Their presence is not proof that every dependency,
-native library, SDK, font, image, icon, asset, or copied source file has been
-cleared for redistribution.
+To the maximum extent permitted by law, the applicable Rights Holder is not
+liable for indirect, incidental, special, consequential, or punitive loss
+arising from use or inability to use GHOST. Nothing in this document excludes
+or limits liability, consumer rights, or remedies that applicable law does
+not permit to be excluded or limited.
 
-Before distributing a build, the distributor must identify the materials
-actually included in that build and comply with each applicable third-party
-license. If a third-party license permits use that this notice does not
-permit for original Project Materials, that permission applies only to the
-third-party material covered by that license.
+8. TERMINATION
 
-8. NO WARRANTY
+The personal-use permission ends if the end user materially breaches this
+License, to the extent permitted by applicable law. Upon termination, the
+end user must stop using the Application and uninstall it, except where
+retention or continued use is required or protected by mandatory law.
 
-Project Materials are provided “AS IS” and “AS AVAILABLE” to the maximum
-extent permitted by applicable law. No Rights Holder gives any warranty,
-whether express, implied, statutory, or otherwise, including warranties of
-merchantability, fitness for a particular purpose, title, or
-non-infringement, except where such exclusion is prohibited by law or a
-separate Written Authorization expressly provides otherwise.
+Termination does not affect rights or obligations that accrued before
+termination, or any rights that applicable law says must continue.
 
-Nothing in this section removes any liability or consumer right that
-applicable law does not allow to be excluded.
+9. LEGAL LIMITATIONS
 
-9. ENFORCEMENT AND LEGAL LIMITATIONS
+This License applies only to GHOST Materials that the relevant Rights Holder
+owns or is authorized to license. It does not claim ownership over ideas,
+facts, algorithms, procedures, methods of operation, or independently
+created works that applicable law does not protect.
 
-Unauthorized use may infringe copyright or other rights and may result in
-the remedies available to the relevant Rights Holder under applicable law.
-Each Rights Holder may enforce only rights that the Rights Holder owns or
-is legally authorized to enforce.
+Nothing in this License removes mandatory statutory exceptions, limitations,
+consumer protections, or other rights that cannot lawfully be waived or
+restricted. If any provision is unenforceable in a jurisdiction, it will be
+limited only as far as necessary there; the remaining provisions continue
+to the extent permitted by law.
 
-This notice does not attempt to exclude mandatory statutory exceptions,
-limitations, or rights that cannot lawfully be waived or restricted. If a
-provision is unenforceable in a particular jurisdiction, it is to be read
-down only as far as necessary there; the remaining provisions continue to
-the extent permitted by law.
+10. APP STORES AND HOSTING PLATFORMS
 
-10. HOSTING PLATFORM TERMS
+This License does not override the terms of an app store, operating system,
+or hosting provider. The end user must also comply with the applicable
+platform terms. If a platform's mandatory terms conflict with this License,
+the platform terms control only to the extent of that conflict.
 
-This notice does not override the terms of GitHub or another hosting
-provider. Platform permissions required to operate the hosting service,
-and any rights the platform terms grant to users, remain governed by those
-platform terms.
+This document does not cancel rights that GitHub or another hosting provider
+grants under its own terms. Keep source repositories private if public
+viewing or forking is not intended.
 
-In particular, placing a repository in a public GitHub repository may allow
-other GitHub users to view and fork it under GitHub’s Terms of Service.
-A proprietary notice does not cancel those platform permissions. Keep the
-repository private and restrict collaborator access if public viewing or
-forking is not intended.
+11. NO OPEN-SOURCE SOURCE-CODE LICENSE
 
-11. NO OPEN-SOURCE GRANT
+GHOST source code and original GHOST Materials are not offered under
+Apache-2.0, MIT, GPL, BSD, or another open-source license by this document.
+The limited personal-use permission for the official executable is not a
+source-code license and does not authorize public forks, source publication,
+or redistribution.
 
-The Project is not offered under Apache-2.0, MIT, GPL, BSD, or any other
-open-source license by this notice. No open-source license is effective
-unless the applicable Rights Holders separately approve it and the exact
-license text is expressly adopted for the relevant materials.
+12. PERMISSIONS BEYOND PERSONAL USE
 
-12. CONTACT AND SPECIFIC PERMISSIONS
+Any permission beyond the personal, non-commercial use in Section 2 must be
+granted separately in writing by the actual Rights Holder for the relevant
+materials. The written authorization must identify the recipient, covered
+materials, permitted acts, purpose, duration, and conditions. Repository
+access, a message, an issue, or possession of a copy is not, by itself, an
+expanded license.
 
-Requests for permission must be directed to the verified Rights Holder for
-the specific material. Do not assume that a project maintainer can approve
-rights belonging to another contributor. Any approved permission must be
-recorded in a separate Written Authorization.
+13. GOVERNING LAW AND CONTACT
 
-13. GOVERNING LAW
+This License does not select a governing law, court, or dispute forum.
+Those matters must be determined in a properly reviewed agreement taking
+account of the relevant parties and applicable jurisdictions.
 
-This notice does not select a governing law, court, or dispute forum. Those
-terms must be determined in a separate agreement, after the relevant Rights
-Holders and applicable jurisdictions have been identified and reviewed.
+Permission requests must be directed to the verified Rights Holder through
+the official GHOST contact channel, if one is published.
 
-END OF NOTICE
+END OF LICENSE
