@@ -1,5 +1,5 @@
 import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/payments_service.dart';
 
 class PaymentsScreen extends StatefulWidget {
