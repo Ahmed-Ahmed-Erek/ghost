@@ -3,7 +3,7 @@
 **Status: preliminary register — not a release clearance.**
 **Scope inspected:** the `main` branch manifests and lockfiles available when this file was prepared (23 December 2026).
 
-This file is separate from the root `LICENSE`. The root license applies only to original Ghost material actually owned by the named Ghost copyright holder. It does not replace, modify, or override any third-party license.
+This register is independent of project-wide licensing. As of this revision, no project-wide open-source license is effective; the root `LICENSE` is a temporary no-grant notice. If Apache-2.0 is later authorized, it will cover only original material cleared by its actual rights holders and will not replace, modify, or override any third-party license.
 
 ## 1. Compliance rule
 
@@ -56,7 +56,7 @@ or OpenSSL code is shipped.
 
 If SQLCipher Community Edition is actually compiled into or distributed with
 Ghost, its BSD-style license and attribution requirements apply independently
-of the Ghost proprietary license. Zetetic requires its copyright notice,
+of the proposed Ghost project license. Zetetic requires its copyright notice,
 license conditions, and disclaimer to be reproduced in the application
 and/or accompanying materials, in a user-accessible location. The current
 upstream license text snapshot is retained at:
@@ -144,7 +144,7 @@ A prior inspection identified copied third-party source on
 The copied manifests identify these upstream projects as MIT-licensed and
 point to the rusqlite and OpenMLS upstream repositories. The copies must
 carry the original upstream LICENSE files and preserve copyright headers,
-license notices, and any additional notices. The Ghost proprietary license
+license notices, and any additional notices. The proposed Ghost project license
 must not be applied to those copied directories.
 
 Before making the whole repository public, separately inspect every branch,
@@ -1121,3 +1121,8 @@ The SQLCipher text is displayed conditionally as an attribution record. The
 actual SQLCipher feature graph and release binaries remain unverified; its
 presence in this screen or in a manifest does not prove that SQLCipher is
 included in the application.
+
+
+## 7. Project-level open-source status
+
+The project is evaluating Apache-2.0 as a proposed target. No project-wide open-source license is effective at this revision. The root `LICENSE` is a temporary no-grant notice and must not be mistaken for Apache-2.0 or another open-source license. See [docs/OPEN_SOURCE_RELICENSING_PLAN.md](docs/OPEN_SOURCE_RELICENSING_PLAN.md). Third-party permissions remain component-specific and are not affected by the proposed project license.
