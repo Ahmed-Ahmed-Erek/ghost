@@ -199,11 +199,9 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
-        - name: Migrate generated design-system imports
-          run: dart fix --apply --code=migrate_design_widgets
-
       - name: Migrate generated design-system imports
         run: dart fix --apply --code=migrate_design_widgets
+
 
       - name: Cache Flutter Rust Bridge code generator
         uses: actions/cache@v4
@@ -259,8 +257,8 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
-        - name: Migrate generated design-system imports
-          run: dart fix --apply --code=migrate_design_widgets
+      - name: Migrate generated design-system imports
+        run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bridge bindings
         run: |
@@ -397,8 +395,8 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
-        - name: Migrate generated design-system imports
-          run: dart fix --apply --code=migrate_design_widgets
+      - name: Migrate generated design-system imports
+        run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bridge bindings
         run: |
@@ -675,8 +673,8 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
-        - name: Migrate generated design-system imports
-          run: dart fix --apply --code=migrate_design_widgets
+      - name: Migrate generated design-system imports
+        run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bindings
         run: |
@@ -893,8 +891,8 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
-        - name: Migrate generated design-system imports
-          run: dart fix --apply --code=migrate_design_widgets
+      - name: Migrate generated design-system imports
+        run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bindings
         run: |
@@ -984,8 +982,8 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
-        - name: Migrate generated design-system imports
-          run: dart fix --apply --code=migrate_design_widgets
+      - name: Migrate generated design-system imports
+        run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bindings for Web
         run: |
