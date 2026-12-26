@@ -69,5 +69,5 @@ flutter:
     - third_party_licenses/OPENMLS_MIT.txt
     - third_party_licenses/RUSQLITE_LIBSQLITE3_SYS_MIT.txt
     - third_party_licenses/SQLCIPHER_COMMUNITY_EDITION_LICENSE.txt
-  - third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt
-  - third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt
+    - third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt
+    - third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt
