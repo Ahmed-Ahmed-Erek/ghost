@@ -21,6 +21,16 @@ class ThirdPartyNoticesScreen extends StatelessWidget {
       assetPath: 'third_party_licenses/RUSQLITE_LIBSQLITE3_SYS_MIT.txt',
     ),
     _NoticeDocument(
+      title: 'Material UI — BSD-3-Clause',
+      subtitle: 'Official Flutter Material UI package license',
+      assetPath: 'third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt',
+    ),
+    _NoticeDocument(
+      title: 'Cupertino UI — BSD-3-Clause and bundled notices',
+      subtitle: 'Official Flutter Cupertino UI and included third-party notices',
+      assetPath: 'third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt',
+    ),
+    _NoticeDocument(
       title: 'SQLCipher Community Edition — BSD-style License',
       subtitle: 'Included conditionally; verify the shipped build first',
       assetPath: 'third_party_licenses/SQLCIPHER_COMMUNITY_EDITION_LICENSE.txt',
