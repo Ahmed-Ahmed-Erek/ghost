@@ -64,3 +64,7 @@ flutter:
   assets:
     - assets/stickers/
     - assets/config/
+    - THIRD_PARTY_NOTICES.md
+    - third_party_licenses/OPENMLS_MIT.txt
+    - third_party_licenses/RUSQLITE_LIBSQLITE3_SYS_MIT.txt
+    - third_party_licenses/SQLCIPHER_COMMUNITY_EDITION_LICENSE.txt
