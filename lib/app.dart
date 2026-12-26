@@ -55,6 +55,7 @@ class SovereignApp extends ConsumerWidget {
     final authState = ref.watch(authProvider);
     return MaterialApp(
       title: 'Ghost Sovereign',
+      builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
       theme: theme,
       debugShowCheckedModeBanner: false,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
