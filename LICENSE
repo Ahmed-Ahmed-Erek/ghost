@@ -1,164 +1,171 @@
-PROPRIETARY SOFTWARE LICENSE
+PROPRIETARY SOFTWARE NOTICE
 ALL RIGHTS RESERVED
 
-DRAFT — NOT READY FOR PUBLICATION.
-The public attribution uses a project pseudonym rather than a personal
-legal name. This does not remove the need to verify privately who actually
-owns each covered contribution and to retain evidence of authorship and
-ownership. Obtain an appropriate adult/legal review before relying on this
-custom notice.
+STATUS: DRAFT FOR REVIEW — NOT APPROVED FOR PUBLICATION OR RELIANCE AS A FINAL LICENSE.
 
-Public copyright attribution: Ghost Project (pseudonym)
+This document is a proposed notice only. It does not establish ownership,
+transfer copyright, create an assignment, or give anyone authority to license
+material they do not own or control. Keep this document in draft status until
+the relevant rights holders have confirmed their authority and qualified
+intellectual-property counsel has reviewed and approved the final text.
+
+Public project attribution: Ghost Project (project name / pseudonym only)
 Project: Ghost
 Copyright year: 2026
 
-"Ghost Project" is a public pseudonym only. It is not a separate legal entity
-and does not itself establish or transfer ownership. "Copyright Holder"
-means the actual person or legal entity that owns the relevant Covered
-Material and is represented by this pseudonym. The pseudonym is a public attribution label only. It does not identify the
-legal owner or prove ownership. Keep reliable private records connecting each
-original contribution to its actual author and rights holder, together with
-any written permissions or assignments needed to establish the right to
-license that contribution. Do not publish private identity records in this
-repository.
-
-This notice does not assert that one person owns contributions authored by
-others. Before relying on it, confirm that every contribution claimed as
-Covered Material is owned by the Copyright Holder or is included with the
-necessary written permissions or assignments.
+"Ghost Project" is a project label, not a legal person and not proof that one
+person or entity owns every file or contribution in this repository. The
+copyright in each work belongs to its actual author or other lawful rights
+holder unless a valid written agreement or applicable law provides otherwise.
+Do not publish private identity records in this repository.
 
 1. DEFINITIONS
 
-1.1 "Covered Material" means only the source code, object code, documentation,
-designs, text, and other works in this repository that are original to Ghost
-and are owned by the Copyright Holder, and that are not identified as
-Third-Party Material or otherwise subject to a separate license.
+1.1 "Covered Material" means only original source code, object code,
+documentation, designs, text, and other copyrightable material in this
+repository for which the relevant Rights Holder has verified ownership or
+written authority to license the material, and which is not Third-Party
+Material or otherwise governed by a separate license.
 
-1.2 "Third-Party Material" means software, source code, libraries, SDKs,
-packages, fonts, icons, images, data, specifications, generated files,
-vendored files, and other material created or owned by someone other than
-the Copyright Holder, including material listed in THIRD_PARTY_NOTICES.md
-or identified by a separate copyright or license notice.
+1.2 "Rights Holder" means the person or legal entity that owns the copyright
+in a particular item of Covered Material, or that has documented authority
+from the owner to grant the relevant permissions for that item. Different
+items may have different Rights Holders.
 
-1.3 "GitHub Platform Terms" means the then-current GitHub Terms of Service
-and any applicable GitHub product terms governing public repositories,
-viewing, copying, and forking through GitHub.
+1.3 "Third-Party Material" means material owned or controlled by someone
+other than the relevant Rights Holder, including libraries, packages, SDKs,
+native code, fonts, icons, images, audio, video, data, specifications,
+generated files, copied or vendored source, and contributions not covered by
+a valid written assignment or license. It includes material listed in
+THIRD_PARTY_NOTICES.md and material carrying its own copyright or license
+notice.
 
-2. RIGHTS RESERVED; NO GENERAL LICENSE
+2. OWNERSHIP AND SCOPE
 
-Except for the limited platform permissions described in Section 3 and any
-rights that cannot lawfully be excluded, all rights in the Covered Material
-are reserved by the Copyright Holder.
+2.1 This notice does not transfer ownership or assign any copyright. It does
+not turn the Ghost project name, repository owner, or project pseudonym into
+the owner of material created by another person.
 
-No open-source license, source-available license, evaluation license,
-commercial license, or other general permission is granted by this file.
-Making the repository publicly viewable does not, by itself, grant a general
-right to use the Covered Material outside the permissions expressly provided
-by the GitHub Platform Terms.
+2.2 A contributor retains whatever rights that contributor owns unless a
+valid written agreement or applicable law changes that result. Do not claim
+that all repository contents are owned by one person or entity unless
+documented evidence supports that claim.
 
-3. LIMITED GITHUB PLATFORM PERMISSION
+2.3 If ownership or licensing authority for a file is uncertain, treat that
+file as not cleared for relicensing or redistribution until the uncertainty
+has been resolved in writing.
 
-This notice does not purport to remove, narrow, or override permissions that
-GitHub grants under the GitHub Platform Terms. Under the current Terms of
-Service, public-repository content may be viewed and forked by other users,
-and GitHub receives separate rights to store, host, archive, parse, display,
-and copy content as needed to operate, develop, and improve its services.
-The current Terms also describe use of public content for developing and
-improving GitHub and affiliate AI features and models. The exact scope of
-those platform permissions is controlled by the then-current GitHub Platform
-Terms, not by this file.
+3. RIGHTS RESERVED; NO GENERAL LICENSE
 
-Users may make forks within GitHub as permitted by GitHub's functionality and
-terms. This Section does not grant any additional permission from the
-Copyright Holder to exploit, publish, distribute, sell, sublicense, or
-otherwise use the Covered Material outside the scope of the platform
-permissions. Review the GitHub Platform Terms before making this repository
-public, because those terms may change.
+3.1 Subject to applicable law, any separate written permission from the
+relevant Rights Holder, and the platform permissions described in Section 4,
+all rights in Covered Material are reserved.
 
-4. RESTRICTED USES OUTSIDE THE PLATFORM PERMISSION
+3.2 This notice does not grant an open-source, source-available, evaluation,
+commercial, or other general license. Except for permissions that arise
+independently under the GitHub Terms of Service or applicable law, no person
+is authorized by this notice to copy, modify, adapt, distribute, sublicense,
+sell, publish, incorporate, or otherwise exploit Covered Material.
 
-Outside the limited platform permissions in Section 3, any separate
-written license from the Copyright Holder, and any non-waivable rights or
-exceptions under applicable law, this notice grants no permission to:
+3.3 Any permission beyond those independent platform or legal permissions
+must be stated in a separate written authorization from the relevant Rights
+Holder. Silence, repository visibility, or an unanswered request is not
+permission.
 
-(a) copy, reproduce, republish, or make additional copies;
-(b) modify, adapt, translate, arrange, or prepare derivative works;
-(c) distribute, publish, transmit, sublicense, rent, lease, sell, or otherwise
-    make the Covered Material available to another person;
-(d) incorporate the Covered Material into another product, service,
-    application, library, dataset, or repository;
-(e) provide the Covered Material, or a service substantially based on it,
-    to third parties;
-(f) remove, obscure, or alter copyright, ownership, or proprietary notices;
-or
-(g) claim authorship, ownership, endorsement, or affiliation that is not true.
+4. GITHUB PLATFORM TERMS
 
-No additional permission beyond the express permissions in Section 3 is
-granted by implication, estoppel, or otherwise. Any additional permission
-must be explicit, in writing, and signed by the Copyright Holder or an
-authorized representative.
+4.1 The GitHub Terms of Service are a separate agreement between GitHub and
+its users. This notice does not remove, narrow, or override rights or
+obligations created by those terms. The official terms are available at:
+https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
 
-Nothing in this Section restricts acts that applicable law makes
-non-waivable, including legally protected exceptions and limitations.
+4.2 The version reviewed for this draft states an effective date of
+27 April 2026. The terms should be checked again immediately before any
+change to repository visibility or contribution policy.
 
-5. THIRD-PARTY MATERIAL IS NOT COVERED BY THIS LICENSE
+4.3 The current terms address GitHub's rights to host and operate on content
+in Section D.4 and separately address private-repository access and
+confidentiality in Section E.3. Private-repository content is not treated
+the same as public content; additional rights may apply when a user enables
+a GitHub feature that requires them or submits private content as input to
+an AI feature. This notice does not make any broader claim about GitHub's
+access to private repository content.
 
-This license applies only to Covered Material owned by the Copyright Holder.
-It does not replace, supersede, narrow, or relicense any Third-Party Material.
+4.4 If this repository is made public, Section D.5 of the GitHub Terms allows
+other GitHub users to view and fork the repository through GitHub's service
+and grants the related in-service permissions described there. This is not
+a general license from the Rights Holder to use Covered Material outside
+the permissions available through GitHub.
 
-Each Third-Party Material component remains governed by its own copyright,
-license, attribution, notice, patent, trademark, and redistribution terms.
-Where those terms permit use, modification, or redistribution, those
-permissions continue to apply to that component even if it is included in
-this repository or distributed with Ghost.
+4.5 Section D.6 of the GitHub Terms states that content added to a repository
+containing a license notice is licensed by the contributor under the same
+terms, unless a separate agreement (such as a contributor license agreement)
+provides otherwise. This makes the wording and status of this draft important
+before accepting contributions or placing a final license notice in the
+default branch. Do not merge this draft or invite contributions under it
+until the contribution model has been reviewed and approved.
 
-No statement in this file claims ownership of third-party code, third-party
-assets, third-party trademarks, or upstream contributions.
+5. THIRD-PARTY MATERIAL
+
+5.1 This notice applies only to Covered Material. It does not replace,
+supersede, narrow, or relicense Third-Party Material.
+
+5.2 Each Third-Party Material component remains governed by its own
+copyright, license, attribution, patent, trademark, and redistribution
+terms. Where those terms permit use, modification, or redistribution, those
+permissions continue to apply to that component.
+
+5.3 No statement in this notice claims ownership of third-party code,
+third-party assets, third-party trademarks, or upstream contributions.
+Required third-party license texts and notices must be preserved and
+provided in the manner required by their respective licenses.
+
+5.4 THIRD_PARTY_NOTICES.md is a preliminary inventory, not a complete
+software bill of materials, compatibility opinion, or release clearance.
+The exact dependencies and assets included in each shipped build must be
+audited separately.
 
 6. TRADEMARKS AND NAMES
 
 No trademark, service mark, trade name, logo, product name, or branding right
-is granted by this license. Names of third-party projects remain the property
-of their respective owners and may be subject to separate trademark rules.
+is granted by this notice. Third-party names and marks remain subject to
+their owners' rights and applicable trademark rules.
 
 7. NO WARRANTY
 
-To the maximum extent permitted by applicable law, the Covered Material is
+To the maximum extent permitted by applicable law, Covered Material is
 provided "AS IS" and "AS AVAILABLE", without warranties or conditions of any
-kind, whether express, implied, statutory, or otherwise, including warranties
-of merchantability, fitness for a particular purpose, title, non-infringement,
-accuracy, or availability.
+kind, whether express, implied, statutory, or otherwise. This section does
+not exclude any warranty or right that applicable law does not permit to be
+excluded.
 
 8. LIMITATION OF LIABILITY
 
-To the maximum extent permitted by applicable law, the Copyright Holder
-shall not be liable for any indirect, incidental, special, exemplary,
-punitive, or consequential damages, or for loss of data, profits, revenue,
-goodwill, business interruption, or substitute goods or services, arising
-out of or relating to the Covered Material or this notice, under any theory
-of liability, even if advised of the possibility of such damages.
-
-Nothing in this Section excludes liability that applicable law does not
+To the maximum extent permitted by applicable law, the relevant Rights
+Holder is not liable for indirect, incidental, special, exemplary, punitive,
+or consequential damages arising from use of Covered Material. Nothing in
+this section excludes or limits liability that applicable law does not
 permit to be excluded or limited.
 
-9. NO WAIVER; SEVERABILITY
+9. LEGAL RIGHTS; SEVERABILITY
 
-A failure to enforce any provision is not a waiver of that provision.
-If any provision is held unenforceable, it shall be limited only to the
-minimum extent necessary, and the remaining provisions shall continue to
-apply to the extent permitted by law.
+Nothing in this notice restricts a right, exception, or limitation that
+applicable law makes non-waivable. If any provision is held unenforceable,
+it should be limited only to the minimum extent necessary, and the remaining
+provisions should continue to apply to the extent permitted by law.
 
 10. GOVERNING LAW
 
-This notice does not select a governing law or forum. Applicable mandatory
-law governs questions of ownership, copyright, interpretation, and
-enforceability.
+This draft does not select a governing law, court, or dispute forum.
+Applicable mandatory law governs unless a separate valid written agreement
+made by the relevant parties provides otherwise.
 
 11. PERMISSION REQUESTS
 
-A request for rights beyond the GitHub Platform Terms must identify the
-specific material, intended use, territory, duration, distribution method,
-and whether the use is commercial. No request is approved unless the
-Copyright Holder issues a separate written authorization.
+A request for rights beyond those independently available under GitHub's
+terms or applicable law should identify the specific material, intended use,
+territory, duration, distribution method, and whether the use is commercial.
+No request is approved unless the relevant Rights Holder issues a separate
+written authorization.
 
-END OF PROPRIETARY LICENSE
+END OF DRAFT PROPRIETARY SOFTWARE NOTICE
