@@ -45,6 +45,7 @@ jobs:
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
           components: rustfmt, clippy
           # P0-3: cache enabled for deterministic builds (remove cache:false)
@@ -128,6 +129,7 @@ jobs:
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
 
       - name: Verify native runner architecture
@@ -158,6 +160,7 @@ jobs:
       - name: Setup Rust toolchain (stable) for host dylib
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
           # P0-3: cache enabled
 
@@ -241,6 +244,7 @@ jobs:
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
 
       - name: Setup Flutter SDK (stable)
@@ -355,6 +359,7 @@ jobs:
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
 
       - name: Build Rust native cdylib
@@ -570,6 +575,7 @@ jobs:
       - name: Setup Rust toolchain (stable) with Android targets
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
           target: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
           # P0-3: cache enabled
@@ -855,6 +861,7 @@ jobs:
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
+          rust-src-dir: rust
           toolchain: stable
           target: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
 
