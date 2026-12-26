@@ -14,6 +14,7 @@ import 'storage_screen.dart';
 import 'blocked_users_screen.dart';
 import 'profile_screen.dart';
 import 'privacy_controls_screen.dart';
+import 'third_party_notices_screen.dart';
 import '../bots/bots_screen.dart';
 import '../payments/payments_screen.dart';
 import '../../services/ai_assistant_service.dart';
@@ -268,6 +269,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onChanged: (v) {
                 if (v != null) ref.read(localeProvider.notifier).state = v;
               },
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.policy_outlined),
+            title: const Text('Third-party licenses'),
+            subtitle: const Text('License texts and attribution notices'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ThirdPartyNoticesScreen()),
             ),
           ),
           ListTile(
