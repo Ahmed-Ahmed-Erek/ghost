@@ -2,7 +2,7 @@
 // WhatsApp-parity group list: create, open, leave. Wires the previously
 // orphan GroupChatScreen into reachable navigation.
 import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/contacts_provider.dart';
 import '../../services/rust_service.dart';
