@@ -40,7 +40,18 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Resolve locked Flutter dependencies
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Verify committed Pub lockfile is current
+        run: |
+          if ! git diff --quiet -- pubspec.lock; then
+            echo '::error::pubspec.lock is stale for this pubspec and Flutter SDK. Run flutter pub get locally and commit the resulting pubspec.lock.'
+            git --no-pager diff -- pubspec.lock
+            exit 1
+          fi
+
+      - name: Verify lockfile can be enforced
         run: flutter pub get --enforce-lockfile
 
       - name: Generate package license inventory
