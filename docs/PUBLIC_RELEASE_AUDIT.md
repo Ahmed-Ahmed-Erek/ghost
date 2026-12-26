@@ -132,3 +132,23 @@ The connector returned empty step summaries and unavailable log blobs for these 
 After the audit PR was updated, its latest inspected head `c8e62ecb8b4281c6375967347d54e7c85b73d017` produced Build & Test Pipeline run #75 (`51549667300`) with conclusion **failure** and Dependency License Inventory run #6 (`51549667341`) with conclusion **failure**. The individual job summaries show the package inventory job failed, but no step-level diagnostics or downloadable logs were returned. The failure point remains unknown. The pipeline's failed jobs are described in the run summaries above; retrieve logs directly from GitHub Actions and diagnose before merging.
 
 The hygiene PR's updated head `7d6a7eebe1cb75e7b69fa2fd905f0c4bc96bb9de` produced Build & Test Pipeline run #74 (`51549561598`), also **failure** across the core test/build jobs. Full step diagnostics were unavailable. Do not merge either PR until the failed runs are understood and required checks pass on the exact heads.
+
+
+## 13. Legal review branch updates — 26 December 2026
+
+The imported legal branch in the new repository was updated for review:
+
+- Branch: `migration/imported/legal/proprietary-license-and-third-party-notices`
+- Draft PR: https://github.com/ma12222333333-ctrl/ghost/pull/4
+- The root `LICENSE` was rewritten as a clearer proposed proprietary notice. It remains explicitly marked **DRAFT FOR REVIEW** and does not claim that the project pseudonym owns every contribution.
+- `docs/LICENSING.md` now explains contributor ownership and the GitHub Terms of Service, including Sections D.4, D.5, D.6, and E.3.
+- `docs/LICENSING_REVIEW_CHECKLIST.md` records the ownership, contributor, third-party, build, and release checks that remain.
+- A Settings → Third-party licenses screen was added, with bundled copies of the third-party notice register and the currently preserved OpenMLS, rusqlite/libsqlite3-sys, and SQLCipher license texts.
+
+These are proposed changes on the draft branch only. They are not in `main`, are not a legal opinion or approval, and do not establish copyright ownership or license compatibility.
+
+At the latest check on this review branch head, the Build & Test Pipeline was pending and the Dependency License Inventory workflow was in progress. No passing result was available yet. Earlier runs for the legal/audit branch failed with diagnostic logs unavailable through the connector; those failures remain unresolved until the current workflows complete and their results are reviewed.
+
+The following remain release blockers: proof of ownership and contributor permissions; parent/guardian and qualified intellectual-property counsel review; complete per-target SBOM and native Android/iOS dependency review; verification of SQLCipher/OpenSSL feature resolution and shipped binaries; validation of all in-app notices on real release builds; history-aware secret and artifact review; and successful CI on the exact release candidate.
+
+**Decision remains NO-GO for public visibility or distribution. Do not merge PR #4 or publish the repository based only on these documentation and UI changes.**
