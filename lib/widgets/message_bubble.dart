@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/message.dart';
 import '../services/contact_share_service.dart';
 import '../services/link_preview_service.dart';
