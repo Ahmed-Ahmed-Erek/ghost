@@ -1102,3 +1102,22 @@ The following upstream MIT license texts are now included under `third_party_lic
 - `VENDORED_SOURCE_PROVENANCE.md` — identifies the upstream sources and the limits of the provenance evidence.
 
 These preserved texts address identified MIT/SQLCipher notice gaps only. They do not complete the audit of AWS-LC, OpenSSL, ring, Flutter plugins, native Gradle/CocoaPods dependencies, SDKs, or bundled assets.
+
+
+## 7. User-facing access in the legal review candidate
+
+The legal review branch `migration/imported/legal/proprietary-license-and-third-party-notices`
+adds a Settings entry named **Third-party licenses**. It bundles and displays
+this register together with the preserved OpenMLS MIT, rusqlite/libsqlite3-sys
+MIT, and SQLCipher Community Edition license texts.
+
+This is a user-interface improvement, not proof that every dependency notice
+has been identified or that a particular native component is shipped. The
+page and bundled assets must be included in the final release build and
+tested on each supported target. Any additional license or attribution text
+required by the exact shipped dependencies and assets must also be added.
+
+The SQLCipher text is displayed conditionally as an attribution record. The
+actual SQLCipher feature graph and release binaries remain unverified; its
+presence in this screen or in a manifest does not prove that SQLCipher is
+included in the application.
