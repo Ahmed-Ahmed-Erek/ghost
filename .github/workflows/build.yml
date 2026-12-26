@@ -344,6 +344,22 @@ jobs:
         working-directory: rust
         run: cargo build --locked --release --lib
 
+      - name: Ensure unzip is available on Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $gitExe = (Get-Command git).Source
+          $gitRoot = Split-Path (Split-Path $gitExe -Parent) -Parent
+          $gitUnzip = Join-Path $gitRoot 'usr/bin'
+          if (Test-Path (Join-Path $gitUnzip 'unzip.exe')) {
+            Add-Content $env:GITHUB_PATH $gitUnzip
+          } else {
+            choco install unzip --yes --no-progress
+          }
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            throw 'unzip was not found after installation.'
+          }
+
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
@@ -826,22 +842,6 @@ jobs:
           cache-all-crates: true
           cache-on-failure: true
           prefix-key: rust-ios
-
-      - name: Ensure unzip is available on Windows
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: |
-          $gitExe = (Get-Command git).Source
-          $gitRoot = Split-Path (Split-Path $gitExe -Parent) -Parent
-          $gitUnzip = Join-Path $gitRoot 'usr/bin'
-          if (Test-Path (Join-Path $gitUnzip 'unzip.exe')) {
-            Add-Content $env:GITHUB_PATH $gitUnzip
-          } else {
-            choco install unzip --yes --no-progress
-          }
-          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
-            throw 'unzip was not found after installation.'
-          }
 
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
