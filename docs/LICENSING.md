@@ -1,60 +1,72 @@
-# Ghost licensing policy
+# Ghost open-source licensing policy
 
-**Status: draft project policy.** This document is not a legal opinion and does not replace the root `LICENSE`.
+**Status: proposed policy only. No project-wide open-source license is currently effective.**
 
-## 1. Intended model
+## 1. Goal and proposed license
 
-Ghost is intended to remain proprietary. The root `LICENSE` is a custom proposed notice reserving rights in original Ghost material only where the relevant rights holder actually owns that material or has written authority to license it.
+The project goal is to publish Ghost under a recognized open-source license. The proposed target is **Apache License, Version 2.0 (SPDX: `Apache-2.0`)**. The Apache Software Foundation identifies Apache-2.0 as OSI-approved; the license grants copyright and patent permissions and has requirements for redistribution and any applicable NOTICE file.
 
-The root file is **DRAFT FOR REVIEW — NOT APPROVED FOR PUBLICATION OR RELIANCE AS A FINAL LICENSE**. It is not a completed contributor agreement, copyright assignment, or proof of ownership. Do not merge it into `main`, make the repository public, or describe it as lawyer-approved until the release gate in [LICENSING_REVIEW_CHECKLIST.md](LICENSING_REVIEW_CHECKLIST.md) is complete.
+Official text: <https://www.apache.org/licenses/LICENSE-2.0.txt>  
+License application guidance: <https://www.apache.org/legal/apply-license.html>  
+OSI listing: <https://opensource.org/license/Apache-2.0>
 
-## 2. Ownership is file- and contributor-specific
+This is a project proposal, not legal advice or a license grant. The root `LICENSE` file is deliberately a no-license placeholder. Do not describe Ghost as open source, distribute it under Apache-2.0, or make the repository public until all rights-holder and third-party clearance gates are complete and the approved full license text is committed.
 
-The name "Ghost Project" is a project label, not a legal person or proof of copyright ownership. Repository ownership does not automatically mean that the repository owner owns every contribution.
+## 2. Copyright and authority must be verified
 
-For each original work, retain private records identifying its author and actual rights holder. Obtain valid written permissions or assignments when needed. Do not put private identity documents, signatures, addresses, or other personal records in this repository.
+Copyright belongs to the actual author or other lawful rights holder for each work. Repository ownership, a project name, a pseudonym, merge rights, or a GitHub account do not by themselves establish copyright ownership or authority to relicense.
 
-Material created by another contributor remains subject to that contributor's rights unless a valid written agreement or applicable law provides otherwise. Do not accept third-party contributions under an unreviewed custom license or imply that a contributor has assigned their rights merely by opening a pull request.
+The repository history shows commits under multiple GitHub accounts. Account names and commit metadata are evidence to investigate, not proof that the accounts represent different people or the same person. Prepare a private rights-holder matrix for all original code, documentation, designs, images, fonts, icons, copied source, and generated material. Record the relevant commit ranges/files, author, actual rights holder, existing license or permission, and whether that person authorized Apache-2.0. Keep private identity records and signatures out of Git.
 
-## 3. GitHub contribution terms
+A contributor may retain copyright and grant a license to their own contribution; a wholesale copyright assignment is not automatically required for an open-source project. What is required is reliable confirmation that every rights holder has authority to grant the proposed rights. Where any contributor is a minor, do not rely on a self-signed assignment or agreement: obtain parent/guardian involvement and qualified intellectual-property counsel before taking legal steps.
 
-The GitHub Terms of Service effective 27 April 2026 were reviewed for this draft on 26 December 2026:
+Uncleared files must be excluded from the Apache-licensed release, replaced with independently created material, or separately licensed with clear compatibility and attribution. Do not apply a project-wide license to content the project does not own or control.
 
-- Section D.4 addresses the license granted to GitHub and its affiliates to operate and improve the service.
-- Section E.3 separately addresses access to private-repository content and additional permissions for enabled features or content supplied as AI-feature input.
-- If the repository is public, Section D.5 permits viewing and forking through GitHub's service.
-- Section D.6 says that content added to a repository containing a license notice is licensed by the contributor under the same terms, unless a separate agreement provides otherwise.
+## 3. Apache-2.0 adoption and contributor policy
 
-Read the full current terms at <https://docs.github.com/en/site-policy/github-terms/github-terms-of-service>. Recheck them before changing visibility or accepting contributions. The custom notice cannot override GitHub's terms.
+Before adoption, review the exact Apache-2.0 text and decide the copyright notice, attribution, NOTICE handling, source headers (where appropriate), and contribution policy. Apache-2.0 includes an express patent license and conditions for redistribution; do not remove required notices or imply that project trademarks are licensed.
 
-Because Section D.6 may affect contributor content, the exact text and adoption timing of the root license must be reviewed before it is merged into the default branch. If a contributor is a minor, obtain appropriate parent/guardian and qualified legal review before relying on a signature, assignment, or contributor agreement.
+For future contributions, publish a clear policy stating the license under which contributions are submitted and received. Apache-2.0 section 5 addresses contributions intentionally submitted for inclusion. Decide whether a separate contributor license agreement is necessary for project-specific reasons; do not imply that past contributions were retroactively licensed by a policy that did not exist when they were made.
 
-## 4. Third-party material
+## 4. GitHub platform terms
 
-Third-party packages, source, SDKs, native libraries, fonts, icons, images, audio, video, data, generated files, and copied source are not covered by the Ghost proprietary notice. Each component keeps its own license and attribution requirements.
+The GitHub Terms of Service are separate from the project license. The current terms were checked on 26 December 2026; recheck them before adopting a license or changing repository visibility.
 
-See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and [third_party_licenses/](../third_party_licenses/). The register is preliminary. The lockfiles do not replace a complete SBOM or license review, and the current register does not clear Android/Gradle, iOS/CocoaPods, native SDKs, operating-system components, or bundled assets.
+- Section D.4 grants GitHub the permissions needed to host, display, reproduce, and operate on content and covers additional permissions for enabled features.
+- Section D.5 concerns public content and permits other users to view and fork public repositories through GitHub's service, subject to the terms.
+- Section D.6 is the contributor licensing provision: when a repository contains a license notice, contributors license their content under the same terms unless a separate agreement provides otherwise.
+- Section E.3 separately addresses GitHub's access to private-repository content and specified feature-related circumstances.
 
-The SQLCipher Community Edition notice is included conditionally. The source manifest declares a SQLCipher-related feature, but the inspected lockfile did not resolve the expected `sqlcipher-src` package. Do not state that SQLCipher is shipped until the exact feature graph and release artifacts prove it. If SQLCipher Community Edition is included in a distributed build, its full license and required attribution must be made available to users in the application or accompanying materials, in a user-accessible location.
+Official terms: <https://docs.github.com/en/site-policy/github-terms/github-terms-of-service>
 
-## 5. Required release gate
+Do not assume that a private repository is the same as a public repository, that repository visibility replaces a license, or that the project license overrides platform terms.
 
-Before public release or redistribution:
+## 5. Third-party software and assets
 
-1. Verify ownership and contributor permissions for every original contribution.
-2. Decide and document the contribution model, including how GitHub Terms Section D.6 is handled.
-3. Have the proposed root notice reviewed by a parent/guardian and qualified intellectual-property lawyer; determine governing law and any required changes.
-4. Generate an exact-version SBOM for each release target.
-5. Audit Rust, Dart/Flutter, Android/Gradle, iOS/CocoaPods, native libraries, SDKs, fonts, images, icons, maps, generated code, and bundled assets.
-6. Preserve the complete license texts and notices required by each included component.
-7. Verify the actual SQLCipher/OpenSSL/SQLite feature graph and shipped binaries.
-8. Make all required third-party notices user-accessible in the app or accompanying distribution.
-9. Review repository branches, tags, pull requests, commit history, release files, build artifacts, and workflow logs for third-party material, personal information, and secrets.
-10. Rerun CI and the strict package-level inventory on the exact release candidate. Investigate every failed or skipped check.
-11. Record the reviewed commit SHA and obtain an explicit release approval from the responsible rights holder.
+Every third-party dependency, SDK, native library, vendored source file, font, image, icon, sticker, map/data source, generated file, and other asset remains governed by its own license and notices. Apache-2.0 for original Ghost material would not relicense those components.
 
-Passing CI is not legal clearance. Automated tools cannot establish ownership, copyright title, license compatibility, trademark rights, or enforceability.
+See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and [third_party_licenses/](../third_party_licenses/). The existing register is preliminary and does not yet cover all platform-specific packages, native SDKs, operating-system components, or assets. Verify exact dependency graphs and shipped artifacts for each target. In particular, the SQLCipher feature declaration alone does not prove that SQLCipher is present in a distributed binary.
 
-## 6. Change control
+## 6. Required adoption gates
 
-Any change to the root `LICENSE`, contributor terms, dependencies, build targets, or bundled assets requires a renewed review. Keep the root notice marked as a draft until all items in the release gate have been completed and the final text has been approved by the relevant rights holder(s) with qualified legal advice.
+1. Inventory all historical contributors and rights holders for every original work intended to be licensed.
+2. Resolve account aliases and verify the actual author/rights holder; obtain valid authorization from each necessary rights holder.
+3. Identify any work that cannot be relicensed and remove, replace, or separately license it.
+4. Complete per-target SBOMs and license/NOTICE reviews for Rust, Dart/Flutter, Android/Gradle, iOS/CocoaPods, desktop, web, native dependencies, and bundled assets.
+5. Verify copied/vendored source provenance, SQLCipher/OpenSSL feature resolution, and actual release binaries.
+6. Prepare the final Apache-2.0 copyright/NOTICE materials and a prospective contribution policy.
+7. Obtain parent/guardian involvement where required and qualified intellectual-property counsel review of the actual proposed adoption.
+8. Commit the exact full Apache-2.0 license text only after the rights holders authorize it; record the approved commit and effective date.
+9. Test the in-app open-source notices view against the exact components included in each release.
+10. Complete history-aware secret/privacy review and all required CI checks on the final candidate SHA.
+11. Obtain an explicit approval from the responsible rights holders before making the repository public or distributing binaries as open source.
+
+Passing CI is not legal clearance. An automated scanner cannot establish authorship, ownership, assignment, consent, license compatibility, or enforceability.
+
+## 7. Current status
+
+- Root `LICENSE`: temporary no-grant notice; **not open source**.
+- Proposed target: Apache-2.0; **not yet effective**.
+- Rights-holder and historical-contributor clearance: incomplete.
+- Full platform/asset license review: incomplete.
+- Release/public visibility: NO-GO until the gates above are evidenced.
