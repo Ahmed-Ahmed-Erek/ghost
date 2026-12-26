@@ -1126,3 +1126,13 @@ included in the application.
 ## 7. Project-level open-source status
 
 The project is evaluating Apache-2.0 as a proposed target. No project-wide open-source license is effective at this revision. The root `LICENSE` is a temporary no-grant notice and must not be mistaken for Apache-2.0 or another open-source license. See [docs/OPEN_SOURCE_RELICENSING_PLAN.md](docs/OPEN_SOURCE_RELICENSING_PLAN.md). Third-party permissions remain component-specific and are not affected by the proposed project license.
+
+
+## 8. Standalone Flutter design-system packages
+
+The Flutter 3.50 migration in this branch adds `material_ui` 1.14.0 as a direct dependency. The package's published license is BSD-3-Clause. Its transitive `cupertino_ui` package is also BSD-3-Clause; the upstream `cupertino_ui` license file additionally reproduces a MIT notice for `liquid_glass_renderer`. Exact license texts copied from the Flutter packages repository are included at:
+
+- `third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt`
+- `third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt`
+
+These notices are bundled in the app's Settings → Third-party licenses screen. The final audit must still confirm the exact package versions resolved in `pubspec.lock` and the contents of the actual release build.
