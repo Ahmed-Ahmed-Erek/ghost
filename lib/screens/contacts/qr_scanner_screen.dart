@@ -1,5 +1,5 @@
 // lib/screens/contacts/qr_scanner_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class QrScannerScreen extends StatelessWidget {
