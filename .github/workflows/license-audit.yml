@@ -43,6 +43,14 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get
 
+      - name: Emit regenerated Pub lockfile for controlled review
+        if: always()
+        shell: bash
+        run: |
+          echo "PUBSPEC_LOCKFILE_BEGIN"
+          cat pubspec.lock
+          echo "PUBSPEC_LOCKFILE_END"
+
       - name: Verify committed Pub lockfile is current
         run: |
           if ! git diff --quiet -- pubspec.lock; then
