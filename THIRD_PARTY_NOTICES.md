@@ -56,7 +56,7 @@ or OpenSSL code is shipped.
 
 If SQLCipher Community Edition is actually compiled into or distributed with
 Ghost, its BSD-style license and attribution requirements apply independently
-of the proposed Ghost project license. Zetetic requires its copyright notice,
+of GHOST's proprietary end-user license. Zetetic requires its copyright notice,
 license conditions, and disclaimer to be reproduced in the application
 and/or accompanying materials, in a user-accessible location. The current
 upstream license text snapshot is retained at:
