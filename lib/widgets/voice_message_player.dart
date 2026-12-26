@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Waveform bars are deterministic pseudo-amplitudes derived from file bytes
 /// (no native extractor needed); playback via `audioplayers`.
