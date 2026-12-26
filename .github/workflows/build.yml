@@ -196,6 +196,9 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
+        - name: Migrate generated design-system imports
+          run: dart fix --apply --code=migrate_design_widgets
+
       - name: Migrate generated design-system imports
         run: dart fix --apply --code=migrate_design_widgets
 
@@ -252,10 +255,24 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
+        - name: Migrate generated design-system imports
+          run: dart fix --apply --code=migrate_design_widgets
+
       - name: Generate Rust bridge bindings
         run: |
           cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
           flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
+
+      - name: Reclaim runner disk for Android emulator
+        shell: bash
+        run: |
+          df -h /
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -n "$SDK_ROOT" ] && [ -d "$SDK_ROOT/ndk" ]; then
+            sudo rm -rf "$SDK_ROOT/ndk"
+          fi
+          sudo rm -rf /usr/share/dotnet /opt/ghc
+          df -h /
 
       - name: Run fake camera/microphone WebRTC integration test
         uses: ReactiveCircus/android-emulator-runner@v2
@@ -374,6 +391,9 @@ jobs:
 
       - name: Generate Flutter localizations
         run: flutter gen-l10n
+
+        - name: Migrate generated design-system imports
+          run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bridge bindings
         run: |
@@ -649,6 +669,9 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
+        - name: Migrate generated design-system imports
+          run: dart fix --apply --code=migrate_design_widgets
+
       - name: Generate Rust bindings
         run: |
           cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
@@ -863,6 +886,9 @@ jobs:
       - name: Generate Flutter localizations
         run: flutter gen-l10n
 
+        - name: Migrate generated design-system imports
+          run: dart fix --apply --code=migrate_design_widgets
+
       - name: Generate Rust bindings
         run: |
           cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
@@ -950,6 +976,9 @@ jobs:
 
       - name: Generate Flutter localizations
         run: flutter gen-l10n
+
+        - name: Migrate generated design-system imports
+          run: dart fix --apply --code=migrate_design_widgets
 
       - name: Generate Rust bindings for Web
         run: |
