@@ -4,7 +4,7 @@
 import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghost_sovereign/src/rust/api.dart' as rust;
