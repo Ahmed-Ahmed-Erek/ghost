@@ -1,5 +1,5 @@
 // lib/screens/contacts/my_qr_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../services/rust_service.dart';
