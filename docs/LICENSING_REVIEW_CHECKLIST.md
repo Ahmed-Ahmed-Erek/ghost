@@ -1,53 +1,95 @@
-# Open-source relicensing and third-party release checklist
+# GHOST proprietary licensing and rights-clearance checklist
 
-**Status:** internal checklist only; not a legal agreement, legal opinion, or release approval.  
-**Proposed target:** Apache License 2.0 (SPDX: `Apache-2.0`).  
-**Current state:** no project-wide open-source license is effective.
+**Status:** internal checklist only. This is not a signed contract, legal opinion,
+or release approval.  
+**Current policy:** proprietary / all rights reserved. No public license grant.
 
 ## A. Rights holders and project history
 
-- [ ] Export and review the complete Git history for every branch, tag, pull request, and relevant repository migration.
-- [ ] Build a private contributor/rights-holder matrix covering all original source, docs, designs, images, fonts, icons, and other assets.
-- [ ] Resolve whether multiple GitHub accounts are aliases for one person or represent separate contributors; do not infer this from commit email/name alone.
-- [ ] For every contribution, identify the actual author and lawful copyright holder, any employer/client/third-party claims, and existing license terms.
-- [ ] Obtain documented authorization from every rights holder whose work will be relicensed under Apache-2.0.
-- [ ] If any contributor is a minor, involve a parent/guardian and qualified intellectual-property counsel before relying on any agreement, assignment, or consent.
-- [ ] Exclude or replace any file whose owner or permission cannot be established. Keep private identity documents and signatures out of Git.
+- [ ] Review the complete Git history across every branch, tag, pull request,
+      repository migration, and relevant archived copy.
+- [ ] Build and maintain a private rights-holder register for original code,
+      documentation, designs, fonts, icons, images, and other assets.
+- [ ] Verify actual authors and lawful Rights Holders; do not infer identity
+      or ownership from GitHub account names or commit metadata alone.
+- [ ] Identify any employer, client, co-author, contractor, or third-party
+      claim that could affect ownership or permission.
+- [ ] Record existing licenses, assignments, written permissions, and their
+      exact scope.
+- [ ] Do not treat repository ownership, merge rights, or project maintenance
+      as ownership of every contribution.
+- [ ] Exclude, replace, or separately clear any material whose ownership or
+      permission cannot be established.
+- [ ] Keep private identity documents, signatures, and personal records out
+      of Git history.
 
-## B. Apache-2.0 adoption
+## B. Proprietary rights reservation
 
-- [ ] Review the complete official Apache-2.0 text and confirm it matches the project's intended permissions and patent terms.
-- [ ] Confirm every necessary rights holder authorizes the exact proposed license.
-- [ ] Decide the copyright attribution and whether a NOTICE file is needed; preserve all upstream notices.
-- [ ] Publish prospective contribution terms and explain how Apache-2.0 section 5 applies.
-- [ ] Decide whether a separate contributor agreement is justified; do not apply new terms retroactively to earlier work.
-- [ ] Only after approval, replace the root no-grant placeholder with the exact unmodified Apache-2.0 text and appropriate project copyright/NOTICE records.
-- [ ] Record the exact effective commit SHA and approval evidence in private project records.
+- [ ] Confirm the root LICENSE says all rights are reserved and makes no
+      public/open-source license grant.
+- [ ] Confirm the notice applies only to material actually owned or
+      controlled by the relevant Rights Holder.
+- [ ] Confirm no implied copyright, patent, trademark, or sublicensing grant
+      is made.
+- [ ] Ensure the notice does not purport to restrict mandatory statutory
+      exceptions or rights that cannot lawfully be excluded.
+- [ ] Confirm the notice does not claim ownership over ideas, methods,
+      algorithms, or independent work that copyright law does not protect.
+- [ ] Have the actual Rights Holders and a qualified intellectual-property
+      lawyer review the notice before relying on it as a legal instrument.
 
-## C. Third-party code, SDKs, and assets
+## C. Separate permissions and contributions
 
-- [ ] Generate a fresh SBOM for every target from the exact release commit and feature configuration.
-- [ ] Audit all locked Cargo and Pub packages and preserve exact license/NOTICE texts.
-- [ ] Audit Android Gradle/Maven, iOS CocoaPods, desktop/web system dependencies, native SDKs, and platform frameworks.
-- [ ] Audit all fonts, icons, stickers, images, maps, audio/video, test fixtures, sample data, copied source, and generated code.
-- [ ] Verify upstream provenance and local modifications for every vendored/copied source file.
-- [ ] Verify SQLCipher/OpenSSL/SQLite feature resolution and shipped libraries; a manifest declaration alone is insufficient.
-- [ ] Resolve incompatible, unknown, non-commercial, attribution, copyleft, source-offer, and patent obligations before release.
-- [ ] Make all required notices accessible in the app and accompanying source/binary distributions.
+- [ ] Use a separate written agreement for every approved evaluation,
+      testing, contribution, deployment, hosting, distribution, or commercial
+      permission.
+- [ ] Identify the Rights Holder, recipient, covered materials, permitted
+      acts, purpose, duration, territory, fees (if any), and termination terms.
+- [ ] Specify whether modification, redistribution, hosting, or sublicensing
+      is allowed; do not rely on implied permission.
+- [ ] Record the ownership and licensing treatment of changes and
+      contributions.
+- [ ] Obtain appropriate adult and legal review before signing or relying on
+      agreements where a party's legal capacity or age may matter.
+- [ ] Do not publish contributor identity documents or signatures in Git.
 
-## D. Engineering and release gates
+## D. Third-party code, SDKs, and assets
 
-- [ ] Strict package inventory succeeds on the locked dependency graph with no unreviewed unknown licenses or missing required notice texts.
-- [ ] History-aware secret scan covers every branch, tag, PR head, historical commit, release, artifact, and workflow log.
-- [ ] Review privacy/personal data and repository hygiene before public visibility.
-- [ ] All CI checks pass on the exact release candidate; investigate every failed, skipped, or flaky test.
-- [ ] Test the in-app notices screen on actual build targets.
-- [ ] Obtain explicit rights-holder approval and the required adult/legal review before publication.
+- [ ] Generate a fresh SBOM for each target from the exact release commit and
+      feature configuration.
+- [ ] Audit locked Cargo and Pub dependencies and preserve required license
+      and notice texts.
+- [ ] Audit Android Gradle/Maven, iOS CocoaPods, desktop/web system
+      dependencies, native SDKs, and platform frameworks.
+- [ ] Audit fonts, icons, stickers, images, maps, audio/video, test fixtures,
+      sample data, copied source, and generated code.
+- [ ] Verify provenance and local modifications for every vendored or copied
+      source file.
+- [ ] Verify SQLCipher/OpenSSL/SQLite feature resolution in the actual
+      shipped binaries.
+- [ ] Confirm all third-party license obligations are met. The proprietary
+      GHOST notice cannot override third-party licenses.
 
-## E. Current blockers
+## E. Repository and release controls
 
-- [ ] Contributor and rights-holder permissions are not yet verified.
-- [ ] Apache-2.0 has not been activated; root LICENSE is a no-grant placeholder.
-- [ ] Full platform, native, and asset inventory is incomplete.
-- [ ] CI failures remain under repair and require reruns.
-- [ ] Repository remains private; no public release is authorized by this checklist.
+- [ ] Keep the repository private if public viewing/forking is not intended.
+- [ ] Review collaborators, deploy keys, tokens, app installations, and
+      workflow permissions.
+- [ ] Run history-aware secret and privacy scanning across every branch,
+      tag, PR head, old commit, release, artifact, and workflow log.
+- [ ] Review existing copies and forks before any repository visibility
+      change; changing visibility does not erase copies already made.
+- [ ] Complete all CI checks on the exact release candidate and investigate
+      every failed, skipped, or flaky check.
+- [ ] Obtain approval from the relevant Rights Holders and qualified legal
+      review before publication or distribution.
+
+## F. Current blockers
+
+- [ ] Actual Rights Holders and authority must be verified for every original
+      contribution.
+- [ ] Third-party, native, platform, and asset inventory is incomplete.
+- [ ] Any separate permission agreement must be reviewed and signed by
+      people with legal authority to do so.
+- [ ] Current CI failures must be fixed and rerun on the exact candidate SHA.
+- [ ] Public release or visibility change is not approved.
