@@ -1,37 +1,215 @@
-NO OPERATIVE PROJECT LICENSE
-COPYRIGHT AND PERMISSIONS REMAIN WITH THE RESPECTIVE RIGHTS HOLDERS
+GHOST PROPRIETARY SOFTWARE
+ALL RIGHTS RESERVED — NO PUBLIC LICENSE GRANT
 
-STATUS: This is a temporary notice, not an open-source license and not a
-grant of permission. The Ghost project has not yet completed the rights-holder
-clearance required to publish a project-wide open-source license.
+Copyright in each Project Material remains with its respective lawful
+copyright owner. Copyright is not transferred to the repository owner,
+maintainer, or any other contributor merely because material is stored,
+reviewed, merged, or distributed through this repository.
 
-No project-wide permission is granted by this file to use, reproduce, modify,
-distribute, sublicense, or sell original Ghost material. Each work remains
-subject to the rights of its actual author or other lawful rights holder,
-applicable law, and any separate written permission that applies to it.
-Repository access or visibility does not itself establish that a person owns
-all files or has authority to license them.
+IMPORTANT STATUS
+This document is a proprietary rights-reservation notice. It is not an
+open-source license and does not grant the public, repository viewers,
+contributors, or downloaders a general permission to use the Project
+Materials. Unless the applicable rights holder gives a separate, express,
+written authorization, all rights are reserved.
 
-PROPOSED OPEN-SOURCE TARGET (NOT YET EFFECTIVE)
-The project is evaluating the Apache License, Version 2.0 (SPDX: Apache-2.0).
-The proposal is documented in docs/OPEN_SOURCE_RELICENSING_PLAN.md.
-The Apache-2.0 license is NOT granted by this notice. Do not treat this
-repository as open source until the rights holders have authorized the exact
-license text, the full license has replaced this notice, and the release
-maintainer has recorded the effective commit.
+1. DEFINITIONS
 
-THIRD-PARTY MATERIAL
-Third-party packages, source code, SDKs, fonts, images, icons, generated code,
-and other non-project material are not relicensed by this notice. They remain
-under their own applicable licenses and notices. See THIRD_PARTY_NOTICES.md,
-which is a preliminary register and not a complete SBOM or legal clearance.
+“Project” means the software project identified as Ghost or GHOST.
 
-CONTRIBUTIONS
-A commit, pull request, issue, or other submission does not prove that the
-submitter owns the submitted material or has authority to relicense it.
-Prospective contribution terms must be published only after the project
-license and contribution process have been approved. Existing contributions
-must be cleared with their actual rights holders before relicensing.
+“Project Materials” means only original source code, object code,
+documentation, designs, graphics, and other works that are both included in
+the Project and owned or controlled by a rights holder who has authority to
+reserve or license those particular materials.
 
-This file is intentionally not an SPDX license grant. The repository is not
-currently licensed as an open-source project.
+“Rights Holder” means the person or legal entity that actually owns or
+lawfully controls the relevant copyright or other intellectual-property
+right. A repository owner, maintainer, GitHub account holder, or project
+administrator is not automatically the Rights Holder for every contribution.
+
+“Third-Party Materials” means software, source code, libraries, SDKs,
+fonts, images, icons, data, generated content, or other material that is not
+owned by the relevant Project Rights Holder, including material supplied
+under a separate third-party license.
+
+“Written Authorization” means a separate written license or permission
+that clearly identifies the Rights Holder, the recipient, the specific
+materials, the permitted acts, the purpose, the duration, and any conditions.
+A repository invitation, account permission, issue, pull request, chat
+message, or access to a file is not, by itself, Written Authorization.
+
+2. NO GENERAL PERMISSION
+
+No license or other permission is granted by this notice to reproduce,
+copy, download for use, adapt, translate, modify, create derivative works
+from, publish, distribute, transmit, sublicense, sell, rent, lease, host,
+make available, publicly display, publicly perform, or otherwise exploit
+Project Materials.
+
+No permission is granted to use Project Materials in a product, service,
+commercial offering, hosted service, competing product, or other project,
+whether for commercial or non-commercial purposes, unless the relevant
+Rights Holder has expressly authorized that use in writing.
+
+Access to a private repository, receipt of a source archive, possession of
+a binary, or ability to view a file does not itself grant any right to use,
+copy, modify, distribute, or commercialize the material.
+
+3. RESTRICTED ACTIVITIES
+
+To the maximum extent permitted by applicable law, and unless covered by
+Written Authorization from the relevant Rights Holder, no person may:
+
+(a) copy, reproduce, publish, distribute, sell, rent, sublicense, or make
+    Project Materials available to another person;
+
+(b) modify, translate, adapt, port, merge, or create derivative works from
+    Project Materials;
+
+(c) remove, obscure, alter, or misrepresent copyright notices, authorship
+    notices, proprietary notices, or attribution information;
+
+(d) use Project Materials, or substantial protected portions of them, to
+    build, train, fine-tune, evaluate, or populate an artificial-intelligence
+    or machine-learning model or dataset where that activity requires the
+    Rights Holder’s authorization under applicable law;
+
+(e) use Project names, logos, icons, branding, or other protected marks in
+    a way that suggests sponsorship, endorsement, affiliation, or approval;
+
+(f) bypass access controls or technical restrictions protecting Project
+    Materials, or use credentials or repository access beyond the scope for
+    which they were provided; or
+
+(g) reverse engineer, decompile, or disassemble object code, except to the
+    extent a restriction of that activity is prohibited by mandatory law.
+
+This section does not claim rights over ideas, facts, algorithms, procedures,
+methods of operation, or other subject matter that applicable copyright law
+does not protect. It does not prohibit independent development that does not
+copy or unlawfully use protected Project Materials.
+
+4. LIMITED PERMISSIONS MUST BE EXPRESS
+
+Any permission must be granted by the actual Rights Holder for the relevant
+material. A permission is limited to the exact recipient, material, purpose,
+acts, territory, duration, and conditions stated in the Written Authorization.
+No permission may be transferred or sublicensed unless the Written
+Authorization expressly allows it.
+
+A permission granted for evaluation, testing, review, or contribution does
+not imply permission to publish, distribute, commercialize, host, or create
+derivative works. Silence, delay, repository access, review comments, or
+acceptance of a contribution must not be treated as an expanded license.
+
+If a separate Written Authorization conflicts with this notice, it controls
+only for the specific materials and permissions it expressly identifies.
+All other rights remain reserved.
+
+5. OWNERSHIP, COPYRIGHT, PATENTS, AND TRADEMARKS
+
+Each Rights Holder retains all rights, title, and interest in the Project
+Materials that the Rights Holder owns or controls. No ownership transfer is
+made by this notice.
+
+No patent license, trademark license, trade-secret license, or other
+intellectual-property license is granted by implication, estoppel, exhaustion,
+or otherwise, except where such a grant cannot lawfully be excluded or is
+expressly stated in a separate Written Authorization.
+
+The GHOST name, project identity, logos, and branding are reserved to their
+respective lawful owners. Permission to use software does not automatically
+include permission to use project branding.
+
+6. CONTRIBUTIONS AND MULTIPLE RIGHTS HOLDERS
+
+A contribution, commit, pull request, merge, or repository transfer does not
+by itself assign copyright or prove that the submitter had authority to grant
+rights in the submitted material.
+
+Each contributor retains whatever rights that contributor owns, subject to
+any separate agreement or license that actually applies. The Project may
+use, modify, distribute, or relicense a contribution only to the extent the
+relevant Rights Holder has validly authorized those acts.
+
+No maintainer may grant rights in another person’s contribution without
+documented authority from that Rights Holder. Materials whose ownership or
+permission cannot be established must be excluded, replaced, or separately
+cleared before any distribution that requires such permission.
+
+7. THIRD-PARTY MATERIALS
+
+This notice does not replace, amend, or override the license governing any
+Third-Party Materials. Those materials remain subject to their own license
+terms, attribution requirements, notices, and restrictions.
+
+The third-party register and notices in this repository are informational
+and may be incomplete. Their presence is not proof that every dependency,
+native library, SDK, font, image, icon, asset, or copied source file has been
+cleared for redistribution.
+
+Before distributing a build, the distributor must identify the materials
+actually included in that build and comply with each applicable third-party
+license. If a third-party license permits use that this notice does not
+permit for original Project Materials, that permission applies only to the
+third-party material covered by that license.
+
+8. NO WARRANTY
+
+Project Materials are provided “AS IS” and “AS AVAILABLE” to the maximum
+extent permitted by applicable law. No Rights Holder gives any warranty,
+whether express, implied, statutory, or otherwise, including warranties of
+merchantability, fitness for a particular purpose, title, or
+non-infringement, except where such exclusion is prohibited by law or a
+separate Written Authorization expressly provides otherwise.
+
+Nothing in this section removes any liability or consumer right that
+applicable law does not allow to be excluded.
+
+9. ENFORCEMENT AND LEGAL LIMITATIONS
+
+Unauthorized use may infringe copyright or other rights and may result in
+the remedies available to the relevant Rights Holder under applicable law.
+Each Rights Holder may enforce only rights that the Rights Holder owns or
+is legally authorized to enforce.
+
+This notice does not attempt to exclude mandatory statutory exceptions,
+limitations, or rights that cannot lawfully be waived or restricted. If a
+provision is unenforceable in a particular jurisdiction, it is to be read
+down only as far as necessary there; the remaining provisions continue to
+the extent permitted by law.
+
+10. HOSTING PLATFORM TERMS
+
+This notice does not override the terms of GitHub or another hosting
+provider. Platform permissions required to operate the hosting service,
+and any rights the platform terms grant to users, remain governed by those
+platform terms.
+
+In particular, placing a repository in a public GitHub repository may allow
+other GitHub users to view and fork it under GitHub’s Terms of Service.
+A proprietary notice does not cancel those platform permissions. Keep the
+repository private and restrict collaborator access if public viewing or
+forking is not intended.
+
+11. NO OPEN-SOURCE GRANT
+
+The Project is not offered under Apache-2.0, MIT, GPL, BSD, or any other
+open-source license by this notice. No open-source license is effective
+unless the applicable Rights Holders separately approve it and the exact
+license text is expressly adopted for the relevant materials.
+
+12. CONTACT AND SPECIFIC PERMISSIONS
+
+Requests for permission must be directed to the verified Rights Holder for
+the specific material. Do not assume that a project maintainer can approve
+rights belonging to another contributor. Any approved permission must be
+recorded in a separate Written Authorization.
+
+13. GOVERNING LAW
+
+This notice does not select a governing law, court, or dispute forum. Those
+terms must be determined in a separate agreement, after the relevant Rights
+Holders and applicable jurisdictions have been identified and reviewed.
+
+END OF NOTICE
