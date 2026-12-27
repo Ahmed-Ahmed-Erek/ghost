@@ -15,7 +15,7 @@ class _MemoryAcceptanceStorage implements LicenseAcceptanceStorage {
 
 void main() {
   group('LicenseAcceptanceService', () {
-    const license = 'GHOST LICENSE VERSION 1.0';
+    const license = 'GHOST PROPRIETARY SOFTWARE\\nLicense version: 1.0 (initial version)\\nTerms';
     late _MemoryAcceptanceStorage storage;
     late LicenseAcceptanceService service;
 
