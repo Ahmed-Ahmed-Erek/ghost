@@ -147,8 +147,8 @@ def cargo_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
         declared_license = item.get('license')
         if declared_license:
             # Cargo packages occasionally use the legacy `MIT/Apache-2.0` spelling.
-            if re.fullmatch(r'\\s*[A-Za-z0-9.+-]+\\s*/\\s*[A-Za-z0-9.+-]+\\s*', str(declared_license)):
-                declared_license = re.sub(r'\\s*/\\s*', ' OR ', str(declared_license)).strip()
+            if re.fullmatch(r'\s*[A-Za-z0-9.+-]+\\s*/\\s*[A-Za-z0-9.+-]+\\s*', str(declared_license)):
+                declared_license = re.sub(r'\s*/\\s*', ' OR ', str(declared_license)).strip()
         license_expression = declared_license or classify_license_files(files)
         if not license_expression and any(
             path.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING'))
