@@ -2,18 +2,18 @@ GHOST PROPRIETARY SOFTWARE
 LIMITED PERSONAL END-USER LICENSE
 SOURCE CODE: ALL RIGHTS RESERVED
 
-DRAFT METADATA
+ISSUED VERSION METADATA
 License version: 1.0 (initial version)
-Status: DRAFT — not yet legally effective; it requires verification of the Rights Holder, approval by the person legally authorized to act, qualified Egyptian legal review, and formal issuance.
-Proposed effective date: 27 December 2026, conditional on all required approvals and formal issuance; this date does not make the current draft effective by itself.
-Rights Holder identity: not published in this draft pending verification and trusted-adult/legal review. No personal identity details are included.
+Status: ISSUED PROJECT LICENSE — Version 1.0. This is the published proprietary notice and statement of intended personal-use terms for GHOST. Its publication alone does not prove ownership or licensing authority, create an accepted end-user contract, or override mandatory law. Contractual effect depends on the requirements in Section 14 being met.
+Issue date: 27 December 2026. The issue date records publication of this project license; it is not, by itself, the effective date of an end-user contract.
+Rights Holder identity: private identity details are not published. The actual Rights Holder and authority to license each relevant work must be verified privately before reliance on contractual terms. No personal identity details are included.
 Application name: GHOST.
 Public author attribution: EREK AHMED.
 Copyright notice for original GHOST works: GHOST — Copyright © 2026 EREK AHMED. All rights reserved. This attribution does not cover Third-Party Materials and does not replace verification of authorship, ownership, or authority to license.
 Private authorship evidence: any confidential record linking this public attribution to the actual author must be kept securely outside this repository.
 Official distribution channel: only the official Releases page of this GitHub repository, for executable builds published by the verified Rights Holder.
 Contact: no project-specific public contact has been designated. Personal phone numbers and private contact details are intentionally excluded.
-Proposed governing law: the laws of the Arab Republic of Egypt, subject to mandatory legal protections; court/forum terms remain unselected pending Egyptian legal review.
+Governing law: this License is intended to be governed by the laws of the Arab Republic of Egypt, subject to mandatory legal protections. No exclusive court or venue is selected; applicable jurisdiction rules remain controlling.
 
 Copyright in each GHOST Material remains with its applicable lawful rights
 holder. This notice does not transfer ownership.
@@ -223,11 +223,10 @@ expanded license.
 
 13. GOVERNING LAW AND CONTACT
 
-This draft proposes that the License be governed by the laws of the Arab
-Republic of Egypt, subject to mandatory legal protections and rights that
-cannot lawfully be waived. No exclusive court, venue, or dispute forum is
-selected here; those terms require review by qualified Egyptian counsel
-before the License is relied upon.
+This License is intended to be governed by the laws of the Arab Republic
+of Egypt, subject to mandatory legal protections and rights that cannot
+lawfully be waived. No exclusive court, venue, or dispute forum is selected;
+applicable mandatory jurisdiction rules govern.
 
 No official contact channel for permission requests has been designated.
 Do not post private personal information in public GitHub issues or pull
@@ -237,14 +236,21 @@ grants them separately in writing.
 
 14. VERSION AND EFFECTIVE DATE
 
-This is the initial draft, version 1.0, prepared on 27 December 2026. The
-proposed effective date is 27 December 2026, but the License is NOT effective
-on that date merely because it appears here. It remains a draft until the
-actual Rights Holder and authority to license are verified, any required
-legal representative approves the act, qualified Egyptian legal review is
-completed, the final text is formally issued, and any required end-user
-acceptance process is implemented before first use of an official binary.
-No statement in this draft represents that those conditions have already
-been met.
+This is the issued initial version 1.0, published on 27 December 2026.
+Publication communicates the project's proprietary policy and intended
+limited personal-use permission for official executable builds. Publication
+alone does not establish ownership, licensing authority, or an accepted
+agreement with any end user.
+
+The end-user contractual terms apply only to the extent that the relevant
+Rights Holder owns or controls the applicable rights and has legal authority
+to grant them, any approval or representation required by applicable law has
+been secured, the end user is presented with the terms before use and validly
+accepts them, and the relevant restrictions are permitted by mandatory law.
+A pre-use acceptance flow has not yet been implemented in the Application;
+therefore, do not represent that an end user has accepted this License until
+that flow is implemented and an affirmative acceptance is properly recorded.
+Nothing in this section claims that legal review, proof of ownership, or any
+required representative approval has already occurred.
 
 END OF LICENSE
