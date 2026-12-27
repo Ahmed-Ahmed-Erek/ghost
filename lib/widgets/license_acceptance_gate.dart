@@ -60,6 +60,7 @@ class _LicenseAcceptanceGateState extends State<LicenseAcceptanceGate> {
     try {
       final text = await (widget.licenseLoader ??
           () => rootBundle.loadString('LICENSE'))();
+      _service.versionFor(text);
       final accepted = await _service.hasAcceptedCurrentLicense(text);
       if (!mounted) return;
       setState(() {
