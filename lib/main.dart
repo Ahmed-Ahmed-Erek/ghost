@@ -138,7 +138,10 @@ class _ApplicationBootstrapState extends State<_ApplicationBootstrap> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: () => setState(() => _error = null),
+                    onPressed: () {
+                      setState(() => _error = null);
+                      unawaited(_initialize());
+                    },
                     child: const Text('Retry'),
                   ),
                 ],
