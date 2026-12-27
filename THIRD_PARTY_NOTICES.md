@@ -1178,6 +1178,9 @@ alone is not sufficient evidence that required notices are packaged.
 The audit does not currently establish completeness for Gradle/Maven,
 CocoaPods, native SDKs, operating-system frameworks, platform-specific binary
 components, or bundled fonts, icons, stickers, maps, media, and other assets.
-The in-app Settings screen exposes selected notices only. Do not treat a
-successful package-level audit as legal clearance or publish a binary until
-every shipped component and applicable notice has been checked.
+The in-app Settings screen exposes Flutter/Dart notices collected by
+Flutter's LicenseRegistry plus selected manually bundled documents. It does
+not yet provide a complete Rust Cargo, native, platform, SDK, or asset notice
+catalogue. Do not treat a successful package-level audit as legal clearance
+or publish a binary until every shipped component and applicable notice has
+been checked.
