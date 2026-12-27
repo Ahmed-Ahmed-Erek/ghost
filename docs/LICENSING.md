@@ -8,7 +8,7 @@ GHOST's original source code and project materials remain proprietary and all ri
 
 That permission does not grant a source-code license. It does not permit users to copy or publish source code, modify the Application, create derivative works, redistribute or sell the Application, sublicense it, or use it commercially.
 
-The permitted user journey is: obtain the official binary from an authorized distribution channel, install it on a device the user owns or is authorized to use, and use it personally and non-commercially.
+The intended permission model is: obtain the official binary from a designated distribution channel, install it on a device the user owns or is authorized to use, and use it personally and non-commercially. The current app displays the LICENSE text in Settings, but that screen does not present a pre-use agreement or record affirmative acceptance. A reviewed acceptance flow and appropriate notice before use are still required before relying on the EULA as an end-user contract.
 
 ## 2. Rights ownership and project contributors
 
@@ -48,7 +48,9 @@ present in a shipped binary.
 Where a third-party license grants rights that differ from the GHOST License,
 those rights apply only to the third-party component covered by that license.
 The project must not claim ownership of or impose GHOST restrictions on
-third-party material beyond the rights it actually holds.
+third-party material beyond the rights it actually holds. The in-app screen
+currently contains selected notices only; it is not yet a complete package,
+native-library, SDK, or asset notice catalogue.
 
 ## 5. Hosting and repository visibility
 
@@ -79,10 +81,14 @@ a jurisdiction-specific clause without review of the applicable facts and
 law.
 
 Before relying on the License as a legal instrument or distributing GHOST,
-the actual Rights Holder should review it with a qualified intellectual-
-property lawyer and an appropriate trusted adult where legal capacity or
-age may matter. This repository policy is not legal advice and does not
-guarantee enforceability in every jurisdiction.
+the actual Rights Holder must be verified and the document reviewed with a
+qualified intellectual-property lawyer and an appropriate trusted adult
+where legal capacity or age may matter. The official distribution channel,
+contact route, EULA acceptance process, effective version/date, and any
+jurisdiction or dispute terms must be decided with that review. A separate
+privacy policy and any service terms are also required for account, messaging,
+telemetry, hosted-service, or personal-data processing. This repository policy
+is not legal advice and does not guarantee enforceability in every jurisdiction.
 
 ## 7. Release and publication gates
 
