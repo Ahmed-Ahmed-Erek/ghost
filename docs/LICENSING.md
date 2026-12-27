@@ -48,9 +48,10 @@ present in a shipped binary.
 Where a third-party license grants rights that differ from the GHOST License,
 those rights apply only to the third-party component covered by that license.
 The project must not claim ownership of or impose GHOST restrictions on
-third-party material beyond the rights it actually holds. The in-app screen
-currently contains selected notices only; it is not yet a complete package,
-native-library, SDK, or asset notice catalogue.
+third-party material beyond the rights it actually holds. The Settings screen now exposes Flutter/Dart package notices collected by
+Flutter's LicenseRegistry, as well as selected manually bundled documents.
+It is not yet a complete Rust Cargo, native-library, SDK, or asset notice
+catalogue.
 
 ## 5. Hosting and repository visibility
 
