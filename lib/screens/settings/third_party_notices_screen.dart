@@ -55,11 +55,28 @@ class ThirdPartyNoticesScreen extends StatelessWidget {
               'These notices apply only to the components identified in each '
               'document and to the extent those components are included in '
               'the build you use. Each third-party component remains under '
-              'its own license. The documents shown here are selected notices '
-              'only; they do not include every resolved package, native SDK, '
-              'platform library, or bundled asset. The register is preliminary '
-              'and is not a complete software bill of materials or release clearance. '
+              'its own license. The Flutter / Dart package license page uses '
+              'the notices collected by Flutter for this build. The selected '
+              'documents below add project-specific notices, but this screen '
+              'does not yet include every Rust crate, native SDK, platform '
+              'library, or bundled asset. The register remains preliminary. '
               'Opening the GHOST license here does not record acceptance of its terms.',
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.list_alt),
+            title: const Text('Flutter / Dart package licenses'),
+            subtitle: const Text(
+              'License files collected by Flutter for the resolved packages in this build',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'GHOST',
+              applicationVersion: '1.0.0+1',
+              applicationLegalese:
+                  'GHOST is proprietary. Third-party components remain under their own licenses.',
             ),
           ),
           const Divider(),
