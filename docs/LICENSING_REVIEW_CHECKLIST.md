@@ -58,12 +58,13 @@ end-user permission for official executable builds.
       capacity; document the authorized representative's role.
 - [ ] Establish a dedicated, non-personal project contact route managed by
       an appropriate adult; no public contact route is currently designated.
-- [ ] Record 27 December 2026 as the proposed effective date only; do not
-      state that the draft is effective until authority, any required legal-
-      representative approval, qualified Egyptian legal review, and formal
-      issuance have occurred.
-- [ ] Confirm Version 1.0 as the initial draft version prepared on
-      27 December 2026.
+- [ ] Record 27 December 2026 as the issue date of project License v1.0;
+      do not claim that an end-user contract has taken effect until rights and
+      authority are verified, any legally required representative approval is
+      obtained, and valid pre-use acceptance is implemented and recorded.
+- [x] Confirm Version 1.0 as the issued project-license text published
+      on 27 December 2026; legal effect and release approval remain separate
+      conditions that must be verified.
 - [ ] Confirm the official binary channel is only the Releases page of the
       current GHOST GitHub repository.
 - [ ] Have qualified Egyptian counsel review the proposed Egyptian governing
@@ -149,9 +150,10 @@ end-user permission for official executable builds.
       dedicated project route managed by an appropriate adult after review.
 - [ ] Proposed Egypt governing-law clause and any court/forum wording need
       qualified Egyptian legal review.
-- [ ] Proposed effective date is 27 December 2026, but the draft is not
-      effective until authority, any required legal-representative approval,
-      legal review, and formal issuance are completed.
+- [ ] The issued project-license text does not by itself create an
+      accepted end-user contract; verify rights-holder authority, any legally
+      required representative approval, qualified legal review, and valid
+      pre-use acceptance before relying on contractual restrictions.
 - [ ] The official binary distribution channel is the current repository's
       GitHub Releases page only.
 - [ ] EULA acceptance flow must be implemented before first use of binaries.
