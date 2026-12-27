@@ -19,7 +19,8 @@ end-user permission for official executable builds.
       and applicable terms.
 - [ ] Keep private provenance records where useful; do not put identity
       documents, signatures, or personal records in Git history.
-- [x] Public author attribution selected: `EREK Ahmed`. Keep private
+- [x] Public author attribution selected: `EREK AHMED`; application name
+      is `GHOST`. Keep private
       evidence linking that attribution to the actual author outside the
       repository; do not publish a minor's legal name or personal contact
       details without appropriate adult/legal review.
