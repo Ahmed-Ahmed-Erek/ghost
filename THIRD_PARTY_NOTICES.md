@@ -1105,17 +1105,19 @@ These preserved texts address identified MIT/SQLCipher notice gaps only. They do
 
 ## 7. User-facing access to third-party notices
 
-This documentation-only licensing change does not add or claim to implement
-an in-app third-party notices screen. Before distributing an executable,
-provide the notices and attribution information through an in-app screen or
-other user-accessible documentation wherever the applicable third-party
-licenses require it. Verify the exact contents against the dependencies and
-assets actually included in each release.
+The application-integration candidate adds a Settings entry named
+**Third-party licenses** in `lib/screens/settings/third_party_notices_screen.dart`.
+The screen is intended to display this register and selected preserved
+upstream license texts. It is a presentation surface only: it does not prove
+that every dependency, native library, SDK, font, image, icon, or bundled
+asset has been identified or cleared. The screen and its assets must be
+included and tested in each actual release build, and all required notices
+must be checked against that build's resolved dependency set.
 
 The SQLCipher notice is retained as a conditional attribution record. The
 actual SQLCipher feature graph and release binaries remain unverified; the
-presence of a license text in this repository does not prove that SQLCipher
-is included in the Application.
+presence of a license text in this repository or screen does not prove that
+SQLCipher is included in the Application.
 
 
 ## 8. Project-level licensing status
@@ -1129,3 +1131,53 @@ superseded and is not active. See
 [docs/OPEN_SOURCE_RELICENSING_PLAN.md](docs/OPEN_SOURCE_RELICENSING_PLAN.md).
 Third-party permissions remain component-specific and are not changed by
 the GHOST end-user license.
+
+
+## 9. Standalone Flutter design-system packages in the application candidate
+
+The application-integration branch adds `material_ui` as a direct dependency
+and resolves the following packages in the regenerated `pubspec.lock` using
+Flutter 3.50.4:
+
+- `material_ui 1.14.0` — BSD-3-Clause; see
+  `third_party_licenses/MATERIAL_UI_BSD_3_CLAUSE.txt`.
+- `cupertino_ui 1.1.8` — BSD-3-Clause; the preserved upstream notice also
+  includes a separate MIT notice for `liquid_glass_renderer`; see
+  `third_party_licenses/CUPERTINO_UI_BSD_3_CLAUSE_AND_LIQUID_GLASS_MIT.txt`.
+
+These packages are additions in the application-integration branch and are
+not part of the 23 December 2026 `main` lockfile inventory listed above.
+The exact package archives, transitive files, and the final release artifacts
+must still be checked before distribution. The notices are included in the
+candidate application's Settings → Third-party licenses screen; that screen
+does not replace the full release audit.
+
+
+## 8. Automated inventory status and known limitations
+
+The 26 December 2026 audit artifact initially reported 245 unresolved package
+license entries. Investigation found that 230 hosted Pub packages had been
+marked `NOASSERTION` because the script queried a Pub API field that was not
+populated for these releases, even though their exact resolved package
+archives contained license files. The audit script has now been changed to
+classify the local LICENSE/COPYING text conservatively, ignore NOTICE files
+when choosing a package's primary license, preserve all discovered notices,
+and leave unknown formats unresolved. A regression test covers common MIT,
+Apache-2.0, BSD-2-Clause, BSD-3-Clause, MPL-2.0, ISC, Unlicense, and dual
+MIT/Apache cases. A local replay against the prior artifact classified all
+229 hosted Pub packages; this is not a substitute for a fresh CI artifact.
+
+The earlier artifact also contained 104 Cargo rows without collected license
+or notice files and 8 Flutter SDK package rows requiring manual review. Six
+first-party Rust workspace crates now explicitly point Cargo metadata to the
+root proprietary LICENSE. The corrected full inventory must be regenerated to
+verify the new counts. The prior result indicates that many third-party Cargo
+packages still require exact license/notice texts; a declared SPDX expression
+alone is not sufficient evidence that required notices are packaged.
+
+The audit does not currently establish completeness for Gradle/Maven,
+CocoaPods, native SDKs, operating-system frameworks, platform-specific binary
+components, or bundled fonts, icons, stickers, maps, media, and other assets.
+The in-app Settings screen exposes selected notices only. Do not treat a
+successful package-level audit as legal clearance or publish a binary until
+every shipped component and applicable notice has been checked.
