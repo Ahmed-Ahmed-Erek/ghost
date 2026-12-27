@@ -1,6 +1,6 @@
 # GHOST proprietary licensing policy
 
-**Status: proprietary source code with a limited personal end-user license for officially distributed app binaries.**
+**Status: DRAFT v1.0 — proprietary source-code policy with a limited personal end-user license for official executable builds. Not final legal advice or release approval.**
 
 ## 1. Licensing decision
 
@@ -8,11 +8,11 @@ GHOST's original source code and project materials remain proprietary and all ri
 
 That permission does not grant a source-code license. It does not permit users to copy or publish source code, modify the Application, create derivative works, redistribute or sell the Application, sublicense it, or use it commercially.
 
-The intended permission model is: obtain the official binary from a designated distribution channel, install it on a device the user owns or is authorized to use, and use it personally and non-commercially. The current app displays the LICENSE text in Settings, but that screen does not present a pre-use agreement or record affirmative acceptance. A reviewed acceptance flow and appropriate notice before use are still required before relying on the EULA as an end-user contract.
+The intended permission model is: obtain an official executable only from the Releases page of the current GHOST GitHub repository, install it on a device the user owns or is authorized to use, and use it personally and non-commercially. The repository source tree is not the binary distribution channel. The current app displays the LICENSE text in Settings, but that screen does not present a pre-use agreement or record affirmative acceptance. A reviewed acceptance flow must be implemented before the first use of any distributed executable; the fact that the source repository later becomes public does not change that ordering.
 
 ## 2. Rights ownership and project contributors
 
-The project maintainer has stated that there are no outside contributors and that the original project work was created by the maintainer. The repository history and all included materials should still be reviewed before release to confirm that statement for the actual files being distributed.
+The project maintainer has stated that there are no outside contributors and that the original project work was created by the maintainer. This is an unverified project statement, not a legal finding. The repository history and all included materials must still be reviewed before release. The maintainer's full legal name is intentionally not repeated in this draft; public attribution must wait for verification and trusted-adult/legal review.
 
 This project-level statement does not automatically establish ownership of third-party dependencies, copied code, SDKs, fonts, icons, graphics, datasets, generated assets, or material created under an employment, school, client, or other agreement. Each such item must be checked separately.
 
@@ -22,10 +22,10 @@ Keep a private record of the provenance of original code and assets. Do not put 
 
 The root `LICENSE` grants an individual end user a limited, non-exclusive, non-transferable, non-sublicensable permission to download, install, and run the official executable Application for personal, non-commercial purposes, using an Official Distribution Channel.
 
-The permission does not include:
+The permission does not include an independent source-code license. If the repository is public, GitHub's Terms of Service separately permit users to view and fork it; those platform permissions are not granted by this EULA and are not eliminated by it. The permission does not include:
 
-- a right to obtain or use GHOST source code;
-- a right to copy, modify, adapt, translate, or create derivative works;
+- a right under this EULA to obtain or use GHOST source code beyond platform permissions and mandatory law;
+- a right under this EULA to copy, modify, adapt, translate, or create derivative works beyond those platform permissions and mandatory law;
 - a right to redistribute, share, sell, rent, lease, sublicense, or transfer the Application;
 - a right to use GHOST in a paid product, commercial service, or hosted offering; or
 - a right to use GHOST branding independently of the official unmodified Application.
@@ -55,10 +55,14 @@ catalogue.
 
 ## 5. Hosting and repository visibility
 
-The project notice does not override GitHub's Terms of Service or platform
-permissions. Public repositories may be viewable and forkable under the
-platform's terms. Keep the source repository private if public viewing or
-forking is not intended, and limit collaborator and token access.
+The intended official channel is the Releases page of this repository:
+https://github.com/ma12222333333-ctrl/ghost
+It is intended only for official executable builds. The source repository is
+separate from binary distribution. If the repository is made public, GitHub's
+Terms of Service allow users to view and fork it. A proprietary license does
+not technically prevent those platform-authorized actions and does not make
+a public repository private. Do not claim that public source is inaccessible
+or that public forks are impossible.
 
 Changing a repository to private does not erase copies or forks already made.
 Review repository visibility, collaborators, deploy keys, tokens, release
@@ -77,19 +81,29 @@ similar activities apply only to the extent permitted by applicable law.
 Nothing in the root License removes mandatory statutory exceptions,
 limitations, consumer protections, or rights that cannot lawfully be waived.
 
-The root License does not select a governing law or dispute forum. Do not add
-a jurisdiction-specific clause without review of the applicable facts and
-law.
+The draft proposes the laws of the Arab Republic of Egypt as the governing
+law, subject to mandatory protections. No exclusive court or dispute forum
+has been selected; Egyptian legal counsel must review the choice-of-law and
+any venue wording before the License is relied upon.
+
+WIPO Lex currently records Egypt's Law No. 82 of 2002 on the Protection of
+Intellectual Property Rights as amended up to Law No. 178 of 2020. Article 140
+includes computer programs among protected works. This reference is
+background only and does not establish authorship, ownership, contractual
+capacity, or enforceability for GHOST:
+https://www.wipo.int/wipolex/en/legislation/details/22066
 
 Before relying on the License as a legal instrument or distributing GHOST,
-the actual Rights Holder must be verified and the document reviewed with a
-qualified intellectual-property lawyer and an appropriate trusted adult
-where legal capacity or age may matter. The official distribution channel,
-contact route, EULA acceptance process, effective version/date, and any
-jurisdiction or dispute terms must be decided with that review. A separate
-privacy policy and any service terms are also required for account, messaging,
-telemetry, hosted-service, or personal-data processing. This repository policy
-is not legal advice and does not guarantee enforceability in every jurisdiction.
+the actual Rights Holder and authority to license each included material must
+be verified. The full legal name is intentionally withheld from this draft
+until publication is approved by an appropriate trusted adult and qualified
+Egyptian intellectual-property counsel. No public permission-request contact
+has been designated. The initial draft version is 1.0; its effective date
+remains pending. A pre-use EULA acceptance flow must be implemented before
+first use of an official executable. A separate privacy policy and any
+service terms are also required for account, messaging, telemetry,
+hosted-service, or personal-data processing. This policy is not legal advice
+and does not guarantee enforceability.
 
 ## 7. Release and publication gates
 
@@ -117,10 +131,13 @@ or legal enforceability.
 
 ## 8. Current status
 
-- Root `LICENSE`: limited personal end-user license for official binaries.
-- Original source code: proprietary; no public source-code license.
-- Outside contributors: project maintainer reports none; repository history
-  and file provenance still require release review.
+- Root `LICENSE`: draft version 1.0; not effective until approval and formal issue.
+- Rights Holder: identity supplied privately but not published in this draft; ownership and authority remain unverified.
+- Official binary channel: only this repository's GitHub Releases page; no other channel designated.
+- Contact: no official permission-request contact has been designated.
+- Proposed governing law: Egypt; venue/court terms remain pending legal review.
+- End-user acceptance: not implemented; must occur before first use of an official executable.
+- Public repository: GitHub permits platform users to view and fork public repositories; the proprietary notice does not prevent those actions.
+- Outside contributors: maintainer reports none; history and file provenance still require review.
 - Third-party inventory: preliminary and incomplete.
 - Open-source licensing proposal: superseded.
-- Public source publication or redistribution: not authorized by this policy.

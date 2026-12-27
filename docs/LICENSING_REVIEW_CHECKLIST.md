@@ -27,8 +27,11 @@ end-user permission for official executable builds.
 - [ ] Confirm the root LICENSE grants only personal, non-commercial use of an
       official executable distributed through an authorized channel.
 - [ ] Confirm that the license does not grant a public source-code license.
-- [ ] Confirm that users are not granted permission to copy or publish source
-      code, modify the Application, or create derivative works.
+- [ ] Confirm that the text does not claim to override GitHub's Terms of
+      Service: a public repository can be viewed and forked by GitHub users.
+- [ ] Confirm the exact limits of platform view/fork rights with qualified
+      counsel before making the repository public.
+- [ ] Confirm that no broader independent source-code license is granted.
 - [ ] Confirm that users are not granted permission to redistribute, share,
       sell, rent, lease, sublicense, or commercially exploit the Application.
 - [ ] Confirm that technical copies strictly necessary for permitted
@@ -37,14 +40,23 @@ end-user permission for official executable builds.
       are qualified by mandatory applicable law.
 - [ ] Confirm the notice preserves mandatory statutory exceptions, consumer
       protections, and non-waivable rights.
-- [ ] Verify the actual Rights Holder and authorized licensor; do not infer
-      ownership from a GitHub account or repository name.
-- [ ] Set a verified rights-holder contact route, effective version/date,
-      official distribution channel, and any governing-law/forum terms only
-      after qualified legal review.
-- [ ] Present the EULA before use and implement an appropriate affirmative
-      acceptance flow; the current Settings document viewer does not record
-      acceptance.
+- [ ] Verify the actual Rights Holder, age/capacity issues, and authority to
+      license every relevant component; do not infer ownership from a GitHub
+      account or repository name.
+- [ ] Obtain trusted-adult and legal approval before publishing the full
+      legal name or any personal contact details.
+- [ ] Establish a non-personal official contact route; one is not currently
+      designated.
+- [ ] Set the effective date only after review and formal publication.
+- [ ] Confirm Version 1.0 as the initial draft version.
+- [ ] Confirm the official binary channel is only the Releases page of the
+      current GHOST GitHub repository.
+- [ ] Have qualified Egyptian counsel review the proposed Egyptian governing
+      law and decide whether any court/forum clause is appropriate.
+- [ ] Present the EULA before first use of every official executable and
+      implement an appropriate affirmative acceptance flow; the Settings
+      document viewer does not record acceptance. This must be completed
+      before binary distribution, not merely after repository publicity.
 - [ ] Obtain qualified intellectual-property legal review and an appropriate
       trusted adult's review before relying on the License or distributing.
 
@@ -83,13 +95,16 @@ end-user permission for official executable builds.
       data processing terms separately; this License does not replace them.
 - [ ] Publish a separate privacy policy and applicable service terms before
       enabling accounts, messaging services, telemetry, or other data processing.
-- [ ] Do not publish source archives or public repository forks as part of a
-      release unless a separate approved license authorizes that publication.
+- [ ] If the source repository is public, clearly acknowledge GitHub's
+      view/fork permissions and do not claim the license can technically
+      prevent platform-authorized forks.
+- [ ] Keep the repository private instead if public source viewing/forking
+      is not acceptable.
 
 ## E. Repository and release controls
 
-- [ ] Keep the source repository private if public viewing/forking is not
-      intended.
+- [ ] Decide repository visibility separately from binary distribution;
+      if public, GitHub users can view and fork the repository.
 - [ ] Review collaborators, deploy keys, tokens, app installations, and
       workflow permissions.
 - [ ] Run history-aware secret and privacy scanning across every branch,
@@ -113,12 +128,21 @@ end-user permission for official executable builds.
 - [ ] The Pub inventory parser was corrected to inspect resolved package
       LICENSE texts; regression tests are added, but the corrected full CI
       inventory has not yet run.
-- [ ] Official distribution channel, verified Rights Holder/contact, EULA
-      acceptance flow, and final end-user presentation need legal review.
+- [ ] Full legal name has been withheld from this draft pending trusted-
+      adult/legal review; Rights Holder identity and capacity remain to be
+      verified.
+- [ ] No official contact channel has been designated.
+- [ ] Proposed Egypt governing-law clause and any court/forum wording need
+      qualified Egyptian legal review.
+- [ ] Effective date and final publication remain pending.
+- [ ] The official binary distribution channel is the current repository's
+      GitHub Releases page only.
+- [ ] EULA acceptance flow must be implemented before first use of binaries.
 - [ ] The in-app third-party license screen shows selected notices only and
       is not a complete third-party notice catalogue.
 - [ ] Any agreement granting rights beyond personal use needs separate
       review and approval by the actual Rights Holder.
 - [ ] Current CI failures must be fixed and rerun on the exact candidate SHA.
-- [ ] Public source release or redistribution is not authorized by this
-      policy.
+- [ ] Public visibility, if selected, necessarily allows GitHub platform
+      users to view and fork; the proprietary license cannot technically
+      block those platform actions.
