@@ -3,6 +3,7 @@ name = "ghost_telemetry"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license-file = "../../LICENSE"
 
 [dependencies]
 blake3 = "1.5"
