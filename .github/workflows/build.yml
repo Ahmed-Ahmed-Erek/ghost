@@ -179,7 +179,7 @@ jobs:
       - name: Setup Flutter SDK (latest stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.46.3'
+          channel: stable
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -240,7 +240,7 @@ jobs:
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.46.3'
+          channel: stable
           cache: true
 
       - name: Get Flutter dependencies
@@ -350,7 +350,7 @@ jobs:
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.46.3'
+          channel: stable
           cache: true
 
       - name: Create selected Flutter desktop runner
@@ -608,7 +608,7 @@ jobs:
       - name: Setup Flutter SDK (latest stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.46.3'
+          channel: stable
           cache: true
 
       - name: Finalize Android local.properties
@@ -833,7 +833,7 @@ jobs:
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.46.3'
+          channel: stable
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -921,7 +921,7 @@ jobs:
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          flutter-version: '3.46.3'
+          channel: stable
           cache: true
 
       - name: Cache Flutter pub dependencies
