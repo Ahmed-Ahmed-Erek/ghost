@@ -66,3 +66,9 @@ target/
 # IDE
 .vscode/
 *.swp
+
+# Local IDE state and generated platform environment (never commit)
+.idea/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+*.xcuserstate
