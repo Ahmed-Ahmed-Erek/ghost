@@ -43,12 +43,20 @@ end-user permission for official executable builds.
 - [ ] Verify the actual Rights Holder, age/capacity issues, and authority to
       license every relevant component; do not infer ownership from a GitHub
       account or repository name.
-- [ ] Obtain trusted-adult and legal approval before publishing the full
-      legal name or any personal contact details.
-- [ ] Establish a non-personal official contact route; one is not currently
-      designated.
-- [ ] Set the effective date only after review and formal publication.
-- [ ] Confirm Version 1.0 as the initial draft version.
+- [ ] Keep the Rights Holder's full legal name and personal WhatsApp/phone
+      details out of public Git history and files unless a trusted adult and
+      qualified Egyptian counsel approve publication and its necessity.
+- [ ] Verify under Civil Code Articles 44–47 who must act for or approve the
+      Rights Holder if the author/maintainer has not attained full legal
+      capacity; document the authorized representative's role.
+- [ ] Establish a dedicated, non-personal project contact route managed by
+      an appropriate adult; no public contact route is currently designated.
+- [ ] Record 27 December 2026 as the proposed effective date only; do not
+      state that the draft is effective until authority, any required legal-
+      representative approval, qualified Egyptian legal review, and formal
+      issuance have occurred.
+- [ ] Confirm Version 1.0 as the initial draft version prepared on
+      27 December 2026.
 - [ ] Confirm the official binary channel is only the Releases page of the
       current GHOST GitHub repository.
 - [ ] Have qualified Egyptian counsel review the proposed Egyptian governing
@@ -128,13 +136,15 @@ end-user permission for official executable builds.
 - [ ] The Pub inventory parser was corrected to inspect resolved package
       LICENSE texts; regression tests are added, but the corrected full CI
       inventory has not yet run.
-- [ ] Full legal name has been withheld from this draft pending trusted-
-      adult/legal review; Rights Holder identity and capacity remain to be
-      verified.
-- [ ] No official contact channel has been designated.
+- [ ] Rights Holder's legal name and private phone number are withheld from
+      public files pending trusted-adult and qualified Egyptian legal review.
+- [ ] No project-specific public contact channel has been designated; use a
+      dedicated project route managed by an appropriate adult after review.
 - [ ] Proposed Egypt governing-law clause and any court/forum wording need
       qualified Egyptian legal review.
-- [ ] Effective date and final publication remain pending.
+- [ ] Proposed effective date is 27 December 2026, but the draft is not
+      effective until authority, any required legal-representative approval,
+      legal review, and formal issuance are completed.
 - [ ] The official binary distribution channel is the current repository's
       GitHub Releases page only.
 - [ ] EULA acceptance flow must be implemented before first use of binaries.

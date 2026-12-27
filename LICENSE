@@ -4,10 +4,11 @@ SOURCE CODE: ALL RIGHTS RESERVED
 
 DRAFT METADATA
 License version: 1.0 (initial version)
-Status: DRAFT — not effective until the Rights Holder is verified, the text is reviewed, and the final terms are formally issued.
-Rights Holder identity: intentionally omitted from this draft pending verification and trusted-adult/legal review before any public release.
+Status: DRAFT — not yet legally effective; it requires verification of the Rights Holder, approval by the person legally authorized to act, qualified Egyptian legal review, and formal issuance.
+Proposed effective date: 27 December 2026, conditional on all required approvals and formal issuance; this date does not make the current draft effective by itself.
+Rights Holder identity: not published in this draft pending verification and trusted-adult/legal review. No personal identity details are included.
 Official distribution channel: only the official Releases page of this GitHub repository, for executable builds published by the verified Rights Holder.
-Contact: no official permission-request contact has been designated.
+Contact: no project-specific public contact has been designated. Personal phone numbers and private contact details are intentionally excluded.
 Proposed governing law: the laws of the Arab Republic of Egypt, subject to mandatory legal protections; court/forum terms remain unselected pending Egyptian legal review.
 
 Copyright in each GHOST Material remains with its applicable lawful rights
@@ -232,10 +233,14 @@ grants them separately in writing.
 
 14. VERSION AND EFFECTIVE DATE
 
-This is the initial draft, version 1.0. It has no effective date yet. It is
-not a final agreement and must not be relied upon as one until the actual
-Rights Holder is verified, appropriate adult and qualified legal review is
-completed, the final version/date is approved, and any required end-user
+This is the initial draft, version 1.0, prepared on 27 December 2026. The
+proposed effective date is 27 December 2026, but the License is NOT effective
+on that date merely because it appears here. It remains a draft until the
+actual Rights Holder and authority to license are verified, any required
+legal representative approves the act, qualified Egyptian legal review is
+completed, the final text is formally issued, and any required end-user
 acceptance process is implemented before first use of an official binary.
+No statement in this draft represents that those conditions have already
+been met.
 
 END OF LICENSE

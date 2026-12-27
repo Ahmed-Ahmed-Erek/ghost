@@ -95,15 +95,25 @@ https://www.wipo.int/wipolex/en/legislation/details/22066
 
 Before relying on the License as a legal instrument or distributing GHOST,
 the actual Rights Holder and authority to license each included material must
-be verified. The full legal name is intentionally withheld from this draft
-until publication is approved by an appropriate trusted adult and qualified
-Egyptian intellectual-property counsel. No public permission-request contact
-has been designated. The initial draft version is 1.0; its effective date
-remains pending. A pre-use EULA acceptance flow must be implemented before
-first use of an official executable. A separate privacy policy and any
-service terms are also required for account, messaging, telemetry,
-hosted-service, or personal-data processing. This policy is not legal advice
-and does not guarantee enforceability.
+be verified. The full legal name and private phone number are intentionally
+withheld from public files pending approval by an appropriate trusted adult
+and qualified Egyptian intellectual-property counsel. No project-specific
+public contact route has been designated. The initial draft version is 1.0,
+prepared on 27 December 2026, with 27 December 2026 as a proposed effective
+date only if all approvals are obtained and the final License is formally
+issued; the current draft is not effective merely by stating that date.
+
+Article 44 of Egypt's Civil Code (Law No. 131 of 1948) states that full civil
+capacity is attained at twenty-one full Gregorian years; Article 46 addresses
+persons who have discernment but have not attained the age of majority.
+Because legal capacity and a minor's ability to grant or enter into this
+license require fact-specific assessment, a legal representative and
+qualified Egyptian counsel must review and approve the final arrangement
+before publication or reliance. A pre-use EULA acceptance flow must be
+implemented before first use of an official executable. A separate privacy
+policy and any service terms are also required for account, messaging,
+telemetry, hosted-service, or personal-data processing. This policy is not
+legal advice and does not guarantee enforceability.
 
 ## 7. Release and publication gates
 
@@ -131,10 +141,11 @@ or legal enforceability.
 
 ## 8. Current status
 
-- Root `LICENSE`: draft version 1.0; not effective until approval and formal issue.
-- Rights Holder: identity supplied privately but not published in this draft; ownership and authority remain unverified.
+- Root `LICENSE`: draft version 1.0, prepared 27 December 2026.
+- Proposed effective date: 27 December 2026, conditional on verified authority, any required legal-representative approval, Egyptian legal review, and formal issuance; it is not effective yet.
+- Rights Holder: identity withheld from public draft; ownership, authority, and capacity remain unverified.
 - Official binary channel: only this repository's GitHub Releases page; no other channel designated.
-- Contact: no official permission-request contact has been designated.
+- Contact: no project-specific public contact route designated; personal contact details are not published.
 - Proposed governing law: Egypt; venue/court terms remain pending legal review.
 - End-user acceptance: not implemented; must occur before first use of an official executable.
 - Public repository: GitHub permits platform users to view and fork public repositories; the proprietary notice does not prevent those actions.
