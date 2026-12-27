@@ -167,7 +167,7 @@ pub fn recipient_binding_for(
 ) -> [u8; 32] {
     let mut hash = Sha256::new();
     hash.update(b"ghost:mailbox-recipient-binding:v1:");
-    hash.update(&(envelope_id.len() as u64).to_be_bytes());
+    hash.update((envelope_id.len() as u64).to_be_bytes());
     hash.update(envelope_id.as_bytes());
     hash.update(recipient_public_key);
     hash.update(recipient_salt);
