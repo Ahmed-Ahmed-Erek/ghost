@@ -37,15 +37,27 @@ end-user permission for official executable builds.
       are qualified by mandatory applicable law.
 - [ ] Confirm the notice preserves mandatory statutory exceptions, consumer
       protections, and non-waivable rights.
-- [ ] Obtain qualified intellectual-property legal review before relying on
-      the License as a legal instrument or distributing the Application.
+- [ ] Verify the actual Rights Holder and authorized licensor; do not infer
+      ownership from a GitHub account or repository name.
+- [ ] Set a verified rights-holder contact route, effective version/date,
+      official distribution channel, and any governing-law/forum terms only
+      after qualified legal review.
+- [ ] Present the EULA before use and implement an appropriate affirmative
+      acceptance flow; the current Settings document viewer does not record
+      acceptance.
+- [ ] Obtain qualified intellectual-property legal review and an appropriate
+      trusted adult's review before relying on the License or distributing.
 
 ## C. Third-party code, SDKs, and assets
 
 - [ ] Generate a fresh SBOM for each target from the exact release commit and
       feature configuration.
-- [ ] Audit locked Cargo and Pub dependencies and preserve required license
-      and notice texts.
+- [ ] Audit locked Cargo and Pub dependencies and preserve the exact required
+      license and notice texts for every included package and version.
+- [ ] Re-run the corrected license-text classifier and strict inventory on
+      the exact release lockfiles; investigate every unresolved entry.
+- [ ] Include all required package licenses/notices in the shipped app or
+      distribution materials; the current in-app list is selected and partial.
 - [ ] Audit Android Gradle/Maven, iOS CocoaPods, desktop/web system
       dependencies, native SDKs, and platform frameworks.
 - [ ] Audit fonts, icons, stickers, images, maps, audio/video, test fixtures,
@@ -67,6 +79,8 @@ end-user permission for official executable builds.
       installation, as required by the distribution platform and law.
 - [ ] Verify any analytics, accounts, hosted services, privacy notices, and
       data processing terms separately; this License does not replace them.
+- [ ] Publish a separate privacy policy and applicable service terms before
+      enabling accounts, messaging services, telemetry, or other data processing.
 - [ ] Do not publish source archives or public repository forks as part of a
       release unless a separate approved license authorizes that publication.
 
@@ -90,8 +104,17 @@ end-user permission for official executable builds.
 - [ ] Repository history and file provenance have not yet been independently
       certified as containing no outside contributions.
 - [ ] Third-party, native, platform, and asset inventory is incomplete.
-- [ ] Official distribution channel and final end-user presentation need
-      release review.
+- [ ] The earlier audit reported 104 Cargo rows without collected notice
+      files and 8 Flutter SDK pseudo-packages requiring manual review. Six
+      first-party Rust crates now reference the root proprietary LICENSE;
+      a fresh inventory must confirm the remaining counts.
+- [ ] The Pub inventory parser was corrected to inspect resolved package
+      LICENSE texts; regression tests are added, but the corrected full CI
+      inventory has not yet run.
+- [ ] Official distribution channel, verified Rights Holder/contact, EULA
+      acceptance flow, and final end-user presentation need legal review.
+- [ ] The in-app third-party license screen shows selected notices only and
+      is not a complete third-party notice catalogue.
 - [ ] Any agreement granting rights beyond personal use needs separate
       review and approval by the actual Rights Holder.
 - [ ] Current CI failures must be fixed and rerun on the exact candidate SHA.
