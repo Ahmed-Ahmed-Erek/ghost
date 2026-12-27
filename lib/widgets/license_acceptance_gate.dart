@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 
 import '../services/license_acceptance_service.dart';
@@ -112,7 +113,18 @@ class _LicenseAcceptanceGateState extends State<LicenseAcceptanceGate> {
 
     final locale = WidgetsBinding.instance.platformDispatcher.locale;
     final copy = _LicenseGateCopy.forLanguage(locale.languageCode);
+    final resolvedLocale = const {'ar', 'en', 'es', 'fr'}.contains(locale.languageCode)
+        ? Locale(locale.languageCode)
+        : const Locale('en');
     return MaterialApp(
+      locale: resolvedLocale,
+      supportedLocales: const [
+        Locale('ar'),
+        Locale('en'),
+        Locale('es'),
+        Locale('fr'),
+      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
