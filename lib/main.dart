@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -224,7 +225,7 @@ void _processInviteLink(String link) {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(ctx)!.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
