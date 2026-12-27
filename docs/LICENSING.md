@@ -151,4 +151,4 @@ or legal enforceability.
 - Public repository: GitHub permits platform users to view and fork public repositories; the proprietary notice does not prevent those actions.
 - Outside contributors: maintainer reports none; history and file provenance still require review.
 - Third-party inventory: preliminary and incomplete.
-- Open-source licensing proposal: superseded.
+- Historical Apache-2.0 proposal: its planning note was removed from `main`; no open-source license is active.
