@@ -142,8 +142,9 @@ class PaymentsService {
     String currency = 'USD',
     String provider = 'manual',
   }) async {
-    if (recipientId.trim().isEmpty)
+    if (recipientId.trim().isEmpty) {
       throw ArgumentError('recipientId cannot be empty');
+    }
     validateAmount(amount);
     final cur = normalizeCurrency(currency);
     final prov = normalizeProvider(provider);
@@ -163,8 +164,9 @@ class PaymentsService {
     String invoiceId, {
     String? senderId,
   }) async {
-    if (invoiceId.trim().isEmpty)
+    if (invoiceId.trim().isEmpty) {
       throw ArgumentError('invoiceId cannot be empty');
+    }
     final result = await rust_payments.payInvoice(
       invoiceId: invoiceId.trim(),
       senderId: senderId,
@@ -249,8 +251,9 @@ class PaymentsService {
   /// Parse a ghost_pay:// QR back into fields. Throws on malformed input.
   static Map<String, String> parseQrData(String data) {
     final raw = data.trim();
-    if (!raw.startsWith('ghost_pay://'))
+    if (!raw.startsWith('ghost_pay://')) {
       throw ArgumentError('not a ghost_pay QR');
+    }
     final rest = raw.substring('ghost_pay://'.length);
     final qIdx = rest.indexOf('?');
     final invoiceId = (qIdx == -1 ? rest : rest.substring(0, qIdx)).trim();
@@ -259,8 +262,9 @@ class PaymentsService {
     if (qIdx != -1) {
       for (final part in rest.substring(qIdx + 1).split('&')) {
         final kv = part.split('=');
-        if (kv.length == 2 && kv[0].isNotEmpty)
+        if (kv.length == 2 && kv[0].isNotEmpty) {
           out[kv[0]] = Uri.decodeComponent(kv[1]);
+        }
       }
     }
     return out;
