@@ -21,10 +21,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -140,21 +136,41 @@ def cargo_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
         package_dir = manifest.parent if manifest.name else None
         files = notice_files(package_dir)
         explicit = item.get('license_file')
-        if explicit and package_dir:
-            path = (package_dir / str(explicit)).resolve()
-            if path.is_file():
-                files = sorted(set(files + [path]))
+        if explicit:
+            explicit_path = Path(str(explicit))
+            if not explicit_path.is_absolute() and package_dir:
+                explicit_path = package_dir / explicit_path
+            explicit_path = explicit_path.resolve()
+            if explicit_path.is_file():
+                files = sorted(set(files + [explicit_path]))
+
+        declared_license = item.get('license')
+        license_expression = declared_license or classify_license_files(files)
+        if not license_expression and any(
+            path.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING'))
+            and path.is_file()
+            and path.read_text(encoding='utf-8', errors='replace').startswith(
+                'GHOST PROPRIETARY SOFTWARE'
+            )
+            for path in files
+        ):
+            license_expression = 'LicenseRef-GHOST-Proprietary'
+
         records.append({
             'ecosystem': 'cargo',
             'name': name,
             'version': version,
-            'license': item.get('license') or 'NOASSERTION',
+            'license': license_expression or 'NOASSERTION',
             'license_file': explicit,
             'source': item.get('source') or 'workspace/path',
             'repository': item.get('repository'),
             'homepage': item.get('homepage'),
             'collected_license_files': copy_notices(files, output, 'cargo', name, version),
-            'evidence': 'Cargo metadata and locally available crate source',
+            'evidence': (
+                'Cargo metadata plus exact local license/notice files'
+                if declared_license or license_expression
+                else 'Cargo metadata and local package source; license unresolved'
+            ),
         })
     return records
 
@@ -180,26 +196,91 @@ def find_pub_package(name: str, version: str) -> Path | None:
     return None
 
 
-def pub_license(name: str, version: str) -> tuple[str | None, str | None]:
-    package = urllib.parse.quote(name, safe='')
-    release = urllib.parse.quote(version, safe='')
-    url = 'https://pub.dev/api/packages/' + package + '/versions/' + release
-    request = urllib.request.Request(
-        url, headers={'User-Agent': 'Ghost-Dependency-License-Audit/1.0'}
-    )
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(request, timeout=20) as response:
-                data = json.load(response)
-            return (data.get('pubspec') or {}).get('license'), url
-        except (
-            urllib.error.URLError, urllib.error.HTTPError, TimeoutError,
-            json.JSONDecodeError,
-        ) as exc:
-            if attempt == 2:
-                return None, url + ' (lookup failed: ' + str(exc) + ')'
-            time.sleep(attempt + 1)
-    return None, None
+def _license_candidate_files(files: list[Path]) -> list[Path]:
+    pattern = re.compile(r'^(LICENSE|LICENCE|COPYING)(?:[._-].*)?$', re.IGNORECASE)
+    return [path for path in files if pattern.match(path.name)]
+
+
+def classify_license_text(text: str) -> str | None:
+    """Identify a small, conservative set of common license texts.
+
+    This is a classifier for inventory triage, not a substitute for human
+    inspection. Unknown or non-standard text deliberately remains unresolved.
+    """
+    normalized = re.sub(r'\\s+', ' ', text.casefold()).strip()
+
+    if 'mozilla public license' in normalized and 'version 2.0' in normalized:
+        return 'MPL-2.0'
+    if 'apache license, version 2.0' in normalized or (
+        'apache license' in normalized and 'version 2.0' in normalized
+    ):
+        return 'Apache-2.0'
+    if (
+        'permission is hereby granted, free of charge, to any person obtaining a copy'
+        in normalized
+        and 'deal in the software without restriction' in normalized
+        and 'the above copyright notice and this permission notice' in normalized
+    ):
+        return 'MIT'
+    if (
+        'permission to use, copy, modify, and/or distribute this software for any purpose'
+        in normalized
+        and 'provided "as is"' in normalized
+    ):
+        return 'ISC'
+    if (
+        'this is free and unencumbered software released into the public domain'
+        in normalized
+        or normalized.startswith('unlicense')
+    ):
+        return 'Unlicense'
+    if 'bsd 3-clause' in normalized or (
+        'redistributions of source code must retain the above copyright notice'
+        in normalized
+        and (
+            'neither the name of' in normalized
+            or 'neither the names of' in normalized
+            or 'endorse or promote products' in normalized
+        )
+    ):
+        return 'BSD-3-Clause'
+    if 'bsd 2-clause' in normalized:
+        return 'BSD-2-Clause'
+    if (
+        'redistributions of source code must retain the above copyright notice'
+        in normalized
+        and 'redistributions in binary form must reproduce the above copyright notice'
+        in normalized
+        and 'neither the name of' not in normalized
+        and 'neither the names of' not in normalized
+    ):
+        return 'BSD-2-Clause'
+    if (
+        'zlib license' in normalized
+        or (
+            'this software is provided "as-is"' in normalized
+            and 'altered source versions must be plainly marked as such' in normalized
+        )
+    ):
+        return 'Zlib'
+    return None
+
+
+def classify_license_files(files: list[Path]) -> str | None:
+    """Return a conservative SPDX expression from package LICENSE files."""
+    candidates = _license_candidate_files(files)
+    labels = {
+        label
+        for path in candidates
+        if path.is_file()
+        for label in [classify_license_text(path.read_text(encoding='utf-8', errors='replace'))]
+        if label
+    }
+    if len(labels) == 1:
+        return next(iter(labels))
+    if labels == {'MIT', 'Apache-2.0'}:
+        return 'MIT OR Apache-2.0'
+    return None
 
 
 def pub_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
@@ -210,7 +291,17 @@ def pub_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
         name = str(item.get('name', 'unknown'))
         version = str(item.get('version', 'unknown'))
         source = str(item.get('source', 'unknown'))
-        if source == 'sdk' or name in {'flutter', 'sky_engine'}:
+
+        # pub deps --json includes the project's own root package. It is not a
+        # third-party dependency and must not be counted as one.
+        if source == 'root':
+            continue
+
+        if source == 'sdk' or name in {
+            'flutter', 'sky_engine', 'flutter_driver', 'flutter_localizations',
+            'flutter_test', 'flutter_web_plugins', 'fuchsia_remote_debug_protocol',
+            'integration_test',
+        }:
             records.append({
                 'ecosystem': 'flutter-sdk',
                 'name': name,
@@ -218,25 +309,29 @@ def pub_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
                 'license': 'SDK-LICENSE-REVIEW-REQUIRED',
                 'source': source,
                 'collected_license_files': [],
-                'evidence': 'Review the installed Flutter/Dart SDK notices separately',
+                'evidence': (
+                    'Flutter/Dart SDK package; inspect the exact installed SDK '
+                    'LICENSE and bundled third-party notices separately'
+                ),
             })
             continue
-        expression, evidence_url = pub_license(name, version)
+
         package_dir = find_pub_package(name, version)
         files = notice_files(package_dir)
+        expression = classify_license_files(files)
         records.append({
             'ecosystem': 'pub',
             'name': name,
             'version': version,
             'license': expression or 'NOASSERTION',
             'source': source,
-            'metadata_url': evidence_url,
             'cached_package_directory': str(package_dir) if package_dir else None,
             'collected_license_files': copy_notices(files, output, 'pub', name, version),
             'evidence': (
-                'Exact pub.dev release metadata and local package source'
+                'License classification from the exact resolved package archive; '
+                'copied LICENSE/NOTICE files are retained in the audit artifact'
                 if expression and package_dir
-                else 'Partial evidence; inspect the exact resolved package archive'
+                else 'Exact package source inspected; license text is absent or non-standard'
             ),
         })
     return records
