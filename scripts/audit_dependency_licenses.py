@@ -211,7 +211,11 @@ def classify_license_text(text: str) -> str | None:
     This is a classifier for inventory triage, not a substitute for human
     inspection. Unknown or non-standard text deliberately remains unresolved.
     """
-    normalized = re.sub(r'\s+', ' ', text.casefold()).strip()
+    comment_stripped = []
+    for line in text.casefold().splitlines():
+        cleaned_line = re.sub(r'^\s*(?://|#|/\*+|\*+\s*/?)\s?', '', line)
+        comment_stripped.append(cleaned_line)
+    normalized = re.sub(r'\s+', ' ', ' '.join(comment_stripped)).strip()
 
     if 'mozilla public license' in normalized and 'version 2.0' in normalized:
         return 'MPL-2.0'
