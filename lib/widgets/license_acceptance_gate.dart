@@ -311,7 +311,7 @@ class _LicenseGateCopy {
           blocked: 'التطبيق متوقف لحين حل المشكلة. لا يمكن تجاوز هذه الخطوة.',
           retry: 'إعادة المحاولة',
           saveError: 'تعذر حفظ الموافقة بشكل آمن. لم يتم فتح التطبيق.',
-          legalNote: 'هذا السجل التقني لا يثبت وحده الأهلية القانونية أو موافقة الممثل القانوني.',
+          legalNote: 'إذا كان عمرك أقل من 21 سنة، اطلب من ممثلك القانوني ومحامٍ مصري مختص تحديد ما إذا كانت موافقته مطلوبة. هذا السجل لا يثبت الأهلية أو موافقة الممثل القانوني.',
         );
       case 'es':
         return const _LicenseGateCopy(
@@ -326,7 +326,7 @@ class _LicenseGateCopy {
           blocked: 'La aplicación permanece bloqueada hasta resolver el problema.',
           retry: 'Reintentar',
           saveError: 'No se pudo guardar la aceptación de forma segura.',
-          legalNote: 'Este registro técnico no demuestra por sí solo la capacidad legal ni la autorización de un representante.',
+          legalNote: 'Si tienes menos de 21 años en Egipto, consulta a tu representante legal y a un abogado egipcio cualificado sobre la aprobación necesaria. Este registro no la demuestra.',
         );
       case 'fr':
         return const _LicenseGateCopy(
@@ -341,7 +341,7 @@ class _LicenseGateCopy {
           blocked: 'L’application reste bloquée jusqu’à la résolution du problème.',
           retry: 'Réessayer',
           saveError: 'L’acceptation n’a pas pu être enregistrée de manière sécurisée.',
-          legalNote: 'Ce registre technique ne prouve pas à lui seul la capacité juridique ni l’autorisation d’un représentant.',
+          legalNote: 'Si vous avez moins de 21 ans en Égypte, demandez à votre représentant légal et à un avocat égyptien qualifié si son approbation est nécessaire. Ce registre ne la prouve pas.',
         );
       default:
         return const _LicenseGateCopy(
@@ -356,7 +356,7 @@ class _LicenseGateCopy {
           blocked: 'The application remains blocked until this problem is resolved.',
           retry: 'Retry',
           saveError: 'The acceptance could not be stored securely. The application remains closed.',
-          legalNote: 'This technical record alone does not establish legal capacity or representative approval.',
+          legalNote: 'If you are under 21 in Egypt, ask your legal representative and qualified Egyptian counsel whether approval is required. This record does not prove legal capacity or representative approval.',
         );
     }
   }
