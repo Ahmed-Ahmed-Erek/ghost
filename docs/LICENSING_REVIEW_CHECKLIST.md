@@ -57,7 +57,9 @@ end-user permission for official executable builds.
 - [ ] Re-run the corrected license-text classifier and strict inventory on
       the exact release lockfiles; investigate every unresolved entry.
 - [ ] Include all required package licenses/notices in the shipped app or
-      distribution materials; the current in-app list is selected and partial.
+      distribution materials; Flutter's LicenseRegistry page covers its
+      collected Dart/Flutter package notices, but Rust Cargo, native, SDK,
+      platform, and asset notices still need a complete per-release review.
 - [ ] Audit Android Gradle/Maven, iOS CocoaPods, desktop/web system
       dependencies, native SDKs, and platform frameworks.
 - [ ] Audit fonts, icons, stickers, images, maps, audio/video, test fixtures,
