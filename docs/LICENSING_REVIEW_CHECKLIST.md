@@ -19,10 +19,10 @@ end-user permission for official executable builds.
       and applicable terms.
 - [ ] Keep private provenance records where useful; do not put identity
       documents, signatures, or personal records in Git history.
-- [ ] Choose the creator's public author name or pseudonym before public
-      release; keep private evidence linking that attribution to the actual
-      author outside the repository and do not publish a minor's legal name
-      or personal contact details without appropriate adult/legal review.
+- [x] Public author attribution selected: `EREK Ahmed`. Keep private
+      evidence linking that attribution to the actual author outside the
+      repository; do not publish a minor's legal name or personal contact
+      details without appropriate adult/legal review.
 - [ ] Verify the author and the economic-rights holder separately; a public
       copyright notice is attribution, not proof of ownership of every file.
 - [ ] Do not infer ownership of a third-party package, SDK, font, icon, image,
