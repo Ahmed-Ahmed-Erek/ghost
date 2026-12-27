@@ -47,6 +47,13 @@ void main() {
       );
     });
 
+    test('reads the version from the license metadata', () {
+      expect(
+        service.versionFor('License version: 2.4 (updated)\\nTerms'),
+        '2.4',
+      );
+    });
+
     test('rejects malformed stored records', () async {
       storage.values['ghost.license.acceptance.record.v1'] = '{not-json';
 
