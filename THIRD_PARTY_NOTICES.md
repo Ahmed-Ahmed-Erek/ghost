@@ -1126,9 +1126,7 @@ GHOST's original source code and project materials are proprietary. The root
 `LICENSE` provides a limited personal, non-commercial end-user permission
 for an official executable release only; it does not grant a source-code
 license or authorize copying, modification, redistribution, or commercial
-use. This is not an open-source license. The earlier Apache-2.0 proposal is
-superseded and is not active. See
-[docs/OPEN_SOURCE_RELICENSING_PLAN.md](docs/OPEN_SOURCE_RELICENSING_PLAN.md).
+use. This is not an open-source license. The earlier Apache-2.0 proposal is superseded and is not active. Its historical planning note has been removed from `main`; no open-source license is active.
 Third-party permissions remain component-specific and are not changed by
 the GHOST end-user license.
 
