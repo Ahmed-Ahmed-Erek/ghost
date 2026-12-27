@@ -22,7 +22,8 @@ void main() {
       (tester) async {
     final storage = _MemoryAcceptanceStorage();
     final service = LicenseAcceptanceService(storage: storage);
-    final license = List<String>.generate(
+    final license = 'License version: 1.0\\n' +
+        List<String>.generate(
       80,
       (index) => 'License clause $index',
     ).join('\n');
