@@ -1,5 +1,5 @@
-import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
 import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -11,6 +11,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:ghost_sovereign/src/rust/frb_generated.dart';
 import 'package:ghost_sovereign/services/notification_service.dart';
 import 'package:ghost_sovereign/services/rust_service.dart';
+import 'package:ghost_sovereign/widgets/license_acceptance_gate.dart';
 import 'app.dart';
 
 final GlobalKey<NavigatorState> ghostNavigatorKey = GlobalKey<NavigatorState>();
@@ -22,68 +23,23 @@ Future<void> main() async {
     return;
   }
 
-  try {
-    final isDesktop =
-        !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.linux ||
-            defaultTargetPlatform == TargetPlatform.windows ||
-            defaultTargetPlatform == TargetPlatform.macOS);
-    const desktopEnabled = bool.fromEnvironment(
-      'GHOST_DESKTOP_ENABLED',
-      defaultValue: false,
-    );
-    if (isDesktop && !desktopEnabled) {
-      runApp(
-        const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Desktop builds are experimental and disabled until signed.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
-    if (isDesktop) {
-      await windowManager.ensureInitialized();
-      await windowManager.setMinimumSize(const Size(720, 560));
-      await windowManager.setSize(const Size(1200, 800));
-      await windowManager.center();
-      await windowManager.setTitle('Ghost Sovereign');
-    }
-    await WebRTC.initialize();
-    await NotificationService.initialize();
-    // Firebase for FCM wake-up only (P2P carries ciphertext).
-    // If google-services.json absent (FIREBASE_JSON_B64 not set), this throws
-    // PlatformException — app remains fully functional via P2P polling, wake-up just disabled.
-    // Add your Firebase config: base64 -w 0 google-services.json → FIREBASE_JSON_B64 GitHub Secret.
-    try {
-      await Firebase.initializeApp();
-    } catch (e) {
-      final _ = e;
-    }
-    await RustLib.init();
+  final isDesktop = !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+  const desktopEnabled = bool.fromEnvironment(
+    'GHOST_DESKTOP_ENABLED',
+    defaultValue: false,
+  );
+  if (isDesktop && !desktopEnabled) {
     runApp(
-      const ProviderScope(
-        child: PushNotificationBootstrap(child: SovereignApp()),
-      ),
-    );
-    _handleIncomingLinks();
-  } catch (e) {
-    runApp(
-      MaterialApp(
+      const MaterialApp(
         home: Scaffold(
           body: Center(
             child: Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: EdgeInsets.all(24),
               child: Text(
-                'Initialization failed: $e\n\nRestart the app. If the problem persists, reinstall.',
+                'Desktop builds are experimental and disabled until signed.',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -91,15 +47,118 @@ Future<void> main() async {
         ),
       ),
     );
+    return;
+  }
+
+  // The license gate is the first application UI. Platform services,
+  // notifications, Firebase, Rust, auth, and deep links start only after
+  // the current bundled license has been accepted and securely recorded.
+  runApp(
+    const ProviderScope(
+      child: LicenseAcceptanceGate(child: _ApplicationBootstrap()),
+    ),
+  );
+}
+
+class _ApplicationBootstrap extends StatefulWidget {
+  const _ApplicationBootstrap();
+
+  @override
+  State<_ApplicationBootstrap> createState() => _ApplicationBootstrapState();
+}
+
+class _ApplicationBootstrapState extends State<_ApplicationBootstrap> {
+  bool _ready = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final isDesktop = !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.linux ||
+              defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.macOS);
+      if (isDesktop) {
+        await windowManager.ensureInitialized();
+        await windowManager.setMinimumSize(const Size(720, 560));
+        await windowManager.setSize(const Size(1200, 800));
+        await windowManager.center();
+        await windowManager.setTitle('Ghost Sovereign');
+      }
+
+      await WebRTC.initialize();
+      await NotificationService.initialize();
+      // Firebase is used for FCM wake-up only. P2P remains available when
+      // Firebase configuration is absent.
+      try {
+        await Firebase.initializeApp();
+      } catch (_) {
+        // Optional Firebase initialization must not block local/P2P use.
+      }
+      await RustLib.init();
+
+      if (!mounted) return;
+      setState(() => _ready = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleIncomingLinks();
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready) {
+      return const PushNotificationBootstrap(child: SovereignApp());
+    }
+    if (_error != null) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Initialization failed. The application cannot continue.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _error.toString(),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => setState(() => _error = null),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return const MaterialApp(
+      home: Scaffold(body: Center(child: CircularProgressIndicator())),
+    );
   }
 }
 
-/// Handle incoming deep links: `ghost://add?peer=<base64_peer_id>`
+/// Handle incoming deep links: `ghost://add?peer=<base64_peer_id>`.
 /// Automatically opens a contact-add dialog (QR-fallback share link).
 void _handleIncomingLinks() {
   final appLinks = AppLinks();
 
-  // Cold start link
   unawaited(
     appLinks.getInitialLink().then(
       (Uri? link) {
@@ -119,7 +178,6 @@ void _handleIncomingLinks() {
     ),
   );
 
-  // Stream for foreground links
   appLinks.uriLinkStream.listen((Uri uri) {
     _processInviteLink(uri.toString());
   }, onError: (Object error, StackTrace stackTrace) {
@@ -163,7 +221,7 @@ void _processInviteLink(String link) {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: Text(AppLocalizations.of(ctx)!.cancel),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -176,24 +234,19 @@ void _processInviteLink(String link) {
                   try {
                     await svc.connectToPeer(transportPeerId ?? peerId, addr);
                   } catch (_) {
-                    final _ = null;
+                    // Contact import remains successful when transport setup
+                    // is unavailable; the user can connect later.
                   }
                 }
                 if (ctx.mounted) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('Contact $peerId added!'),
-                      backgroundColor: Colors.green,
-                    ),
+                    SnackBar(content: Text('Contact $peerId added!')),
                   );
                 }
-              } catch (e) {
+              } catch (error) {
                 if (ctx.mounted) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(
-                      content: Text('Add failed: $e'),
-                      backgroundColor: Colors.red,
-                    ),
+                    SnackBar(content: Text('Add failed: $error')),
                   );
                 }
               }
@@ -203,8 +256,8 @@ void _processInviteLink(String link) {
         ],
       ),
     );
-  } catch (e) {
-    final _ = e;
+  } catch (_) {
+    // Ignore malformed external links.
   }
 }
 
@@ -213,7 +266,7 @@ Future<bool> _verifyAndroidIntegrity() async {
   const channel = MethodChannel('ghost_sovereign/integrity');
   try {
     return await channel.invokeMethod<bool>('verifyIntegrity') ?? false;
-  } catch (error) {
+  } catch (_) {
     return false;
   }
 }
