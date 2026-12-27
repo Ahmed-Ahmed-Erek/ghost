@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../services/license_acceptance_service.dart';
 
@@ -186,7 +185,7 @@ class _LicenseAcceptanceGateState extends State<LicenseAcceptanceGate> {
                   controller: _scrollController,
                   child: SelectableText(
                     text,
-                    textDirection: Directionality.of(context),
+                    textDirection: TextDirection.ltr,
                     style: const TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 12,
