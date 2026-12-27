@@ -116,8 +116,9 @@ persons who have discernment but have not attained the age of majority.
 Because legal capacity and a minor's ability to grant or enter into this
 license require fact-specific assessment, a legal representative and
 qualified Egyptian counsel must review and approve the final arrangement
-before publication or reliance. A pre-use EULA acceptance flow must be
-implemented before first use of an official executable. A separate privacy
+before publication or reliance. The application now implements a pre-use
+acceptance gate, but its local record does not replace the required legal
+review or representative approval. A separate privacy
 policy and any service terms are also required for account, messaging,
 telemetry, hosted-service, or personal-data processing. This policy is not
 legal advice and does not guarantee enforceability.
