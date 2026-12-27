@@ -63,6 +63,9 @@ jobs:
       - name: Verify lockfile can be enforced
         run: flutter pub get --enforce-lockfile
 
+      - name: Test dependency license classifier
+        run: python3 scripts/test_dependency_license_classifier.py
+
       - name: Generate package license inventory
         id: audit
         shell: bash
