@@ -2,6 +2,9 @@ use libp2p::swarm::behaviour::toggle::Toggle;
 use libp2p::swarm::NetworkBehaviour;
 use libp2p::{autonat, dcutr, gossipsub, identify, kad, mdns, relay};
 
+// libp2p's derive may emit an unreachable path for uninhabited ToSwarm types.
+// Keep this allowance scoped to the generated NetworkBehaviour implementation.
+#[allow(unreachable_code)]
 #[derive(NetworkBehaviour)]
 pub struct GhostBehaviour {
     pub kademlia: kad::Behaviour<kad::store::MemoryStore>,
