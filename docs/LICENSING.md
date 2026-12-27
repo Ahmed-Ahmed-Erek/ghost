@@ -14,6 +14,12 @@ The intended permission model is: obtain an official executable only from the Re
 
 The project maintainer has stated that there are no outside contributors and that the original project work was created by the maintainer. This is an unverified project statement, not a legal finding. The repository history and all included materials must still be reviewed before release. The maintainer's full legal name is intentionally not repeated in this draft; public attribution must wait for verification and trusted-adult/legal review.
 
+### Public author attribution
+
+Before a public release, choose the public author name or pseudonym under which the creator wants to be credited. The actual legal identity and reliable evidence linking that identity to the chosen public attribution should be retained privately outside GitHub; do not publish identity documents, signatures, a home address, or a personal phone number. Egypt's Law No. 82 of 2002, Article 138, recognizes the creator as the author and permits anonymous or pseudonymous publication where the author's identity can still be established without doubt. Article 143 recognizes the author's moral right to claim authorship. These rules do not, by themselves, prove who owns the economic rights in every project component; verify authorship and the relevant Rights Holder separately with qualified Egyptian counsel.
+
+Suggested notice format once the author has chosen a public attribution: `Copyright © 2026 [Public author name or pseudonym]. All rights reserved.` A copyright notice is useful attribution and notice, but it does not independently prove ownership or replace records of authorship and third-party provenance.
+
 This project-level statement does not automatically establish ownership of third-party dependencies, copied code, SDKs, fonts, icons, graphics, datasets, generated assets, or material created under an employment, school, client, or other agreement. Each such item must be checked separately.
 
 Keep a private record of the provenance of original code and assets. Do not put personal identity documents, signatures, or private records in Git history.
