@@ -6,6 +6,11 @@ class ThirdPartyNoticesScreen extends StatelessWidget {
 
   static const _documents = <_NoticeDocument>[
     _NoticeDocument(
+      title: 'GHOST — Limited Personal End-User License',
+      subtitle: 'Proprietary terms for the official application',
+      assetPath: 'LICENSE',
+    ),
+    _NoticeDocument(
       title: 'Third-party notices and license register',
       subtitle: 'Dependency inventory and compliance notes',
       assetPath: 'THIRD_PARTY_NOTICES.md',
@@ -50,8 +55,11 @@ class ThirdPartyNoticesScreen extends StatelessWidget {
               'These notices apply only to the components identified in each '
               'document and to the extent those components are included in '
               'the build you use. Each third-party component remains under '
-              'its own license. The register is preliminary and is not a '
-              'complete software bill of materials or release clearance.',
+              'its own license. The documents shown here are selected notices '
+              'only; they do not include every resolved package, native SDK, '
+              'platform library, or bundled asset. The register is preliminary '
+              'and is not a complete software bill of materials or release clearance. '
+              'Opening the GHOST license here does not record acceptance of its terms.',
             ),
           ),
           const Divider(),
