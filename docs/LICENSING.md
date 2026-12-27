@@ -1,6 +1,6 @@
 # GHOST proprietary licensing policy
 
-**Status: DRAFT v1.0 — proprietary source-code policy with a limited personal end-user license for official executable builds. Not final legal advice or release approval.**
+**Status: ISSUED PROJECT POLICY v1.0 — proprietary source-code policy with a limited personal end-user license for official executable builds. This publication is not a legal opinion or release approval; contractual effect remains subject to verified rights, authority, any legally required representation or approval, valid end-user acceptance, and mandatory law.**
 
 ## 1. Licensing decision
 
@@ -12,7 +12,7 @@ The intended permission model is: obtain an official executable only from the Re
 
 ## 2. Rights ownership and project contributors
 
-The project maintainer has stated that there are no outside contributors and that the original project work was created by the maintainer. This is an unverified project statement, not a legal finding. The repository history and all included materials must still be reviewed before release. The maintainer's full legal name is intentionally not repeated in this draft; public attribution must wait for verification and trusted-adult/legal review.
+The project maintainer has stated that there are no outside contributors and that the original project work was created by the maintainer. This is an unverified project statement, not a legal finding. The repository history and all included materials must still be reviewed before release. The maintainer's full legal name is intentionally not repeated in public files; any verification of legal identity and authority must be handled privately with an appropriate legal representative and qualified Egyptian counsel.
 
 ### Public author attribution
 
@@ -87,10 +87,11 @@ similar activities apply only to the extent permitted by applicable law.
 Nothing in the root License removes mandatory statutory exceptions,
 limitations, consumer protections, or rights that cannot lawfully be waived.
 
-The draft proposes the laws of the Arab Republic of Egypt as the governing
-law, subject to mandatory protections. No exclusive court or dispute forum
-has been selected; Egyptian legal counsel must review the choice-of-law and
-any venue wording before the License is relied upon.
+This License is intended to be governed by the laws of the Arab Republic
+of Egypt, subject to mandatory protections. No exclusive court or dispute
+forum is selected; applicable mandatory jurisdiction rules remain controlling.
+Qualified Egyptian counsel should review the provision before the project
+relies on it as a contractual term.
 
 WIPO Lex currently records Egypt's Law No. 82 of 2002 on the Protection of
 Intellectual Property Rights as amended up to Law No. 178 of 2020. Article 140
@@ -104,10 +105,10 @@ the actual Rights Holder and authority to license each included material must
 be verified. The full legal name and private phone number are intentionally
 withheld from public files pending approval by an appropriate trusted adult
 and qualified Egyptian intellectual-property counsel. No project-specific
-public contact route has been designated. The initial draft version is 1.0,
-prepared on 27 December 2026, with 27 December 2026 as a proposed effective
-date only if all approvals are obtained and the final License is formally
-issued; the current draft is not effective merely by stating that date.
+public contact route has been designated. The issued project license is
+version 1.0, published on 27 December 2026. Publication records the project's
+stated policy; it does not by itself establish ownership, authority to license,
+or an accepted end-user contract.
 
 Article 44 of Egypt's Civil Code (Law No. 131 of 1948) states that full civil
 capacity is attained at twenty-one full Gregorian years; Article 46 addresses
@@ -147,12 +148,12 @@ or legal enforceability.
 
 ## 8. Current status
 
-- Root `LICENSE`: draft version 1.0, prepared 27 December 2026.
-- Proposed effective date: 27 December 2026, conditional on verified authority, any required legal-representative approval, Egyptian legal review, and formal issuance; it is not effective yet.
-- Rights Holder: identity withheld from public draft; ownership, authority, and capacity remain unverified.
+- Root `LICENSE`: issued project license version 1.0, published 27 December 2026.
+- End-user contractual effect: conditional on verified ownership and authority, any legally required legal-representative approval, valid pre-use acceptance, and mandatory law; publication alone does not make an accepted contract.
+- Rights Holder: private identity details are withheld from public files; ownership, authority, and capacity remain to be verified.
 - Official binary channel: only this repository's GitHub Releases page; no other channel designated.
 - Contact: no project-specific public contact route designated; personal contact details are not published.
-- Proposed governing law: Egypt; venue/court terms remain pending legal review.
+- Intended governing law: Egypt, subject to mandatory protections; no exclusive court or venue is selected.
 - End-user acceptance: not implemented; must occur before first use of an official executable.
 - Public repository: GitHub permits platform users to view and fork public repositories; the proprietary notice does not prevent those actions.
 - Outside contributors: maintainer reports none; history and file provenance still require review.
