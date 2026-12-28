@@ -152,11 +152,7 @@ impl XWingKeyPair {
         let mlkem_public_key = HybridKyberPublicKey::from_bytes(&recipient.mlkem_public_key)?;
         let (mut mlkem_shared_secret, mlkem_ciphertext) = mlkem_public_key.encapsulate()?;
 
-        let mut ephemeral_seed = [0u8; X25519_PUBLIC_KEY_BYTES];
-        let mut rng = OsRng;
-        rng.fill_bytes(&mut ephemeral_seed);
-        let ephemeral_secret = StaticSecret::from(ephemeral_seed);
-        ephemeral_seed.zeroize();
+        let ephemeral_secret = StaticSecret::random_from_rng(OsRng);
         let ephemeral_public_key = PublicKey::from(&ephemeral_secret);
         let recipient_public_key = PublicKey::from(recipient.x25519_public_key);
         let x25519_shared_secret = ephemeral_secret.diffie_hellman(&recipient_public_key);
