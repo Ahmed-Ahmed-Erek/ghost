@@ -10685,8 +10685,9 @@ mod prekey_session_tests {
         assert!(error.contains("encrypted database backup"));
     }
 
+    // This async test intentionally holds the process-global DB test lock across awaits.
+    #[allow(clippy::await_holding_lock)]
     #[tokio::test]
-    #[allow(clippy::await_holding_lock)] // Deliberately serialize this async test while it swaps the process-global test database.
     async fn backup_restore_validates_staging_and_commits_database_identity_and_sessions_together()
     {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
