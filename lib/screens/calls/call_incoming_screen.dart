@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghost_sovereign/providers/call_provider.dart';
@@ -70,7 +68,7 @@ class CallIncomingScreen extends ConsumerWidget {
                     onTap: () async {
                       await ref.read(callProvider.notifier).answerCall(true);
                       if (context.mounted) {
-                        unawaited(Navigator.of(context).pushReplacement(
+                        Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
                             builder: (_) => CallScreen(
                               peerId: peerId,
@@ -79,7 +77,7 @@ class CallIncomingScreen extends ConsumerWidget {
                               isIncoming: true,
                             ),
                           ),
-                        ));
+                        );
                       }
                     },
                   ),
