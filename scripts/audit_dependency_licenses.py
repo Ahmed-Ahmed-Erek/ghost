@@ -120,6 +120,7 @@ def copy_notices(
 def cargo_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
     packages = data.get('packages', [])
     resolve = data.get('resolve') or {}
+    workspace_members = set(data.get('workspace_members', []))
     reachable = {
         node.get('id') for node in resolve.get('nodes', [])
         if isinstance(node, dict) and node.get('id')
@@ -127,6 +128,10 @@ def cargo_records(data: dict[str, Any], output: Path) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for item in packages:
         if not isinstance(item, dict):
+            continue
+        # Workspace crates are first-party project code, not third-party
+        # dependencies. Keep the inventory focused on resolved dependencies.
+        if item.get('id') in workspace_members:
             continue
         if reachable and item.get('id') not in reachable:
             continue
