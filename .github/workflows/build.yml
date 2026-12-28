@@ -78,7 +78,7 @@ jobs:
 
       - name: Run cargo audit
         working-directory: rust
-        run: cargo audit
+        run: cargo audit --locked
 
       - name: Install cargo-deny (pinned v0.16.3)
         run: |
@@ -179,8 +179,7 @@ jobs:
       - name: Setup Flutter SDK (latest stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
-          flutter-version: '3.44.9'
+          channel: 'stable'
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -242,7 +241,6 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
-          flutter-version: '3.44.9'
           cache: true
 
       - name: Get Flutter dependencies
@@ -256,30 +254,53 @@ jobs:
           cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
           flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
 
-      - name: Enable KVM for hardware-accelerated Android emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -e /dev/kvm
-
       - name: Run fake camera/microphone WebRTC integration test
         uses: ReactiveCircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
-          emulator-boot-timeout: 900
           arch: x86_64
           profile: pixel_6
-          cores: 4
-          ram-size: 4096M
-          heap-size: 512M
           target: google_apis
-          disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
-          script: bash scripts/ci/run_webrtc_android_integration.sh
+          script: |
+            SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+            if [ -z "$SDK_ROOT" ] || [ -z "$FLUTTER_ROOT" ]; then
+              echo "::error::Android SDK or Flutter SDK path is unavailable."
+              exit 1
+            fi
+            yes | sdkmanager --install \
+              "platforms;android-37.2" \
+              "build-tools;37.0.0" \
+              "ndk;28.2.13676358" || \
+              yes | sdkmanager --install \
+                "platforms;android-37" \
+                "build-tools;37.0.0" \
+                "ndk;28.2.13676358"
+            if [ -d "$SDK_ROOT/platforms/android-37.2" ] && \
+              [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+              ln -s "$SDK_ROOT/platforms/android-37.2" "$SDK_ROOT/platforms/android-37"
+            fi
+            export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
+            if [ ! -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android24-clang" ]; then
+              echo "::error::Android NDK 28.2.13676358 toolchain is missing."
+              exit 1
+            fi
+            export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+            {
+              echo "sdk.dir=$SDK_ROOT"
+              echo "flutter.sdk=$FLUTTER_ROOT"
+            } > android/local.properties
+            rustup target add x86_64-linux-android
+            cargo install cargo-ndk --version 3.3.0 --locked
+            cd rust
+            cargo ndk -t x86_64 -o ../android/app/src/main/jniLibs build --release
+            cd ..
+            flutter build apk --debug
+            adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm grant com.ghost.ghost_sovereign android.permission.CAMERA
+            adb shell pm grant com.ghost.ghost_sovereign android.permission.RECORD_AUDIO
+            flutter test integration_test/webrtc_call_test.dart
 
   desktop-build:
     name: Desktop Build (${{ matrix.platform }})
@@ -294,9 +315,7 @@ jobs:
             bundle: build/linux/x64/release/bundle/
             rust_library: rust/target/release/libghost_sovereign_core.so
           - platform: windows
-            # local_auth_windows still uses the deprecated MSVC /await path.
-            # Keep this CI leg on the VS 2022 toolchain until upstream removes it.
-            runner: windows-2022
+            runner: windows-latest
             bundle: build/windows/x64/runner/Release/
             rust_library: rust/target/release/ghost_sovereign_core.dll
           - platform: macos
@@ -311,7 +330,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
 
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
@@ -322,15 +341,10 @@ jobs:
         working-directory: rust
         run: cargo build --locked --release --lib
 
-      - name: Install Windows unzip prerequisite
-        if: matrix.platform == 'windows'
-        run: choco install unzip -y
-
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
-          flutter-version: '3.44.9'
           cache: true
 
       - name: Create selected Flutter desktop runner
@@ -348,8 +362,6 @@ jobs:
           flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
 
       - name: Build unsigned, feature-gated desktop bundle
-        env:
-          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         run: flutter build ${{ matrix.platform }} --release --dart-define=GHOST_DESKTOP_ENABLED=true
 
       - name: Package Rust cdylib beside desktop bundle
@@ -590,8 +602,7 @@ jobs:
       - name: Setup Flutter SDK (latest stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
-          flutter-version: '3.44.9'
+          channel: 'stable'
           cache: true
 
       - name: Finalize Android local.properties
@@ -816,8 +827,7 @@ jobs:
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
-          flutter-version: '3.44.9'
+          channel: 'stable'
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -905,8 +915,7 @@ jobs:
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
-          channel: stable
-          flutter-version: '3.44.9'
+          channel: 'stable'
           cache: true
 
       - name: Cache Flutter pub dependencies
