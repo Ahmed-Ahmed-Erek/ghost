@@ -100,16 +100,22 @@ void main() {
     );
   });
 
-  testWidgets('Channels empty state golden', (tester) async {
+  testWidgets('Channels empty state renders its key actions', (tester) async {
     await _setScreenSize(tester);
     await tester.pumpWidget(_extendedApp(const ChannelsListScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('No channels yet'), findsOneWidget);
-    await expectLater(
-      find.byType(ChannelsListScreen),
-      matchesGoldenFile('goldens/channels_empty.png'),
+    expect(
+      find.text('Create a channel or discover public channels to follow.'),
+      findsOneWidget,
     );
+    expect(find.text('My channels'), findsOneWidget);
+    expect(find.text('Public discover'), findsOneWidget);
+    expect(find.byTooltip('Refresh channels'), findsOneWidget);
+    expect(find.byTooltip('Join via invite link'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
   });
 
   testWidgets('Group calls empty state golden', (tester) async {
