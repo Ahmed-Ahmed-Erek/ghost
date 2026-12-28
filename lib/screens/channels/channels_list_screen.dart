@@ -266,7 +266,7 @@ class _ChannelsListScreenState extends ConsumerState<ChannelsListScreen> {
   void _handleMenu(String v, ChannelInfo c) async {
     if (v == 'open') {
       if (!context.mounted) return;
-      Navigator.push(
+      await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) =>

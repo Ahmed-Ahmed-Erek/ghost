@@ -12452,6 +12452,8 @@ mod security_regression_tests {
         verify_sealed_delivery_token,
     };
 
+    // The process-global DB test lock must remain held across these async DB calls.
+    #[allow(clippy::await_holding_lock)]
     #[tokio::test]
     async fn search_token_derivation_obeys_keyed_and_unkeyed_contract() {
         let _guard = crate::db::GLOBAL_DB_TEST_LOCK

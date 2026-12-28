@@ -213,7 +213,7 @@ class CommunitiesScreen extends ConsumerWidget {
                                     final _ = null;
                                   }
                                   if (context.mounted) {
-                                    Navigator.push(
+                                    await Navigator.push(
                                       context,
                                       MaterialPageRoute(
                                         builder: (_) => GroupChatScreen(
