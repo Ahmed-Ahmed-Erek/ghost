@@ -5565,7 +5565,7 @@ pub fn derive_search_token_with_conversation(
         mac.update(b"ghost:search-token:v1");
         Ok(hex::encode(mac.finalize().into_bytes()))
     } else {
-        derive_search_token(word, &*root)
+        derive_search_token(word, &root)
     }
 }
 
