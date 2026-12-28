@@ -554,16 +554,23 @@ impl SessionManager {
         }
 
         let previous_state = active.ratchet.export_state()?;
-        let plaintext = match decrypt_ratchet_frame(&mut active.ratchet, envelope.aad, envelope.sealed_payload) {
+        let plaintext = match decrypt_ratchet_frame(
+            &mut active.ratchet,
+            envelope.aad,
+            envelope.sealed_payload,
+        ) {
             Ok(plaintext) => plaintext,
             Err(error) => {
                 active.ratchet = DoubleRatchet::from_state(previous_state)?;
                 return Err(error);
             }
         };
-        let encoded =
-            match encode_active_session_state(&self.identity.ed_private, envelope.local_id, envelope.peer_id, active)
-            {
+        let encoded = match encode_active_session_state(
+            &self.identity.ed_private,
+            envelope.local_id,
+            envelope.peer_id,
+            active,
+        ) {
                 Ok(encoded) => encoded,
                 Err(error) => {
                     active.ratchet = DoubleRatchet::from_state(previous_state)?;
