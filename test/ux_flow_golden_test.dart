@@ -13,7 +13,6 @@ import 'package:ghost_sovereign/providers/groups_provider.dart';
 import 'package:ghost_sovereign/services/group_calls_service.dart';
 import 'package:ghost_sovereign/services/rust_service.dart' hide GroupInfo;
 import 'package:ghost_sovereign/models/channel.dart';
-import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -100,22 +99,16 @@ void main() {
     );
   });
 
-  testWidgets('Channels empty state renders its key actions', (tester) async {
+  testWidgets('Channels empty state golden', (tester) async {
     await _setScreenSize(tester);
     await tester.pumpWidget(_extendedApp(const ChannelsListScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('No channels yet'), findsOneWidget);
-    expect(
-      find.text('Create a channel or discover public channels to follow.'),
-      findsOneWidget,
+    await expectLater(
+      find.byType(ChannelsListScreen),
+      matchesGoldenFile('goldens/channels_empty.png'),
     );
-    expect(find.text('My channels'), findsOneWidget);
-    expect(find.text('Public discover'), findsOneWidget);
-    expect(find.byTooltip('Refresh channels'), findsOneWidget);
-    expect(find.byTooltip('Join via invite link'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
   });
 
   testWidgets('Group calls empty state golden', (tester) async {
@@ -178,11 +171,7 @@ ProviderScope _app(Widget child) => ProviderScope(
     authProvider.overrideWith(FakeAuthNotifier.new),
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
-  child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: child,
-  ),
+  child: MaterialApp(home: child),
 );
 
 Widget _scaledApp(Widget child) => ProviderScope(
@@ -191,8 +180,6 @@ Widget _scaledApp(Widget child) => ProviderScope(
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
   child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(
         context,
@@ -218,8 +205,6 @@ Widget _extendedApp(Widget child, {ThemeMode themeMode = ThemeMode.light}) =>
         ),
       ],
       child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         ),
