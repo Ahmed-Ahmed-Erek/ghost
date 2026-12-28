@@ -4,7 +4,7 @@
 from pathlib import Path
 import tempfile
 
-from audit_dependency_licenses import classify_license_files, classify_license_text
+from audit_dependency_licenses import cargo_records, classify_license_files, classify_license_text
 
 
 MIT = """
@@ -84,6 +84,45 @@ def main() -> None:
         actual = classify_license_files([root / "LICENSE-APACHE", root / "LICENSE-MIT"])
         if actual != "MIT OR Apache-2.0":
             raise AssertionError(f"Expected dual license expression, received {actual!r}")
+
+    # Cargo metadata includes workspace members as resolved packages. They are
+    # first-party code, not third-party dependencies, and must not pollute the
+    # dependency inventory or create false unresolved-license blockers.
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        package_dir = root / "registry" / "third_party"
+        package_dir.mkdir(parents=True)
+        (package_dir / "Cargo.toml").write_text("[package]\\nname='third_party'\\n", encoding="utf-8")
+        (package_dir / "LICENSE").write_text(MIT, encoding="utf-8")
+        metadata = {
+            "workspace_members": ["workspace-id"],
+            "packages": [
+                {
+                    "id": "workspace-id",
+                    "name": "ghost_core",
+                    "version": "1.0.0",
+                    "manifest_path": str(root / "Cargo.toml"),
+                    "license": None,
+                },
+                {
+                    "id": "registry-id",
+                    "name": "third_party",
+                    "version": "2.0.0",
+                    "manifest_path": str(package_dir / "Cargo.toml"),
+                    "license": None,
+                    "source": "registry+https://github.com/rust-lang/crates.io-index",
+                },
+            ],
+            "resolve": {
+                "nodes": [{"id": "workspace-id"}, {"id": "registry-id"}]
+            },
+        }
+        records = cargo_records(metadata, root / "report")
+        names = [record["name"] for record in records]
+        if names != ["third_party"]:
+            raise AssertionError(f"Workspace crate leaked into dependency inventory: {names!r}")
+        if records[0]["license"] != "MIT":
+            raise AssertionError(f"Expected third-party MIT license, received {records[0]['license']!r}")
 
     print("License classifier regression tests passed.")
 
