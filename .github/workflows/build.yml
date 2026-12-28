@@ -79,7 +79,8 @@ jobs:
 
       - name: Run cargo audit
         working-directory: rust
-        run: cargo audit --locked
+        # cargo-audit reads Cargo.lock automatically; it has no --locked CLI option.
+        run: cargo audit
 
       - name: Install cargo-deny (pinned v0.16.3)
         run: |
