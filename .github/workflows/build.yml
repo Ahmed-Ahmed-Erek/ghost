@@ -175,6 +175,10 @@ jobs:
         working-directory: rust
         run: test -f Cargo.lock
 
+      - name: Build host native library for FFI tests
+        working-directory: rust
+        run: cargo build --locked --release --lib
+
       - name: Setup Flutter SDK (latest stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
@@ -815,6 +819,7 @@ jobs:
     name: iOS Build (Unsigned Compile Validation)
     runs-on: macos-latest
     timeout-minutes: 45
+    needs: [ rust-tests, flutter-tests, webrtc-integration-test, desktop-build ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -918,6 +923,7 @@ jobs:
     name: Web Build (Release)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: [ flutter-tests, webrtc-integration-test, desktop-build ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
