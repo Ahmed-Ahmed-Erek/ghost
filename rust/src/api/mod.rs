@@ -9172,20 +9172,20 @@ async fn process_mailbox_payload(payload: &[u8]) -> Result<Option<(String, Vec<u
     let sm = session_manager()
         .ok_or_else(|| "Double Ratchet session manager is unavailable".to_string())?;
     let (plaintext, saved) = sm
-        .decrypt_and_store_mailbox_message(
-            sender_id,
-            &local_id,
-            &aad,
-            &ciphertext,
+        .decrypt_and_store_mailbox_message(crate::session::MailboxMessageEnvelope {
+            peer_id: sender_id,
+            local_id: &local_id,
+            aad: &aad,
+            sealed_payload: &ciphertext,
             message_id,
             sender_id,
             recipient_id,
             conversation_id,
             timestamp,
             sequence_number,
-            &signature,
+            signature: &signature,
             session_key_id,
-        )
+        })
         .await
         .map_err(|error| format!("Mailbox message decrypt/storage failed: {error}"))?;
     Ok(saved.then_some((message_id.to_string(), plaintext)))
@@ -10686,6 +10686,7 @@ mod prekey_session_tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)] // Deliberately serialize this async test while it swaps the process-global test database.
     async fn backup_restore_validates_staging_and_commits_database_identity_and_sessions_together()
     {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
