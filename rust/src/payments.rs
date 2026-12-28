@@ -437,6 +437,13 @@ pub fn confirm_settlement(invoice_id: String, recipient_id: String) -> Result<Pa
     Ok(out)
 }
 
+/// Only the invoice recipient or an already-identified payer may cancel.
+/// A pending_payer placeholder is not an identity and must never authorize access.
+fn can_cancel_invoice(requester_id: &str, payment: &Payment) -> bool {
+    requester_id == payment.recipient_id
+        || (payment.sender_id != "pending_payer" && requester_id == payment.sender_id)
+}
+
 /// Cancel a pending / awaiting_verification invoice (recipient, or payer before confirm).
 pub fn cancel_invoice(
     invoice_id: String,
@@ -464,10 +471,7 @@ pub fn cancel_invoice(
     if payment.status == "cancelled" {
         return Err("invoice already cancelled".to_string());
     }
-    if requester_id != payment.recipient_id
-        && requester_id != payment.sender_id
-        && payment.sender_id != "pending_payer"
-    {
+    if !can_cancel_invoice(&requester_id, &payment) {
         return Err("only payer or recipient can cancel".to_string());
     }
     let _ = reason;
@@ -673,5 +677,38 @@ mod tests {
         let q = solana_create_pay_request("recipientSol".to_string(), 500).unwrap();
         assert!(q.contains("manual_verification_required"));
         assert!(!q.contains("sig_stub"));
+    }
+
+    fn payment_with_parties(sender_id: &str, recipient_id: &str) -> Payment {
+        Payment {
+            payment_id: "pay_test".to_string(),
+            invoice_id: "inv_test".to_string(),
+            sender_id: sender_id.to_string(),
+            recipient_id: recipient_id.to_string(),
+            amount: 100,
+            currency: "USD".to_string(),
+            status: "pending".to_string(),
+            created_at: 0,
+            completed_at: None,
+            provider: "manual".to_string(),
+            settlement_ref: None,
+            expires_at: 0,
+        }
+    }
+
+    #[test]
+    fn pending_invoice_can_only_be_cancelled_by_recipient() {
+        let payment = payment_with_parties("pending_payer", "recipient");
+        assert!(can_cancel_invoice("recipient", &payment));
+        assert!(!can_cancel_invoice("unrelated_user", &payment));
+        assert!(!can_cancel_invoice("pending_payer", &payment));
+    }
+
+    #[test]
+    fn assigned_invoice_can_be_cancelled_by_payer_or_recipient() {
+        let payment = payment_with_parties("payer", "recipient");
+        assert!(can_cancel_invoice("payer", &payment));
+        assert!(can_cancel_invoice("recipient", &payment));
+        assert!(!can_cancel_invoice("unrelated_user", &payment));
     }
 }
