@@ -826,7 +826,11 @@ impl SessionManager {
 
         // Return a fresh ratchet key in the ACK so the next message uses a
         // real DH ratchet epoch rather than the X3DH signed prekey.
-        let ack_dh_secret = XSecret::random_from_rng(rand::rngs::OsRng);
+        let mut ack_dh_seed = [0u8; 32];
+        let mut os_rng = rand::rngs::OsRng;
+        os_rng.fill_bytes(&mut ack_dh_seed);
+        let ack_dh_secret = XSecret::from(ack_dh_seed);
+        ack_dh_seed.zeroize();
         let ack_dh_public = XPublic::from(&ack_dh_secret);
         let ratchet_public = ack_dh_public.to_bytes().to_vec();
 

@@ -67,10 +67,10 @@ getrandom = "0.2"
 zeroize = "1.8"
 bip39 = { version = "1.2.0", features = ["zeroize"] }
 # Ed25519 (توقيعات)
-ed25519-dalek = { version = "2.2.0", features = ["rand_core"] }
+ed25519-dalek = "3.0.0"
 
 # X25519 (تبادل المفاتيح)
-x25519-dalek = { version = "2.0", features = ["static_secrets"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 
 # ─── قاعدة البيانات (Database) ────────────────────────────
 hex = "0.4"
@@ -101,7 +101,6 @@ libp2p = { version = "0.57.1", features = [
     "autonat",
     "dcutr"
 ] }
-libp2p-mplex = "0.43"
 
 # ─── تسلسل البيانات (Serialization) ──────────────────────
 # First-party wire format uses bincode 2.x (`bincode` alias) behind the bounded,

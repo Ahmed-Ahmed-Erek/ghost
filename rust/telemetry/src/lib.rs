@@ -9,6 +9,15 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::Sender;
 use x25519_dalek::{PublicKey, StaticSecret};
+
+fn generate_x25519_secret() -> StaticSecret {
+    let mut seed = [0u8; 32];
+    let mut rng = OsRng;
+    rng.fill_bytes(&mut seed);
+    let secret = StaticSecret::from(seed);
+    seed.zeroize();
+    secret
+}
 use zeroize::Zeroize;
 
 const REPORT_AAD: &[u8] = b"ghost:crash-report:v1";
@@ -49,7 +58,7 @@ where
     if REPORT_TX.get().is_some() {
         return Ok(());
     }
-    let test_secret = StaticSecret::random_from_rng(OsRng);
+    let test_secret = generate_x25519_secret();
     if !test_secret
         .diffie_hellman(&PublicKey::from(developer_x25519_public))
         .was_contributory()

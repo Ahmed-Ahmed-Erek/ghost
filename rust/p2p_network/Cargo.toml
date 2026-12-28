@@ -11,7 +11,7 @@ mlkem-aws-lc = ["core_crypto/mlkem-aws-lc"]
 
 [dependencies]
 core_crypto = { path = "../core_crypto", default-features = false }
-libp2p = { version = "0.57.0", features = [
+libp2p = { version = "0.57.1", features = [
     "identify",
     "kad",
     "gossipsub",
@@ -41,7 +41,7 @@ uuid = { version = "1.0", features = ["v4"] }
 hmac = "0.12"
 sha2 = "0.10"
 chrono = { version = "0.4", features = ["serde"] }
-ed25519-dalek = { version = "2.2.0", features = ["rand_core"] }
+ed25519-dalek = "3.0.0"
 zeroize = "1.8"
 subtle = "2.5"
 
