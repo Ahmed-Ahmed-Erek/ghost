@@ -4,7 +4,6 @@ use crate::identity::{HybridKyberKeyPair, HybridKyberPublicKey};
 use crate::spqr::{SpqrBraidState, SPQR_FRAME_TAG, SPQR_HEADER_LEN};
 use hkdf::hmac::{Hmac, Mac};
 use hkdf::Hkdf;
-use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::collections::HashMap;
@@ -14,14 +13,6 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 type HmacSha256 = Hmac<Sha256>;
 
 const MAX_SKIP: u32 = 100;
-
-fn generate_x25519_secret() -> StaticSecret {
-    let mut seed = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut seed);
-    let secret = StaticSecret::from(seed);
-    seed.zeroize();
-    secret
-}
 const MAX_SKIPPED_STORED: usize = 2000;
 #[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 struct SkippedMessageKeyState {
@@ -280,7 +271,8 @@ impl DoubleRatchet {
         is_alice: bool,
         remote_pub: Option<[u8; 32]>,
     ) -> Result<Self> {
-        let d_h_sec = generate_x25519_secret();
+        let mut rng = rand::thread_rng();
+        let d_h_sec = StaticSecret::random_from_rng(&mut rng);
         let d_h_pub = X25519PublicKey::from(&d_h_sec);
         let d_h_remote_pub = remote_pub.map(X25519PublicKey::from);
 
@@ -639,7 +631,8 @@ impl DoubleRatchet {
             self.root_key = next_root;
             self.recv_chain = Some(KdfChain::new(recv_key));
 
-            self.d_h_sec = generate_x25519_secret();
+            let mut rng = rand::thread_rng();
+            self.d_h_sec = StaticSecret::random_from_rng(&mut rng);
             self.d_h_pub = X25519PublicKey::from(&self.d_h_sec);
 
             let (next_root_send, send_key) = self.kdf_d_h(&remote_pub)?;
