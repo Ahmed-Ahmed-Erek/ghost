@@ -266,11 +266,13 @@ class _ChannelsListScreenState extends ConsumerState<ChannelsListScreen> {
   void _handleMenu(String v, ChannelInfo c) async {
     if (v == 'open') {
       if (!context.mounted) return;
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              ChannelChatScreen(channelId: c.id, channelName: c.name),
+      unawaited(
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ChannelChatScreen(channelId: c.id, channelName: c.name),
+          ),
         ),
       );
     } else if (v == 'invite') {
