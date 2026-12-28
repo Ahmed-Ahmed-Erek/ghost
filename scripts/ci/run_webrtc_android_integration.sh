@@ -22,7 +22,7 @@ set +o pipefail
 yes | "$SDKMANAGER" --licenses
 set -o pipefail
 
-"$SDKMANAGER" --install \
+"${SDKMANAGER}" --channel=3 --install \
   "platforms;android-37" \
   "build-tools;37.0.0" \
   "ndk;28.2.13676358"
