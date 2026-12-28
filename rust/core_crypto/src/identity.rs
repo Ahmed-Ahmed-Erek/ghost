@@ -1,12 +1,11 @@
 use crate::error::{CryptoError, Result};
 use aws_lc_rs::kem::{Ciphertext, DecapsulationKey, EncapsulationKey, ML_KEM_768};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
-use rand::RngCore;
 use ml_dsa::{
-    signature::Keypair,
-    EncodedVerifyingKey, MlDsa65, SigningKey as MlDsaSigningKey, VerifyingKey as MlDsaVerifyingKey,
-    B32,
+    signature::Keypair, EncodedVerifyingKey, MlDsa65, SigningKey as MlDsaSigningKey,
+    VerifyingKey as MlDsaVerifyingKey, B32,
 };
+use rand::RngCore;
 use zeroize::Zeroize;
 
 /// ML-KEM-768 public key size in bytes.
