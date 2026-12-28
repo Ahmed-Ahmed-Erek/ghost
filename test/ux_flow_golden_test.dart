@@ -13,6 +13,7 @@ import 'package:ghost_sovereign/providers/groups_provider.dart';
 import 'package:ghost_sovereign/services/group_calls_service.dart';
 import 'package:ghost_sovereign/services/rust_service.dart' hide GroupInfo;
 import 'package:ghost_sovereign/models/channel.dart';
+import 'package:ghost_sovereign/src/generated/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -171,7 +172,11 @@ ProviderScope _app(Widget child) => ProviderScope(
     authProvider.overrideWith(FakeAuthNotifier.new),
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: child,
+  ),
 );
 
 Widget _scaledApp(Widget child) => ProviderScope(
@@ -180,6 +185,8 @@ Widget _scaledApp(Widget child) => ProviderScope(
     rustServiceProvider.overrideWithValue(FakeRustService()),
   ],
   child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(
         context,
@@ -205,6 +212,8 @@ Widget _extendedApp(Widget child, {ThemeMode themeMode = ThemeMode.light}) =>
         ),
       ],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         ),
