@@ -2,10 +2,10 @@ use crate::error::{CryptoError, Result};
 use aws_lc_rs::kem::{Ciphertext, DecapsulationKey, EncapsulationKey, ML_KEM_768};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use ml_dsa::{
-    signature::Keypair, EncodedVerifyingKey, MlDsa65, SigningKey as MlDsaSigningKey,
-    VerifyingKey as MlDsaVerifyingKey, B32,
+    signature::{Keypair, Signer as MlDsaSigner, Verifier as MlDsaVerifier},
+    EncodedVerifyingKey, MlDsa65, SigningKey as MlDsaSigningKey, VerifyingKey as MlDsaVerifyingKey,
+    B32,
 };
-use rand::RngCore;
 use zeroize::Zeroize;
 
 /// ML-KEM-768 public key size in bytes.
@@ -30,10 +30,8 @@ pub struct IdentityKeypair {
 
 impl IdentityKeypair {
     pub fn generate() -> Self {
-        let mut seed = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut seed);
-        let signing_key = SigningKey::from_bytes(&seed);
-        seed.zeroize();
+        let mut rng = rand::thread_rng();
+        let signing_key = SigningKey::generate(&mut rng);
         Self { signing_key }
     }
 
@@ -465,7 +463,7 @@ mod ml_dsa_rotation_tests {
 
     #[test]
     fn rotation_requires_previous_trust_and_contiguous_generation() {
-        let ed_identity = SigningKey::from_bytes(&[0x42; 32]);
+        let ed_identity = SigningKey::generate(&mut rand::thread_rng());
         let old_seed = [0x11; 32];
         let new_seed = [0x22; 32];
         let old_key = MlDsaIdentityKeypair::from_seed(&old_seed).unwrap();
