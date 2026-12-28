@@ -3,7 +3,7 @@ use aws_lc_rs::kem::{Ciphertext, DecapsulationKey, EncapsulationKey, ML_KEM_768}
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use rand::RngCore;
 use ml_dsa::{
-    signature::{Keypair, Signer as MlDsaSigner, Verifier as MlDsaVerifier},
+    signature::Keypair,
     EncodedVerifyingKey, MlDsa65, SigningKey as MlDsaSigningKey, VerifyingKey as MlDsaVerifyingKey,
     B32,
 };
