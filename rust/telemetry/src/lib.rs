@@ -9,6 +9,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::Sender;
 use x25519_dalek::{PublicKey, StaticSecret};
+use zeroize::Zeroize;
 
 fn generate_x25519_secret() -> StaticSecret {
     let mut seed = [0u8; 32];
@@ -18,8 +19,6 @@ fn generate_x25519_secret() -> StaticSecret {
     seed.zeroize();
     secret
 }
-use zeroize::Zeroize;
-
 const REPORT_AAD: &[u8] = b"ghost:crash-report:v1";
 const REPORT_TOPIC_PREFIX: &[u8] = b"/ghost/telemetry/v1/";
 const QUEUE_CAPACITY: usize = 32;
@@ -139,7 +138,7 @@ fn encrypt_report(
     mut plaintext: Vec<u8>,
 ) -> Result<Vec<u8>, String> {
     let developer_public = PublicKey::from(*developer_public_bytes);
-    let ephemeral_secret = StaticSecret::random_from_rng(OsRng);
+    let ephemeral_secret = generate_x25519_secret();
     let ephemeral_public = PublicKey::from(&ephemeral_secret);
     let shared_secret = ephemeral_secret.diffie_hellman(&developer_public);
     if !shared_secret.was_contributory() {
