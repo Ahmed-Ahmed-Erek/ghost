@@ -11,14 +11,6 @@ use tokio::sync::mpsc::Sender;
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroize;
 
-fn generate_x25519_secret() -> StaticSecret {
-    let mut seed = [0u8; 32];
-    let mut rng = OsRng;
-    rng.fill_bytes(&mut seed);
-    let secret = StaticSecret::from(seed);
-    seed.zeroize();
-    secret
-}
 const REPORT_AAD: &[u8] = b"ghost:crash-report:v1";
 const REPORT_TOPIC_PREFIX: &[u8] = b"/ghost/telemetry/v1/";
 const QUEUE_CAPACITY: usize = 32;
@@ -57,7 +49,7 @@ where
     if REPORT_TX.get().is_some() {
         return Ok(());
     }
-    let test_secret = generate_x25519_secret();
+    let test_secret = StaticSecret::random_from_rng(OsRng);
     if !test_secret
         .diffie_hellman(&PublicKey::from(developer_x25519_public))
         .was_contributory()
@@ -138,7 +130,7 @@ fn encrypt_report(
     mut plaintext: Vec<u8>,
 ) -> Result<Vec<u8>, String> {
     let developer_public = PublicKey::from(*developer_public_bytes);
-    let ephemeral_secret = generate_x25519_secret();
+    let ephemeral_secret = StaticSecret::random_from_rng(OsRng);
     let ephemeral_public = PublicKey::from(&ephemeral_secret);
     let shared_secret = ephemeral_secret.diffie_hellman(&developer_public);
     if !shared_secret.was_contributory() {
