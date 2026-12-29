@@ -494,27 +494,42 @@ jobs:
 
       - name: Install Android SDK platform 37 and build-tools
         run: |
-          echo "Installing Android 37 platform and modern build-tools..."
-          # The SDK repository publishes API 37 as minor-versioned platforms
-          # (android-37.x); plain "platforms;android-37" no longer resolves.
+          echo "Installing Android API 37.0 platform and build-tools..."
           SDKROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          yes | sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358" || yes | sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358"
-          # Fallback for environments where sdkmanager is not on PATH
-          if command -v sdkmanager >/dev/null 2>&1; then
-            echo "sdkmanager install attempted"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$SDKROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager not found at $SDKMANAGER."
+            exit 1
+          fi
+
+          # sdkmanager closes stdin after accepting licenses; preserve its exit status.
+          set +o pipefail
+          if yes | "$SDKMANAGER" --install \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "build-tools;37.0.0" \
+            "ndk;28.2.13676358"; then
+            sdkmanager_status=0
           else
-            if [ -f "/usr/local/lib/android/cmdline-tools/latest/bin/sdkmanager" ]; then
-              yes | "$SDKROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358"
-            fi
+            sdkmanager_status=$?
           fi
-          # AGP resolves compileSdk 37 from platforms/android-37 — symlink the
-          # minor-versioned dir when only android-37.x was published.
-          if [ -d "$SDKROOT/platforms/android-37.2" ] && [ ! -e "$SDKROOT/platforms/android-37" ]; then
-            ln -s "$SDKROOT/platforms/android-37.2" "$SDKROOT/platforms/android-37"
-            echo "Symlinked platforms/android-37 -> android-37.2"
+          set -o pipefail
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
           fi
-          sdkmanager --list | grep -E "platforms;android-37|build-tools;3[67]" || true
-          echo "$SDKROOT/platforms/android-37" > /dev/null
+
+          # AGP resolves compileSdk 37 through platforms/android-37.
+          if [ -d "$SDKROOT/platforms/android-37.0" ] && [ ! -e "$SDKROOT/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDKROOT/platforms/android-37"
+          fi
+          if [ ! -d "$SDKROOT/platforms/android-37" ]; then
+            echo "::error::Android API 37.0 SDK Platform is missing."
+            exit 1
+          fi
+          "$SDKMANAGER" --list | grep -E "platforms;android-37|build-tools;3[67]" || true
 
       - name: Setup Rust toolchain (stable) with Android targets
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
@@ -548,6 +563,7 @@ jobs:
         run: cargo install cargo-ndk --version 3.3.0 --locked --force
 
       - name: Install Android Rust targets (explicit)
+        working-directory: rust
         run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
 
       - name: Add Android NDK linkers to PATH
