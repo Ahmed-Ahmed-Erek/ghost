@@ -66,11 +66,11 @@ jobs:
           cargo update -p quinn-proto --precise 0.11.19 || echo "LOCK_UPDATE_FAILED: quinn-proto"
           cargo update -p quinn-udp --precise 0.5.16 || echo "LOCK_UPDATE_FAILED: quinn-udp"
           cargo update -p serde_json --precise 1.0.157 || echo "LOCK_UPDATE_FAILED: serde_json"
-          cargo update -p snow --precise 0.10.2 || echo "LOCK_UPDATE_FAILED: snow"
           cargo update -p url --precise 2.5.9 || echo "LOCK_UPDATE_FAILED: url"
           cargo update -p curve25519-dalek@5.0.0 --precise 5.1.1 || echo "LOCK_UPDATE_FAILED: curve25519-dalek@5"
+          cargo update -p snow --precise 0.10.2 || echo "LOCK_UPDATE_FAILED: snow"
           echo "CARGO_LOCKFILE_B64_BEGIN"
-          base64 -w0 Cargo.lock
+          base64 -w76 Cargo.lock
           echo
           echo "CARGO_LOCKFILE_B64_END"
 
