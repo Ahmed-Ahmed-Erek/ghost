@@ -575,6 +575,7 @@ jobs:
             exit 1
           fi
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "$TOOLCHAIN" >> "$GITHUB_PATH"
 
       - name: Build Rust library for Android ABIs
