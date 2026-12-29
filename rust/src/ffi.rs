@@ -792,9 +792,7 @@ mod tests {
 
     #[test]
     fn identity_and_messaging_end_to_end_through_dispatcher() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.blocking_lock();
         ensure_db().unwrap();
         if let Some(db) = crate::db::get_db() {
             if let Ok(conn) = db.lock() {
@@ -926,9 +924,7 @@ mod tests {
 
     #[test]
     fn media_context_binding_through_dispatcher() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.blocking_lock();
         ensure_db().unwrap();
 
         let data: Vec<u8> = (0..70_000u32).map(|i| (i % 251) as u8).collect();
