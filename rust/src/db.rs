@@ -4068,8 +4068,8 @@ pub fn save_group_state_with_membership(
     if state.len() <= 24 + 16 {
         return Err("Group state must be encrypted before persistence".to_string());
     }
-    let epoch = i64::try_from(epoch)
-        .map_err(|_| "Group epoch exceeds SQLite INTEGER range".to_string())?;
+    let epoch =
+        i64::try_from(epoch).map_err(|_| "Group epoch exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let mut conn = conn.lock().map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
