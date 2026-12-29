@@ -342,7 +342,7 @@ pub fn database_path() -> Option<String> {
 /// Serializes suites that touch the process-global database in tests, so
 /// export/import-style path swaps cannot interleave with sibling suites.
 #[cfg(test)]
-pub(crate) static GLOBAL_DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+pub(crate) static GLOBAL_DB_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Test helper: initialize the global DB if no suite has yet; tolerate a
 /// sibling suite having won the OnceCell race (schema is identical).
@@ -8055,8 +8055,7 @@ mod tests {
     #[test]
     fn device_pairing_claim_is_persistent_and_expires() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8080,8 +8079,7 @@ mod tests {
     #[test]
     fn ml_dsa_identity_generation_cannot_be_rolled_back() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8418,8 +8416,7 @@ mod tests {
     #[test]
     fn outbox_spool_preserves_insertion_order_until_acknowledged() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8450,8 +8447,7 @@ mod tests {
     #[test]
     fn communities_and_group_roles_persist_in_encrypted_database() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8499,8 +8495,7 @@ mod tests {
     #[test]
     fn group_membership_and_encrypted_epoch_state_commit_atomically() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8709,8 +8704,7 @@ mod tests {
     #[test]
     fn received_message_claim_is_atomic_and_idempotent() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_dedup_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("dedup.db").to_string_lossy().to_string());
@@ -8723,8 +8717,7 @@ mod tests {
     #[test]
     fn received_message_and_dedup_claim_commit_atomically() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_inbox_txn_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("inbox.db").to_string_lossy().to_string());
@@ -8868,8 +8861,7 @@ mod tests {
         // Serialize against other global-DB suites; export/import swap the
         // process-global DB_PATH/conn and must not interleave.
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
 
         let dir = std::env::temp_dir().join(format!("ghost_backup_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -9088,8 +9080,7 @@ mod tests {
     #[test]
     fn blind_index_token_determinism_and_conversation_binding() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_det_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_det.db").to_string_lossy().to_string());
@@ -9118,8 +9109,7 @@ mod tests {
     #[test]
     fn blind_index_index_and_search_encrypted() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_search_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_search.db").to_string_lossy().to_string());
@@ -9199,8 +9189,7 @@ mod tests {
     #[test]
     fn blind_index_conversation_filter() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_conv_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_conv.db").to_string_lossy().to_string());
@@ -9239,8 +9228,7 @@ mod tests {
     #[test]
     fn search_metadata_has_no_plaintext_content_column() {
         let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_fts_privacy_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("fts_privacy.db").to_string_lossy().to_string());

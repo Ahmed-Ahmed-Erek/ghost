@@ -10652,7 +10652,6 @@ mod media_tests {
 }
 
 #[cfg(test)]
-#[allow(clippy::await_holding_lock)]
 mod prekey_session_tests {
     use super::*;
 
@@ -10685,14 +10684,11 @@ mod prekey_session_tests {
         assert!(error.contains("encrypted database backup"));
     }
 
-    // This async test intentionally holds the process-global DB test lock across awaits.
-    #[allow(clippy::await_holding_lock)]
     #[tokio::test]
     async fn backup_restore_validates_staging_and_commits_database_identity_and_sessions_together()
     {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .lock().await;
         let dir = std::env::temp_dir().join(format!(
             "ghost_atomic_backup_restore_{}",
             std::process::id()
@@ -11252,8 +11248,7 @@ mod prekey_session_tests {
     #[tokio::test]
     async fn prekey_secret_round_trip() {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .lock().await;
         let identity = IdentityKeypair::new().unwrap();
         let user_id = general_purpose::URL_SAFE_NO_PAD.encode(&identity.ed_public);
         set_active_identity(identity.clone());
@@ -11299,8 +11294,7 @@ mod prekey_session_tests {
     #[tokio::test]
     async fn otp_private_key_is_not_plaintext_on_disk() {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .lock().await;
         let identity = IdentityKeypair::new().unwrap();
         let user_id = general_purpose::URL_SAFE_NO_PAD.encode(&identity.ed_public);
         set_active_identity(identity);
@@ -11348,8 +11342,7 @@ mod prekey_session_tests {
     #[tokio::test]
     async fn legacy_bundle_rejected() {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .lock().await;
         let user_id = format!("legacy-user-{}", uuid::Uuid::new_v4());
         let db_path =
             std::env::temp_dir().join(format!("ghost_legacy_prekey_{}.db", uuid::Uuid::new_v4()));
@@ -11406,8 +11399,7 @@ mod prekey_session_tests {
     #[tokio::test]
     async fn unlock_restores_persisted_session() {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .lock().await;
         let db_path =
             std::env::temp_dir().join(format!("ghost_unlock_session_{}.db", uuid::Uuid::new_v4()));
         db::test_init_db(db_path.to_string_lossy().to_string());
@@ -12452,13 +12444,10 @@ mod security_regression_tests {
         verify_sealed_delivery_token,
     };
 
-    // The process-global DB test lock must remain held across these async DB calls.
-    #[allow(clippy::await_holding_lock)]
     #[tokio::test]
     async fn search_token_derivation_obeys_keyed_and_unkeyed_contract() {
         let _guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .lock().await;
         let database_path = std::env::temp_dir()
             .join(format!("ghost_search_api_{}.db", std::process::id()))
             .to_string_lossy()
@@ -12656,11 +12645,9 @@ mod security_regression_tests {
     }
 
     #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
     async fn sealed_enabled_send_fails_closed_without_a_delivery_token() {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+            .lock().await;
         let database_path = std::env::temp_dir()
             .join(format!("ghost_sealed_sender_{}.db", uuid::Uuid::new_v4()))
             .to_string_lossy()

@@ -1088,11 +1088,9 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
     async fn durable_restore_round_trip_and_invalid_ciphertext_do_not_mutate_state() -> Result<()> {
         let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+            .lock().await;
         let db_path = std::env::temp_dir().join(format!(
             "ghost_restore_roundtrip_{}.db",
             uuid::Uuid::new_v4()
