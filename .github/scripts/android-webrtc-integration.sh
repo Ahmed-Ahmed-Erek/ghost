@@ -34,6 +34,7 @@ if [[ ! -d "$SDK_ROOT/platforms/android-37" ]]; then
 fi
 
 export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
+export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
 NDK_HOST_TAG="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
 NDK_TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST_TAG/bin"
 ANDROID_RUST_TARGET="aarch64-linux-android"
@@ -50,10 +51,10 @@ export PATH="$NDK_TOOLCHAIN:$PATH"
   echo "flutter.sdk=$FLUTTER_ROOT"
 } > android/local.properties
 
-rustup target add "$ANDROID_RUST_TARGET"
 cargo install cargo-ndk --version 3.3.0 --locked
 (
   cd rust
+  rustup target add "$ANDROID_RUST_TARGET"
   cargo ndk -t "$ANDROID_ABI" -o ../android/app/src/main/jniLibs build --release
 )
 flutter build apk --debug --target-platform android-arm64
