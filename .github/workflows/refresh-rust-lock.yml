@@ -23,8 +23,6 @@ jobs:
         working-directory: rust
         run: |
           cargo +1.98.1 update -p curve25519-dalek@4.1.3 --precise 4.1.4
-          cargo +1.98.1 update -p libcrux-ecdsa@0.0.9 --precise 0.0.10
-          cargo +1.98.1 update -p rusqlite --precise 0.41.0
           cargo +1.98.1 metadata --locked --format-version 1 > /dev/null
       - name: Commit regenerated lockfile
         run: |
