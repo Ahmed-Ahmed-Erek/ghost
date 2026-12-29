@@ -8,20 +8,28 @@ if [[ -z "$SDK_ROOT" || -z "${FLUTTER_ROOT:-}" ]]; then
 fi
 
 # sdkmanager closes stdin as soon as it has accepted the licenses.
-# With pipefail, the resulting SIGPIPE from "yes" must not mask sdkmanager's status.
+# Ignore only the expected SIGPIPE from yes; preserve sdkmanager's own status.
 set +o pipefail
-yes | sdkmanager --install \
+if yes | sdkmanager --install \
   "platforms;android-37.0" \
   "build-tools;37.0.0" \
-  "ndk;28.2.13676358"
-sdkmanager_status=$?
+  "ndk;28.2.13676358"; then
+  sdkmanager_status=0
+else
+  sdkmanager_status=$?
+fi
 set -o pipefail
 if [[ "$sdkmanager_status" -ne 0 ]]; then
   exit "$sdkmanager_status"
 fi
 
-if [[ ! -d "$SDK_ROOT/platforms/android-37.0" ]]; then
-  echo "::error::Android API 37.0 SDK Platform was not installed."
+# SDK Manager stores API 37.0 as android-37.0, while AGP resolves compileSdk 37
+# through the legacy android-37 directory name.
+if [[ -d "$SDK_ROOT/platforms/android-37.0" && ! -e "$SDK_ROOT/platforms/android-37" ]]; then
+  ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
+fi
+if [[ ! -d "$SDK_ROOT/platforms/android-37" ]]; then
+  echo "::error::Android API 37.0 SDK Platform was not installed or linked."
   exit 1
 fi
 
