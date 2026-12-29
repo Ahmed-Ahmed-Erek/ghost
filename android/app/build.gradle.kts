@@ -16,6 +16,7 @@ if (googleServicesFile.exists()) {
 android {
     namespace = "com.ghost.ghost_sovereign"
     compileSdk = 37
+    compileSdkMinor = 0
     ndkVersion = "28.2.13676358"
 
     compileOptions {
@@ -84,7 +85,7 @@ android {
             // FINAL HARDENING: release builds require a release keystore — NO debug fallback.
             // Enforced at CONFIGURATION time only when a release task is actually
             // requested (assembleRelease/bundleRelease) or GHOST_REQUIRE_SIGNING=1,
-            // so debug/verification builds (PRs, forks, `flutter build apk --debug`)
+            // so debug/verification builds (PRs, forks, `flutter build apk --debug`) 
             // still configure. Debug builds never consume this signingConfig.
             // Spec 3: If KEYSTORE_PATH/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD missing
             // for a release build, fail immediately — never silently use debug key.
