@@ -8054,8 +8054,7 @@ mod tests {
 
     #[test]
     fn device_pairing_claim_is_persistent_and_expires() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8078,8 +8077,7 @@ mod tests {
 
     #[test]
     fn ml_dsa_identity_generation_cannot_be_rolled_back() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8415,8 +8413,7 @@ mod tests {
 
     #[test]
     fn outbox_spool_preserves_insertion_order_until_acknowledged() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8446,8 +8443,7 @@ mod tests {
 
     #[test]
     fn communities_and_group_roles_persist_in_encrypted_database() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8494,8 +8490,7 @@ mod tests {
 
     #[test]
     fn group_membership_and_encrypted_epoch_state_commit_atomically() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8703,8 +8698,7 @@ mod tests {
 
     #[test]
     fn received_message_claim_is_atomic_and_idempotent() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_dedup_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("dedup.db").to_string_lossy().to_string());
@@ -8716,8 +8710,7 @@ mod tests {
 
     #[test]
     fn received_message_and_dedup_claim_commit_atomically() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_inbox_txn_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("inbox.db").to_string_lossy().to_string());
@@ -8860,8 +8853,7 @@ mod tests {
     fn backup_round_trip_and_key_material_never_written() {
         // Serialize against other global-DB suites; export/import swap the
         // process-global DB_PATH/conn and must not interleave.
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
 
         let dir = std::env::temp_dir().join(format!("ghost_backup_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -9079,8 +9071,7 @@ mod tests {
 
     #[test]
     fn blind_index_token_determinism_and_conversation_binding() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_det_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_det.db").to_string_lossy().to_string());
@@ -9108,8 +9099,7 @@ mod tests {
 
     #[test]
     fn blind_index_index_and_search_encrypted() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_search_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_search.db").to_string_lossy().to_string());
@@ -9188,8 +9178,7 @@ mod tests {
 
     #[test]
     fn blind_index_conversation_filter() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_conv_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_conv.db").to_string_lossy().to_string());
@@ -9227,8 +9216,7 @@ mod tests {
 
     #[test]
     fn search_metadata_has_no_plaintext_content_column() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .blocking_lock();
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_fts_privacy_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("fts_privacy.db").to_string_lossy().to_string());
