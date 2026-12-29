@@ -57,23 +57,6 @@ jobs:
           cache-all-crates: true
           cache-on-failure: true
 
-      - name: Generate candidate patched Cargo.lock
-        working-directory: rust
-        run: |
-          set -u
-          cargo update -p hickory-resolver --precise 0.26.4 || echo "LOCK_UPDATE_FAILED: hickory-resolver"
-          cargo update -p libp2p-gossipsub --precise 0.50.1 || echo "LOCK_UPDATE_FAILED: libp2p-gossipsub"
-          cargo update -p quinn-proto --precise 0.11.19 || echo "LOCK_UPDATE_FAILED: quinn-proto"
-          cargo update -p quinn-udp --precise 0.5.16 || echo "LOCK_UPDATE_FAILED: quinn-udp"
-          cargo update -p serde_json --precise 1.0.157 || echo "LOCK_UPDATE_FAILED: serde_json"
-          cargo update -p url --precise 2.5.9 || echo "LOCK_UPDATE_FAILED: url"
-          cargo update -p curve25519-dalek@5.0.0 --precise 5.1.1 || echo "LOCK_UPDATE_FAILED: curve25519-dalek@5"
-          cargo update -p snow --precise 0.10.2 || echo "LOCK_UPDATE_FAILED: snow"
-          echo "CARGO_LOCKFILE_B64_BEGIN"
-          base64 -w76 Cargo.lock
-          echo
-          echo "CARGO_LOCKFILE_B64_END"
-
       - name: Cargo fmt (check only)
         working-directory: rust
         run: cargo fmt --all -- --check
@@ -400,6 +383,8 @@ jobs:
         # Scope the compatibility policy to Windows' CMake 4.x build only.
         env:
           CMAKE_POLICY_VERSION_MINIMUM: ${{ matrix.platform == 'windows' && '3.5' || '' }}
+          # MSVC 14.51 hard-errors on the deprecated /await header in local_auth_windows 1.0.11.
+          CL: ${{ matrix.platform == 'windows' && '/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS' || '' }}
         run: flutter build ${{ matrix.platform }} --release --dart-define=GHOST_DESKTOP_ENABLED=true
 
       - name: Package Rust cdylib beside desktop bundle
