@@ -7,10 +7,23 @@ if [[ -z "$SDK_ROOT" || -z "${FLUTTER_ROOT:-}" ]]; then
   exit 1
 fi
 
+# sdkmanager closes stdin as soon as it has accepted the licenses.
+# With pipefail, the resulting SIGPIPE from "yes" must not mask sdkmanager's status.
+set +o pipefail
 yes | sdkmanager --install \
   "platforms;android-37.0" \
   "build-tools;37.0.0" \
   "ndk;28.2.13676358"
+sdkmanager_status=$?
+set -o pipefail
+if [[ "$sdkmanager_status" -ne 0 ]]; then
+  exit "$sdkmanager_status"
+fi
+
+if [[ ! -d "$SDK_ROOT/platforms/android-37.0" ]]; then
+  echo "::error::Android API 37.0 SDK Platform was not installed."
+  exit 1
+fi
 
 export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
 NDK_HOST_TAG="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
