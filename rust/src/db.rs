@@ -429,6 +429,8 @@ pub fn store_received_message_envelope(
     ratchet_chain_key: &[u8],
     ratchet_state: &[u8],
 ) -> Result<bool, String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Message sequence exceeds SQLite INTEGER range".to_string())?;
     let conn = DB
         .get()
         .ok_or_else(|| r#"Database not initialized "#.to_string())?;
@@ -3431,7 +3433,7 @@ pub fn load_messages_for_conversation(
 fn snapshot_database_for_backup() -> Result<Zeroizing<Vec<u8>>, String> {
     const SNAPSHOT_SCHEMA: &str = "backup_snapshot";
     let database = DB.get().ok_or("Database is not initialized")?;
-    let source = database.lock().map_err(|error| error.to_string())?;
+    let mut source = database.lock().map_err(|error| error.to_string())?;
     source
         .execute_batch("ATTACH DATABASE ':memory:' AS backup_snapshot KEY '';")
         .map_err(|error| format!("Unable to prepare in-memory backup snapshot: {error}"))?;
@@ -4066,6 +4068,8 @@ pub fn save_group_state_with_membership(
     if state.len() <= 24 + 16 {
         return Err("Group state must be encrypted before persistence".to_string());
     }
+    let epoch = i64::try_from(epoch)
+        .map_err(|_| "Group epoch exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let mut conn = conn.lock().map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
@@ -4152,6 +4156,8 @@ pub fn store_group_message(
     nonce: &[u8],
     signature: &[u8],
 ) -> Result<(), String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Group message sequence exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     conn.execute("INSERT INTO group_messages (message_id, group_id, sender_id, content, timestamp, sequence_number, group_key_id, encrypted_payload, nonce, signature) VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9)", params![message_id, group_id, sender_id, timestamp, sequence_number, group_key_id, encrypted_payload, nonce, signature]).map_err(|e| e.to_string())?;
@@ -4547,6 +4553,8 @@ pub fn store_message_envelope(
     signature: Vec<u8>,
     session_key_id: String,
 ) -> Result<(), String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Message sequence exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
