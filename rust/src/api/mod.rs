@@ -7558,7 +7558,7 @@ pub async fn get_messages_for_sync(
                         row.get::<_, String>(1)?,
                         row.get::<_, String>(2)?,
                         row.get::<_, i64>(3)?,
-                        row.get::<_, u64>(4)?,
+                        row.get::<_, i64>(4)?,
                         row.get::<_, Vec<u8>>(5)?,
                         row.get::<_, Vec<u8>>(6)?,
                         row.get::<_, Vec<u8>>(7)?,
@@ -7594,7 +7594,9 @@ pub async fn get_messages_for_sync(
 
     let mut messages = Vec::with_capacity(rows.len());
     for (mid, cid, row_sender, timestamp, seq, ct, nonce, sig, sk_id) in rows {
-        let sequence_number = i64::try_from(seq)
+        let sequence_number = u64::try_from(seq)
+            .map_err(|_| "Stored sync message sequence is negative".to_string())?;
+        let sequence_number_for_db = i64::try_from(sequence_number)
             .map_err(|_| "Sync message sequence exceeds the database range".to_string())?;
         let envelope_id = format!("dm_{}_{}", target_device_id, mid);
         db::store_device_message(
@@ -7603,7 +7605,7 @@ pub async fn get_messages_for_sync(
             &mid,
             &cid,
             &row_sender,
-            sequence_number,
+            sequence_number_for_db,
             &ct,
             &nonce,
             &sig,
