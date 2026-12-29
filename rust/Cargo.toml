@@ -12,6 +12,7 @@ members = [
     "telemetry",
     "crates/sfu_relay",
 ]
+exclude = ["vendor/openmls_libcrux_crypto", "vendor/openmls_sqlite_storage"]
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
@@ -76,8 +77,8 @@ x25519-dalek = { version = "2.0", features = ["static_secrets"] }
 hex = "0.4"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
-rusqlite = { version = "0.37", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }
-openmls_sqlite_storage = { version = "=0.3.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
+rusqlite = { version = "0.41", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }
+openmls_sqlite_storage = { path = "vendor/openmls_sqlite_storage", features = ["draft-ietf-mls-pq-ciphersuites"] }
 openmls = { version = "=0.9.1", features = ["openmls_rust_crypto", "draft-ietf-mls-pq-ciphersuites"] }
 openmls_rust_crypto = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
 openmls_traits = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
@@ -139,7 +140,7 @@ jsonwebtoken = "9.2"
 # Basic credential is patched to the same revision so p256/p384 use the
 # constant-time-patched crypto-bigint >=0.7.6 instead of the EOL 0.5 line.
 openmls_basic_credential = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
-openmls_libcrux_crypto = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
+openmls_libcrux_crypto = { path = "vendor/openmls_libcrux_crypto" }
 openmls_memory_storage = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
 openmls_rust_crypto = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }
 openmls_traits = { git = "https://github.com/openmls/openmls", rev = "e0b21a70a55a9014b8de2772b36bf3d638adad51" }

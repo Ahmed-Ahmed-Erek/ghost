@@ -1,0 +1,1 @@
+Vendored from OpenMLS revision e0b21a70a55a9014b8de2772b36bf3d638adad51. Version 0.3.0, OpenMLS traits 0.6.0 and schema migrations are retained. rusqlite is updated to 0.41 to use libsqlite3-sys 0.39 or later. The application SQLCipher features are unified through the root rusqlite dependency. See ../OPENMLS-LICENSE.
