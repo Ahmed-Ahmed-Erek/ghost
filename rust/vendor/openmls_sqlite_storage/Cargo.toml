@@ -13,6 +13,7 @@ readme = "README.md"
 [dependencies]
 openmls_traits = { version = "=0.6.0" }
 serde = { version = "1.0", features = ["derive"] }
+# Match the workspace rusqlite version so Cargo unifies libsqlite3-sys and the patched SQLCipher.
 rusqlite = { version = "0.42", features = ["bundled"] }
 refinery = { version = "0.10", features = ["rusqlite", "enums"] }
 
