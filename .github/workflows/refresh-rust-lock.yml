@@ -1,0 +1,44 @@
+name: Refresh Rust lockfile
+
+on:
+  push:
+    branches:
+      - chore/extract-safe-pr-parts-2026-12-27
+    paths:
+      - rust/Cargo.toml
+      - rust/vendor/**
+      - .github/workflows/refresh-rust-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Install repository Rust toolchain
+        run: rustup toolchain install 1.98.1 --profile minimal
+
+      - name: Resolve patched SQLCipher dependency
+        working-directory: rust
+        run: |
+          cargo +1.98.1 update -p rusqlite --precise 0.42.0
+          cargo +1.98.1 metadata --locked --format-version 1 > /dev/null
+          grep -A2 '^name = "sqlcipher-src"' Cargo.lock | grep -q '420.0.0'
+          cargo +1.98.1 tree --locked -i sqlcipher-src
+
+      - name: Commit regenerated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- rust/Cargo.lock; then
+            echo "Cargo.lock is already current."
+            exit 0
+          fi
+          git add rust/Cargo.lock
+          git commit -m "chore(rust): refresh SQLCipher lockfile"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
