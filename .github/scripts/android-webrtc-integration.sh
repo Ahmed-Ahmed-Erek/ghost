@@ -8,18 +8,9 @@ if [[ -z "$SDK_ROOT" || -z "${FLUTTER_ROOT:-}" ]]; then
 fi
 
 yes | sdkmanager --install \
-  "platforms;android-37.2" \
+  "platforms;android-37.0" \
   "build-tools;37.0.0" \
-  "ndk;28.2.13676358" || {
-    yes | sdkmanager --install \
-      "platforms;android-37" \
-      "build-tools;37.0.0" \
-      "ndk;28.2.13676358"
-  }
-
-if [[ -d "$SDK_ROOT/platforms/android-37.2" && ! -e "$SDK_ROOT/platforms/android-37" ]]; then
-  ln -s "$SDK_ROOT/platforms/android-37.2" "$SDK_ROOT/platforms/android-37"
-fi
+  "ndk;28.2.13676358"
 
 export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
 NDK_HOST_TAG="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
