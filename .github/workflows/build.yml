@@ -231,11 +231,17 @@ jobs:
 
   webrtc-integration-test:
     name: WebRTC Media Integration (Android Emulator)
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
@@ -265,10 +271,11 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
-          arch: arm64-v8a
+          # API 35 x86_64 images translate the ARM64 ABI used by this integration build.
+          arch: x86_64
           profile: pixel_6
           target: google_apis
-          emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -no-snapshot-load -no-snapshot-save -no-boot-anim -gpu swiftshader_indirect -camera-back emulated -camera-front emulated
           disable-animations: true
           script: |
             SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
