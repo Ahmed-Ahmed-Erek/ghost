@@ -77,7 +77,9 @@ x25519-dalek = { version = "2.0", features = ["static_secrets"] }
 hex = "0.4"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
-rusqlite = { version = "0.41", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }
+# Keep the app and vendored OpenMLS provider on one rusqlite/libsqlite3-sys version.
+# rusqlite 0.42 bundles the patched SQLCipher 4.20.0 source.
+rusqlite = { version = "0.42", features = ["backup", "serialize", "bundled-sqlcipher-vendored-openssl"] }
 openmls_sqlite_storage = { path = "vendor/openmls_sqlite_storage", features = ["draft-ietf-mls-pq-ciphersuites"] }
 openmls = { version = "=0.9.1", features = ["openmls_rust_crypto", "draft-ietf-mls-pq-ciphersuites"] }
 openmls_rust_crypto = { version = "=0.6.0", features = ["draft-ietf-mls-pq-ciphersuites"] }
