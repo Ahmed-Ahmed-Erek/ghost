@@ -402,7 +402,7 @@ class _ChatsListScreenState extends ConsumerState<ChatsListScreen> {
                       }
                       if (!context.mounted) return;
                       setState(() {});
-                      Navigator.push(
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => ChatScreen(

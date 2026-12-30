@@ -723,6 +723,8 @@ class RustService {
       await _handleIncomingGroupMessage(envelope);
     } else if (type == 'channel_message') {
       await _handleIncomingChannelMessage(envelope);
+    } else if (type == 'mailbox_delivery') {
+      await _handleIncomingMailboxDelivery(envelope);
     } else if (type == 'message') {
       await _handleIncomingDirectMessage(envelope);
     } else if (type == 'live_location') {
@@ -814,6 +816,34 @@ class RustService {
     }
   }
 
+  Future<void> _handleIncomingMailboxDelivery(
+    Map<String, dynamic> envelope,
+  ) async {
+    final messageId = envelope['message_id'] as String?;
+    final senderId = envelope['sender_id'] as String?;
+    final timestamp = (envelope['timestamp'] as num?)?.toInt();
+    final encodedPlaintext = envelope['plaintext'] as String?;
+    if (messageId == null ||
+        messageId.isEmpty ||
+        senderId == null ||
+        senderId.isEmpty ||
+        timestamp == null ||
+        encodedPlaintext == null) {
+      throw const FormatException('Malformed durable mailbox delivery');
+    }
+
+    final text = utf8.decode(base64Decode(encodedPlaintext));
+    // The wire conversation ID is sender-local. On this device the peer is
+    // the authenticated sender, not the recipient encoded in that wire ID.
+    await _handleIncomingDirectMessage({
+      'messageId': messageId,
+      'senderId': senderId,
+      'conversationId': senderId,
+      'timestamp': timestamp,
+      'text': text,
+    });
+  }
+
   Future<void> _handleIncomingDirectMessage(
     Map<String, dynamic> envelope,
   ) async {
@@ -822,20 +852,14 @@ class RustService {
     final messageId = envelope['messageId'] as String?;
     final senderId =
         envelope['senderId'] as String? ?? envelope['sender_id'] as String?;
-    final conversationId =
-        envelope['conversationId'] as String? ??
-        envelope['conversation_id'] as String?;
     final timestamp =
         (envelope['timestamp'] as num?)?.toInt() ??
         DateTime.now().millisecondsSinceEpoch;
     if (senderId == null || senderId.isEmpty) return;
 
-    final peerId = conversationId != null && conversationId.isNotEmpty
-        ? conversationId
-        : senderId;
-    final normalizedPeerId = peerId.startsWith('conv_')
-        ? peerId.substring(5)
-        : peerId;
+    // Direct-message conversation IDs are sender-local on the wire; the
+    // authenticated sender ID is the remote peer on this device.
+    final normalizedPeerId = senderId;
     if (_state.hasReceivedId(messageId)) return;
     final text = envelope['text'] is String ? envelope['text'] as String : null;
     if (messageId != null && text != null && text.isNotEmpty) {

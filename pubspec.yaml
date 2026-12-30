@@ -4,7 +4,8 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.11.0 <4.0.0'
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: '>=3.44.0'
 
 dependencies:
   flutter:
@@ -44,7 +45,7 @@ dependencies:
   emoji_picker_flutter: ^4.3.0
   collection: ^1.18.0
   encrypt: ^5.0.3
-  app_links: ^6.4.1
+  app_links: ^7.2.2
   http: ^1.2.2
   cached_network_image: ^3.3.1
 
@@ -55,8 +56,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
-  build_runner: ^2.16.2
-  mockito: ^5.8.1
+  build_runner: 2.15.1
+  mockito: 5.6.4
 
 flutter:
   generate: true

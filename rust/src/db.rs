@@ -342,7 +342,7 @@ pub fn database_path() -> Option<String> {
 /// Serializes suites that touch the process-global database in tests, so
 /// export/import-style path swaps cannot interleave with sibling suites.
 #[cfg(test)]
-pub(crate) static GLOBAL_DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+pub(crate) static GLOBAL_DB_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Test helper: initialize the global DB if no suite has yet; tolerate a
 /// sibling suite having won the OnceCell race (schema is identical).
@@ -429,6 +429,17 @@ pub fn store_received_message_envelope(
     ratchet_chain_key: &[u8],
     ratchet_state: &[u8],
 ) -> Result<bool, String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Message sequence exceeds SQLite INTEGER range".to_string())?;
+    if sender_id.trim().is_empty()
+        || recipient_id.trim().is_empty()
+        || conversation_id.trim().is_empty()
+    {
+        return Err("Incoming message identifiers must not be empty".to_string());
+    }
+    // The authenticated wire conversation ID is sender-local (conv_<recipient>).
+    // Persist this message under the receiver's local view, conv_<sender>.
+    let local_conversation_id = format!("conv_{sender_id}");
     let conn = DB
         .get()
         .ok_or_else(|| r#"Database not initialized "#.to_string())?;
@@ -449,15 +460,12 @@ pub fn store_received_message_envelope(
     }
 
     let now = chrono::Utc::now().timestamp_millis();
-    let peer_id = if !recipient_id.trim().is_empty() {
-        recipient_id
-    } else {
-        sender_id
-    };
+    // recipient_id is local; sender_id is the remote peer. Keep each
+    // sender in a distinct receiver-local conversation.
     tx.execute(
         "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at)
          VALUES (?1, ?2, ?3)",
-        params![conversation_id, peer_id, now],
+        params![&local_conversation_id, sender_id, now],
     )
     .map_err(|e| e.to_string())?;
     tx.execute(
@@ -469,7 +477,7 @@ pub fn store_received_message_envelope(
             message_id,
             sender_id,
             recipient_id,
-            conversation_id,
+            &local_conversation_id,
             timestamp,
             sequence_number,
             encrypted_payload,
@@ -491,6 +499,10 @@ pub fn store_received_message_envelope(
     let delivery = serde_json::json!({
         "type": "mailbox_delivery",
         "message_id": message_id,
+        "sender_id": sender_id,
+        "recipient_id": recipient_id,
+        "conversation_id": local_conversation_id,
+        "timestamp": timestamp,
         "plaintext": general_purpose::STANDARD.encode(decrypted_content),
     })
     .to_string();
@@ -3431,7 +3443,7 @@ pub fn load_messages_for_conversation(
 fn snapshot_database_for_backup() -> Result<Zeroizing<Vec<u8>>, String> {
     const SNAPSHOT_SCHEMA: &str = "backup_snapshot";
     let database = DB.get().ok_or("Database is not initialized")?;
-    let source = database.lock().map_err(|error| error.to_string())?;
+    let mut source = database.lock().map_err(|error| error.to_string())?;
     source
         .execute_batch("ATTACH DATABASE ':memory:' AS backup_snapshot KEY '';")
         .map_err(|error| format!("Unable to prepare in-memory backup snapshot: {error}"))?;
@@ -4066,6 +4078,8 @@ pub fn save_group_state_with_membership(
     if state.len() <= 24 + 16 {
         return Err("Group state must be encrypted before persistence".to_string());
     }
+    let epoch =
+        i64::try_from(epoch).map_err(|_| "Group epoch exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let mut conn = conn.lock().map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
@@ -4152,6 +4166,8 @@ pub fn store_group_message(
     nonce: &[u8],
     signature: &[u8],
 ) -> Result<(), String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Group message sequence exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
     conn.execute("INSERT INTO group_messages (message_id, group_id, sender_id, content, timestamp, sequence_number, group_key_id, encrypted_payload, nonce, signature) VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9)", params![message_id, group_id, sender_id, timestamp, sequence_number, group_key_id, encrypted_payload, nonce, signature]).map_err(|e| e.to_string())?;
@@ -4547,6 +4563,8 @@ pub fn store_message_envelope(
     signature: Vec<u8>,
     session_key_id: String,
 ) -> Result<(), String> {
+    let sequence_number = i64::try_from(sequence_number)
+        .map_err(|_| "Message sequence exceeds SQLite INTEGER range".to_string())?;
     let conn = DB.get().ok_or(r#"Database not initialized "#.to_string())?;
     let conn = conn.lock().map_err(|e| e.to_string())?;
 
@@ -5565,7 +5583,7 @@ pub fn derive_search_token_with_conversation(
         mac.update(b"ghost:search-token:v1");
         Ok(hex::encode(mac.finalize().into_bytes()))
     } else {
-        derive_search_token(word, &*root)
+        derive_search_token(word, &root)
     }
 }
 
@@ -8054,9 +8072,7 @@ mod tests {
 
     #[test]
     fn device_pairing_claim_is_persistent_and_expires() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8079,9 +8095,7 @@ mod tests {
 
     #[test]
     fn ml_dsa_identity_generation_cannot_be_rolled_back() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8417,9 +8431,7 @@ mod tests {
 
     #[test]
     fn outbox_spool_preserves_insertion_order_until_acknowledged() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8449,9 +8461,7 @@ mod tests {
 
     #[test]
     fn communities_and_group_roles_persist_in_encrypted_database() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8498,9 +8508,7 @@ mod tests {
 
     #[test]
     fn group_membership_and_encrypted_epoch_state_commit_atomically() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
         test_init_db(
             directory
@@ -8708,9 +8716,7 @@ mod tests {
 
     #[test]
     fn received_message_claim_is_atomic_and_idempotent() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_dedup_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("dedup.db").to_string_lossy().to_string());
@@ -8722,9 +8728,7 @@ mod tests {
 
     #[test]
     fn received_message_and_dedup_claim_commit_atomically() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_inbox_txn_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("inbox.db").to_string_lossy().to_string());
@@ -8781,6 +8785,23 @@ mod tests {
             )
             .unwrap();
         assert_eq!(stored_content, b"verified-plaintext");
+        let local_conversation_id = "conv_sender";
+        let stored_peer_id: String = conn
+            .query_row(
+                "SELECT peer_id FROM conversations WHERE conversation_id = ?1",
+                [local_conversation_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_peer_id, "sender");
+        let stored_conversation_id: String = conn
+            .query_row(
+                "SELECT conversation_id FROM message_envelopes WHERE message_id = ?1",
+                [&message_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_conversation_id, local_conversation_id);
         let outbox_delivery: String = conn
             .query_row(
                 "SELECT message FROM dart_outbox_spool WHERE dedup_key = ?1",
@@ -8794,6 +8815,13 @@ mod tests {
             outbox_delivery["message_id"].as_str(),
             Some(message_id.as_str())
         );
+        assert_eq!(outbox_delivery["sender_id"].as_str(), Some("sender"));
+        assert_eq!(
+            outbox_delivery["conversation_id"].as_str(),
+            Some("conv_sender")
+        );
+        assert_eq!(outbox_delivery["recipient_id"].as_str(), Some("recipient"));
+        assert_eq!(outbox_delivery["timestamp"].as_i64(), Some(1));
         assert_eq!(
             outbox_delivery["plaintext"].as_str(),
             Some(
@@ -8867,9 +8895,7 @@ mod tests {
     fn backup_round_trip_and_key_material_never_written() {
         // Serialize against other global-DB suites; export/import swap the
         // process-global DB_PATH/conn and must not interleave.
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
 
         let dir = std::env::temp_dir().join(format!("ghost_backup_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -9087,9 +9113,7 @@ mod tests {
 
     #[test]
     fn blind_index_token_determinism_and_conversation_binding() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_det_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_det.db").to_string_lossy().to_string());
@@ -9117,9 +9141,7 @@ mod tests {
 
     #[test]
     fn blind_index_index_and_search_encrypted() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_search_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_search.db").to_string_lossy().to_string());
@@ -9198,9 +9220,7 @@ mod tests {
 
     #[test]
     fn blind_index_conversation_filter() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_blind_conv_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("blind_conv.db").to_string_lossy().to_string());
@@ -9238,9 +9258,7 @@ mod tests {
 
     #[test]
     fn search_metadata_has_no_plaintext_content_column() {
-        let _guard = GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let dir = std::env::temp_dir().join(format!("ghost_fts_privacy_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         test_init_db(dir.join("fts_privacy.db").to_string_lossy().to_string());

@@ -7558,7 +7558,7 @@ pub async fn get_messages_for_sync(
                         row.get::<_, String>(1)?,
                         row.get::<_, String>(2)?,
                         row.get::<_, i64>(3)?,
-                        row.get::<_, u64>(4)?,
+                        row.get::<_, i64>(4)?,
                         row.get::<_, Vec<u8>>(5)?,
                         row.get::<_, Vec<u8>>(6)?,
                         row.get::<_, Vec<u8>>(7)?,
@@ -7594,7 +7594,9 @@ pub async fn get_messages_for_sync(
 
     let mut messages = Vec::with_capacity(rows.len());
     for (mid, cid, row_sender, timestamp, seq, ct, nonce, sig, sk_id) in rows {
-        let sequence_number = i64::try_from(seq)
+        let sequence_number = u64::try_from(seq)
+            .map_err(|_| "Stored sync message sequence is negative".to_string())?;
+        let sequence_number_for_db = i64::try_from(sequence_number)
             .map_err(|_| "Sync message sequence exceeds the database range".to_string())?;
         let envelope_id = format!("dm_{}_{}", target_device_id, mid);
         db::store_device_message(
@@ -7603,7 +7605,7 @@ pub async fn get_messages_for_sync(
             &mid,
             &cid,
             &row_sender,
-            sequence_number,
+            sequence_number_for_db,
             &ct,
             &nonce,
             &sig,
@@ -9172,20 +9174,20 @@ async fn process_mailbox_payload(payload: &[u8]) -> Result<Option<(String, Vec<u
     let sm = session_manager()
         .ok_or_else(|| "Double Ratchet session manager is unavailable".to_string())?;
     let (plaintext, saved) = sm
-        .decrypt_and_store_mailbox_message(
-            sender_id,
-            &local_id,
-            &aad,
-            &ciphertext,
+        .decrypt_and_store_mailbox_message(crate::session::MailboxMessageEnvelope {
+            peer_id: sender_id,
+            local_id: &local_id,
+            aad: &aad,
+            sealed_payload: &ciphertext,
             message_id,
             sender_id,
             recipient_id,
             conversation_id,
             timestamp,
             sequence_number,
-            &signature,
+            signature: &signature,
             session_key_id,
-        )
+        })
         .await
         .map_err(|error| format!("Mailbox message decrypt/storage failed: {error}"))?;
     Ok(saved.then_some((message_id.to_string(), plaintext)))
@@ -10652,7 +10654,6 @@ mod media_tests {
 }
 
 #[cfg(test)]
-#[allow(clippy::await_holding_lock)]
 mod prekey_session_tests {
     use super::*;
 
@@ -10688,9 +10689,7 @@ mod prekey_session_tests {
     #[tokio::test]
     async fn backup_restore_validates_staging_and_commits_database_identity_and_sessions_together()
     {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let dir = std::env::temp_dir().join(format!(
             "ghost_atomic_backup_restore_{}",
             std::process::id()
@@ -11249,9 +11248,7 @@ mod prekey_session_tests {
 
     #[tokio::test]
     async fn prekey_secret_round_trip() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let identity = IdentityKeypair::new().unwrap();
         let user_id = general_purpose::URL_SAFE_NO_PAD.encode(&identity.ed_public);
         set_active_identity(identity.clone());
@@ -11296,9 +11293,7 @@ mod prekey_session_tests {
 
     #[tokio::test]
     async fn otp_private_key_is_not_plaintext_on_disk() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let identity = IdentityKeypair::new().unwrap();
         let user_id = general_purpose::URL_SAFE_NO_PAD.encode(&identity.ed_public);
         set_active_identity(identity);
@@ -11345,9 +11340,7 @@ mod prekey_session_tests {
 
     #[tokio::test]
     async fn legacy_bundle_rejected() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let user_id = format!("legacy-user-{}", uuid::Uuid::new_v4());
         let db_path =
             std::env::temp_dir().join(format!("ghost_legacy_prekey_{}.db", uuid::Uuid::new_v4()));
@@ -11403,9 +11396,7 @@ mod prekey_session_tests {
 
     #[tokio::test]
     async fn unlock_restores_persisted_session() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let db_path =
             std::env::temp_dir().join(format!("ghost_unlock_session_{}.db", uuid::Uuid::new_v4()));
         db::test_init_db(db_path.to_string_lossy().to_string());
@@ -12452,9 +12443,7 @@ mod security_regression_tests {
 
     #[tokio::test]
     async fn search_token_derivation_obeys_keyed_and_unkeyed_contract() {
-        let _guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let database_path = std::env::temp_dir()
             .join(format!("ghost_search_api_{}.db", std::process::id()))
             .to_string_lossy()
@@ -12652,11 +12641,8 @@ mod security_regression_tests {
     }
 
     #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
     async fn sealed_enabled_send_fails_closed_without_a_delivery_token() {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let database_path = std::env::temp_dir()
             .join(format!("ghost_sealed_sender_{}.db", uuid::Uuid::new_v4()))
             .to_string_lossy()

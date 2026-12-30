@@ -61,6 +61,21 @@ pub enum SessionState {
     Active(Box<ActiveSession>),
 }
 
+pub struct MailboxMessageEnvelope<'a> {
+    pub peer_id: &'a str,
+    pub local_id: &'a str,
+    pub aad: &'a [u8],
+    pub sealed_payload: &'a [u8],
+    pub message_id: &'a str,
+    pub sender_id: &'a str,
+    pub recipient_id: &'a str,
+    pub conversation_id: &'a str,
+    pub timestamp: i64,
+    pub sequence_number: u64,
+    pub signature: &'a [u8],
+    pub session_key_id: &'a str,
+}
+
 pub struct SessionManager {
     identity: IdentityKeypair,
     sessions: Arc<Mutex<HashMap<String, SessionState>>>,
@@ -520,65 +535,59 @@ impl SessionManager {
     /// deduplication claim, and advanced ratchet state in SQLCipher.
     pub async fn decrypt_and_store_mailbox_message(
         &self,
-        peer_id: &str,
-        local_id: &str,
-        aad: &[u8],
-        sealed_payload: &[u8],
-        message_id: &str,
-        sender_id: &str,
-        recipient_id: &str,
-        conversation_id: &str,
-        timestamp: i64,
-        sequence_number: u64,
-        signature: &[u8],
-        session_key_id: &str,
+        envelope: MailboxMessageEnvelope<'_>,
     ) -> Result<(Vec<u8>, bool)> {
         self.ensure_active()?;
         let mut sessions = self.sessions.lock().await;
         self.ensure_active()?;
-        let active = match sessions.get_mut(peer_id) {
+        let active = match sessions.get_mut(envelope.peer_id) {
             Some(SessionState::Active(active)) => active,
             _ => return Err(anyhow!("Session not active")),
         };
         if active.created_at.elapsed() > SESSION_TIMEOUT {
             return Err(anyhow!("Session expired"));
         }
-        if active.session_id != session_key_id {
+        if active.session_id != envelope.session_key_id {
             return Err(anyhow!(
                 "Mailbox message session ID does not match active session"
             ));
         }
 
         let previous_state = active.ratchet.export_state()?;
-        let plaintext = match decrypt_ratchet_frame(&mut active.ratchet, aad, sealed_payload) {
-            Ok(plaintext) => plaintext,
-            Err(error) => {
-                active.ratchet = DoubleRatchet::from_state(previous_state)?;
-                return Err(error);
-            }
-        };
-        let encoded =
-            match encode_active_session_state(&self.identity.ed_private, local_id, peer_id, active)
+        let plaintext =
+            match decrypt_ratchet_frame(&mut active.ratchet, envelope.aad, envelope.sealed_payload)
             {
-                Ok(encoded) => encoded,
+                Ok(plaintext) => plaintext,
                 Err(error) => {
                     active.ratchet = DoubleRatchet::from_state(previous_state)?;
                     return Err(error);
                 }
             };
+        let encoded = match encode_active_session_state(
+            &self.identity.ed_private,
+            envelope.local_id,
+            envelope.peer_id,
+            active,
+        ) {
+            Ok(encoded) => encoded,
+            Err(error) => {
+                active.ratchet = DoubleRatchet::from_state(previous_state)?;
+                return Err(error);
+            }
+        };
         let stored = crate::db::store_received_message_envelope(
-            message_id,
-            sender_id,
-            recipient_id,
-            conversation_id,
-            timestamp,
-            sequence_number,
-            sealed_payload,
-            signature,
-            session_key_id,
+            envelope.message_id,
+            envelope.sender_id,
+            envelope.recipient_id,
+            envelope.conversation_id,
+            envelope.timestamp,
+            envelope.sequence_number,
+            envelope.sealed_payload,
+            envelope.signature,
+            envelope.session_key_id,
             &plaintext,
-            local_id,
-            peer_id,
+            envelope.local_id,
+            envelope.peer_id,
             &encoded.root_key,
             &encoded.chain_key,
             &encoded.ratchet_state,
@@ -1079,11 +1088,8 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(clippy::await_holding_lock)]
     async fn durable_restore_round_trip_and_invalid_ciphertext_do_not_mutate_state() -> Result<()> {
-        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _db_guard = crate::db::GLOBAL_DB_TEST_LOCK.lock().await;
         let db_path = std::env::temp_dir().join(format!(
             "ghost_restore_roundtrip_{}.db",
             uuid::Uuid::new_v4()

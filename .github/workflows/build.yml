@@ -46,6 +46,7 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
           components: rustfmt, clippy
           # P0-3: cache enabled for deterministic builds (remove cache:false)
 
@@ -78,16 +79,12 @@ jobs:
 
       - name: Run cargo audit
         working-directory: rust
-        run: cargo audit --locked
+        # cargo-audit reads Cargo.lock automatically; it has no --locked CLI option.
+        run: cargo audit
 
-      - name: Install cargo-deny (pinned v0.16.3)
-        run: |
-          cargo install cargo-deny --version 0.16.3 --locked
-
-      - name: Run cargo deny
-        working-directory: rust
-        run: cargo deny check
-
+      # Run the test suite before the dependency-policy gate. A missing or
+      # incomplete cargo-deny allowlist must not prevent independent tests
+      # from producing results; the policy gate remains blocking below.
       - name: Install cargo-nextest (pinned v0.9.145)
         working-directory: rust
         run: |
@@ -106,6 +103,14 @@ jobs:
           -p p2p_network
           -p ghost_telemetry
           -p ghost_sfu_relay
+
+      - name: Install cargo-deny (pinned v0.22.3)
+        run: |
+          cargo install cargo-deny --version 0.22.3 --locked
+
+      - name: Run cargo deny
+        working-directory: rust
+        run: cargo deny check
 
   mlkem-acvp-cross-platform:
     name: ML-KEM-768 FIPS 203 ACVP (${{ matrix.arch }})
@@ -129,6 +134,7 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
 
       - name: Verify native runner architecture
         env:
@@ -159,6 +165,7 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
           # P0-3: cache enabled
 
       - name: Cache Cargo dependencies
@@ -180,6 +187,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: 'stable'
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -226,21 +234,29 @@ jobs:
 
   webrtc-integration-test:
     name: WebRTC Media Integration (Android Emulator)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
 
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Get Flutter dependencies
@@ -258,50 +274,13 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
+          # API 35 x86_64 images translate the ARM64 ABI used by this integration build.
           arch: x86_64
           profile: pixel_6
           target: google_apis
-          emulator-options: -no-window -no-boot-anim -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -no-snapshot-load -no-snapshot-save -no-boot-anim -gpu swiftshader_indirect -camera-back emulated -camera-front emulated
           disable-animations: true
-          script: |
-            SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-            if [ -z "$SDK_ROOT" ] || [ -z "$FLUTTER_ROOT" ]; then
-              echo "::error::Android SDK or Flutter SDK path is unavailable."
-              exit 1
-            fi
-            yes | sdkmanager --install \
-              "platforms;android-37.2" \
-              "build-tools;37.0.0" \
-              "ndk;28.2.13676358" || \
-              yes | sdkmanager --install \
-                "platforms;android-37" \
-                "build-tools;37.0.0" \
-                "ndk;28.2.13676358"
-            if [ -d "$SDK_ROOT/platforms/android-37.2" ] && \
-              [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
-              ln -s "$SDK_ROOT/platforms/android-37.2" "$SDK_ROOT/platforms/android-37"
-            fi
-            export ANDROID_NDK_HOME="$SDK_ROOT/ndk/28.2.13676358"
-            if [ ! -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android24-clang" ]; then
-              echo "::error::Android NDK 28.2.13676358 toolchain is missing."
-              exit 1
-            fi
-            export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
-            {
-              echo "sdk.dir=$SDK_ROOT"
-              echo "flutter.sdk=$FLUTTER_ROOT"
-            } > android/local.properties
-            rustup target add x86_64-linux-android
-            cargo install cargo-ndk --version 3.3.0 --locked
-            cd rust
-            cargo ndk -t x86_64 -o ../android/app/src/main/jniLibs build --release
-            cd ..
-            flutter build apk --debug
-            adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
-            adb shell pm grant com.ghost.ghost_sovereign android.permission.CAMERA
-            adb shell pm grant com.ghost.ghost_sovereign android.permission.RECORD_AUDIO
-            flutter test integration_test/webrtc_call_test.dart
-
+          script: bash .github/scripts/android-webrtc-integration.sh
   desktop-build:
     name: Desktop Build (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
@@ -330,21 +309,27 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libsecret-1-dev libsecret-1-0
 
       - name: Setup Rust toolchain (stable)
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
 
       - name: Build Rust native cdylib
         working-directory: rust
         run: cargo build --locked --release --lib
 
+      - name: Install unzip for Flutter SDK setup
+        if: matrix.platform == 'windows'
+        run: choco install unzip -y --no-progress
+
       - name: Setup Flutter SDK (stable)
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Create selected Flutter desktop runner
@@ -362,6 +347,12 @@ jobs:
           flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
 
       - name: Build unsigned, feature-gated desktop bundle
+        # Firebase's extracted CMake project still declares a pre-3.5 minimum.
+        # Scope the compatibility policy to Windows' CMake 4.x build only.
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: ${{ matrix.platform == 'windows' && '3.5' || '' }}
+          # MSVC 14.51 hard-errors on the deprecated /await header in local_auth_windows 1.0.11.
+          CL: ${{ matrix.platform == 'windows' && '/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS' || '' }}
         run: flutter build ${{ matrix.platform }} --release --dart-define=GHOST_DESKTOP_ENABLED=true
 
       - name: Package Rust cdylib beside desktop bundle
@@ -506,32 +497,48 @@ jobs:
 
       - name: Install Android SDK platform 37 and build-tools
         run: |
-          echo "Installing Android 37 platform and modern build-tools..."
-          # The SDK repository publishes API 37 as minor-versioned platforms
-          # (android-37.x); plain "platforms;android-37" no longer resolves.
+          echo "Installing Android API 37.0 platform and build-tools..."
           SDKROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          yes | sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358" || yes | sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358"
-          # Fallback for environments where sdkmanager is not on PATH
-          if command -v sdkmanager >/dev/null 2>&1; then
-            echo "sdkmanager install attempted"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$SDKROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager not found at $SDKMANAGER."
+            exit 1
+          fi
+
+          # sdkmanager closes stdin after accepting licenses; preserve its exit status.
+          set +o pipefail
+          if yes | "$SDKMANAGER" --install \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "build-tools;37.0.0" \
+            "ndk;28.2.13676358"; then
+            sdkmanager_status=0
           else
-            if [ -f "/usr/local/lib/android/cmdline-tools/latest/bin/sdkmanager" ]; then
-              yes | "$SDKROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.0.0" "build-tools;37.0.0" "ndk;28.2.13676358"
-            fi
+            sdkmanager_status=$?
           fi
-          # AGP resolves compileSdk 37 from platforms/android-37 — symlink the
-          # minor-versioned dir when only android-37.x was published.
-          if [ -d "$SDKROOT/platforms/android-37.2" ] && [ ! -e "$SDKROOT/platforms/android-37" ]; then
-            ln -s "$SDKROOT/platforms/android-37.2" "$SDKROOT/platforms/android-37"
-            echo "Symlinked platforms/android-37 -> android-37.2"
+          set -o pipefail
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
           fi
-          sdkmanager --list | grep -E "platforms;android-37|build-tools;3[67]" || true
-          echo "$SDKROOT/platforms/android-37" > /dev/null
+
+          # AGP resolves compileSdk 37 through platforms/android-37.
+          if [ -d "$SDKROOT/platforms/android-37.0" ] && [ ! -e "$SDKROOT/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDKROOT/platforms/android-37"
+          fi
+          if [ ! -d "$SDKROOT/platforms/android-37" ]; then
+            echo "::error::Android API 37.0 SDK Platform is missing."
+            exit 1
+          fi
+          "$SDKMANAGER" --list | grep -E "platforms;android-37|build-tools;3[67]" || true
 
       - name: Setup Rust toolchain (stable) with Android targets
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
           target: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
           # P0-3: cache enabled
 
@@ -559,6 +566,7 @@ jobs:
         run: cargo install cargo-ndk --version 3.3.0 --locked --force
 
       - name: Install Android Rust targets (explicit)
+        working-directory: rust
         run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
 
       - name: Add Android NDK linkers to PATH
@@ -570,6 +578,7 @@ jobs:
             exit 1
           fi
           echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
           echo "$TOOLCHAIN" >> "$GITHUB_PATH"
 
       - name: Build Rust library for Android ABIs
@@ -603,6 +612,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: 'stable'
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Finalize Android local.properties
@@ -814,6 +824,7 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659
         with:
           toolchain: stable
+          cache: false
           target: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
 
       - name: Cache Cargo dependencies
@@ -828,6 +839,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: 'stable'
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Cache Flutter pub dependencies
@@ -916,6 +928,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: 'stable'
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Cache Flutter pub dependencies

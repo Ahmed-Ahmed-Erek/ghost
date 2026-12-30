@@ -68,7 +68,7 @@ class CallIncomingScreen extends ConsumerWidget {
                     onTap: () async {
                       await ref.read(callProvider.notifier).answerCall(true);
                       if (context.mounted) {
-                        Navigator.of(context).pushReplacement(
+                        await Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
                             builder: (_) => CallScreen(
                               peerId: peerId,
