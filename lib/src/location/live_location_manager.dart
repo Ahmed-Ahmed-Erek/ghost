@@ -31,6 +31,13 @@ class LiveLocationManager {
 
   Future<void> start() async {
     if (isSharing) return;
+    if (duration <= Duration.zero || duration > const Duration(hours: 24)) {
+      throw ArgumentError.value(
+        duration,
+        'duration',
+        'Must be greater than zero and no more than 24 hours',
+      );
+    }
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('Location services are disabled');
     }
@@ -44,11 +51,21 @@ class LiveLocationManager {
     }
     _expiresAt = DateTime.now().add(duration);
     _stopped = false;
-    await _sendUpdate();
+    try {
+      await _sendUpdate();
+    } catch (_) {
+      _stopped = true;
+      _expiresAt = null;
+      _timer?.cancel();
+      _timer = null;
+      rethrow;
+    }
+    if (!isSharing) return;
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       unawaited(_sendUpdate().catchError((Object error, StackTrace stackTrace) {
         _stopped = true;
         _timer?.cancel();
+        _timer = null;
         FlutterError.reportError(
           FlutterErrorDetails(
             exception: error,
