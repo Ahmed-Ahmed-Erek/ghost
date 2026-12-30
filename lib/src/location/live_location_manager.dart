@@ -23,6 +23,8 @@ class LiveLocationManager {
   Timer? _timer;
   DateTime? _expiresAt;
   int _sequence = 0;
+  int _startGeneration = 0;
+  bool _starting = false;
   bool _sending = false;
   bool _stopped = true;
 
@@ -30,7 +32,7 @@ class LiveLocationManager {
   DateTime? get expiresAt => _expiresAt;
 
   Future<void> start() async {
-    if (isSharing) return;
+    if (isSharing || _starting) return;
     if (duration <= Duration.zero || duration > const Duration(hours: 24)) {
       throw ArgumentError.value(
         duration,
@@ -38,44 +40,56 @@ class LiveLocationManager {
         'Must be greater than zero and no more than 24 hours',
       );
     }
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw StateError('Location services are disabled');
-    }
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      throw StateError('Location permission was not granted');
-    }
-    _expiresAt = DateTime.now().add(duration);
-    _stopped = false;
+
+    final generation = ++_startGeneration;
+    _starting = true;
     try {
-      await _sendUpdate();
-    } catch (_) {
-      _stopped = true;
-      _expiresAt = null;
-      _timer?.cancel();
-      _timer = null;
-      rethrow;
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw StateError('Location services are disabled');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw StateError('Location permission was not granted');
+      }
+      if (generation != _startGeneration) return;
+
+      _expiresAt = DateTime.now().add(duration);
+      _stopped = false;
+      try {
+        await _sendUpdate();
+      } catch (_) {
+        if (generation == _startGeneration) {
+          _stopped = true;
+          _expiresAt = null;
+          _timer?.cancel();
+          _timer = null;
+        }
+        rethrow;
+      }
+      if (generation != _startGeneration || !isSharing) return;
+
+      _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+        unawaited(_sendUpdate().catchError((Object error, StackTrace stackTrace) {
+          _stopped = true;
+          _timer?.cancel();
+          _timer = null;
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stackTrace,
+              library: 'live location',
+              context: ErrorDescription('while sending a live-location update'),
+            ),
+          );
+        }));
+      });
+    } finally {
+      if (generation == _startGeneration) _starting = false;
     }
-    if (!isSharing) return;
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      unawaited(_sendUpdate().catchError((Object error, StackTrace stackTrace) {
-        _stopped = true;
-        _timer?.cancel();
-        _timer = null;
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stackTrace,
-            library: 'live location',
-            context: ErrorDescription('while sending a live-location update'),
-          ),
-        );
-      }));
-    });
   }
 
   Future<void> _sendUpdate() async {
@@ -115,6 +129,8 @@ class LiveLocationManager {
   }
 
   Future<void> stop() async {
+    _startGeneration++;
+    _starting = false;
     _stopped = true;
     _timer?.cancel();
     _timer = null;
