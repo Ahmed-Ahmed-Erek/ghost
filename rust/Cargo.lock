@@ -3045,12 +3045,12 @@ dependencies = [
  "libp2p-allow-block-list",
  "libp2p-autonat",
  "libp2p-connection-limits",
- "libp2p-core 0.44.0",
+ "libp2p-core",
  "libp2p-dcutr",
  "libp2p-dns",
  "libp2p-gossipsub",
  "libp2p-identify",
- "libp2p-identity 0.3.0",
+ "libp2p-identity",
  "libp2p-kad",
  "libp2p-mdns",
  "libp2p-metrics",
@@ -3061,9 +3061,9 @@ dependencies = [
  "libp2p-tcp",
  "libp2p-upnp",
  "libp2p-yamux",
- "multiaddr 0.19.0",
+ "multiaddr",
  "pin-project",
- "rw-stream-sink 0.5.0",
+ "rw-stream-sink",
  "thiserror 2.0.20",
 ]
 
@@ -3073,8 +3073,8 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3074eaa93c889a9f56e5e4ecbbb8a5213652b22af0a1d880504345f2bd8768c4"
 dependencies = [
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
 ]
 
@@ -3089,8 +3089,8 @@ dependencies = [
  "futures",
  "futures-bounded",
  "futures-timer",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-request-response",
  "libp2p-swarm",
  "prost",
@@ -3108,34 +3108,9 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "11b98b22c89fc70113a8988db523b0715e299c804e08da7eb20b8440b8249833"
 dependencies = [
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
-]
-
-[[package]]
-name = "libp2p-core"
-version = "0.43.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "249128cd37a2199aff30a7675dffa51caf073b51aa612d2f544b19932b9aebca"
-dependencies = [
- "either",
- "fnv",
- "futures",
- "futures-timer",
- "libp2p-identity 0.2.14",
- "multiaddr 0.18.2",
- "multihash",
- "multistream-select 0.13.0",
- "parking_lot",
- "pin-project",
- "quick-protobuf",
- "rand 0.8.8",
- "rw-stream-sink 0.4.0",
- "thiserror 2.0.20",
- "tracing",
- "unsigned-varint 0.8.0",
- "web-time",
 ]
 
 [[package]]
@@ -3148,18 +3123,18 @@ dependencies = [
  "fnv",
  "futures",
  "futures-timer",
- "libp2p-identity 0.3.0",
- "multiaddr 0.19.0",
+ "libp2p-identity",
+ "multiaddr",
  "multihash",
- "multistream-select 0.14.0",
+ "multistream-select",
  "parking_lot",
  "pin-project",
  "prost",
  "rand 0.10.2",
- "rw-stream-sink 0.5.0",
+ "rw-stream-sink",
  "thiserror 2.0.20",
  "tracing",
- "unsigned-varint 0.8.0",
+ "unsigned-varint",
  "web-time",
 ]
 
@@ -3175,8 +3150,8 @@ dependencies = [
  "futures-bounded",
  "futures-timer",
  "hashlink",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "prost",
  "prost-codec",
@@ -3193,8 +3168,8 @@ checksum = "18694695e98ff9ce26ee245fdede7cd0b4186cb793b25da3258d9c053400a291"
 dependencies = [
  "futures",
  "hickory-resolver",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "parking_lot",
  "smallvec 1.15.2",
  "tracing",
@@ -3218,8 +3193,8 @@ dependencies = [
  "getrandom 0.4.3",
  "hashlink",
  "hex_fmt",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "prost",
  "prost-codec",
@@ -3241,31 +3216,14 @@ dependencies = [
  "futures",
  "futures-bounded",
  "futures-timer",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "prost",
  "prost-codec",
  "smallvec 1.15.2",
  "thiserror 2.0.20",
  "tracing",
-]
-
-[[package]]
-name = "libp2p-identity"
-version = "0.2.14"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9525f3831544f7ae497bde79adf114ef127b0fbbb97edbbf692a80408636421c"
-dependencies = [
- "bs58",
- "ed25519-dalek 2.2.0",
- "hkdf 0.12.4",
- "multihash",
- "prost",
- "sha2 0.10.9",
- "thiserror 2.0.20",
- "tracing",
- "zeroize",
 ]
 
 [[package]]
@@ -3299,8 +3257,8 @@ dependencies = [
  "futures",
  "futures-bounded",
  "futures-timer",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "prost",
  "prost-codec",
@@ -3322,8 +3280,8 @@ dependencies = [
  "futures",
  "hickory-proto",
  "if-watch",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "rand 0.10.2",
  "smallvec 1.15.2",
@@ -3339,11 +3297,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3106bb2e4116c9cfa6b87ece6632d9582606fe923aabde27a42a001f3061ff82"
 dependencies = [
  "futures",
- "libp2p-core 0.44.0",
+ "libp2p-core",
  "libp2p-dcutr",
  "libp2p-gossipsub",
  "libp2p-identify",
- "libp2p-identity 0.3.0",
+ "libp2p-identity",
  "libp2p-kad",
  "libp2p-relay",
  "libp2p-swarm",
@@ -3354,21 +3312,21 @@ dependencies = [
 
 [[package]]
 name = "libp2p-mplex"
-version = "0.43.1"
+version = "0.44.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95a4019ba30c4e42b776113e9778071691fe3f34bf23b6b3bf0dfcf29d801f3d"
+checksum = "8df0800d85068bbb1c18b2f3135f4d1b36056e2acc4ea5722128ffb7f471736d"
 dependencies = [
  "asynchronous-codec",
  "bytes",
  "futures",
- "libp2p-core 0.43.2",
- "libp2p-identity 0.2.14",
+ "libp2p-core",
+ "libp2p-identity",
  "nohash-hasher",
  "parking_lot",
- "rand 0.8.8",
+ "rand 0.10.2",
  "smallvec 1.15.2",
  "tracing",
- "unsigned-varint 0.8.0",
+ "unsigned-varint",
 ]
 
 [[package]]
@@ -3381,9 +3339,9 @@ dependencies = [
  "bytes",
  "futures",
  "getrandom 0.3.4",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
- "multiaddr 0.19.0",
+ "libp2p-core",
+ "libp2p-identity",
+ "multiaddr",
  "multihash",
  "prost",
  "rand 0.10.2",
@@ -3404,8 +3362,8 @@ dependencies = [
  "futures",
  "futures-timer",
  "if-watch",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-tls",
  "quinn",
  "quinn-proto",
@@ -3429,8 +3387,8 @@ dependencies = [
  "futures",
  "futures-bounded",
  "futures-timer",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "prost",
  "prost-codec",
@@ -3449,8 +3407,8 @@ checksum = "ca1d1f3a4d7b7080eb959098f276f57ecbc3102f7d3d46f109ccdaa00d2842d9"
 dependencies = [
  "futures",
  "futures-bounded",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm",
  "rand 0.10.2",
  "smallvec 1.15.2",
@@ -3469,10 +3427,10 @@ dependencies = [
  "futures-timer",
  "getrandom 0.4.3",
  "hashlink",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "libp2p-swarm-derive",
- "multistream-select 0.14.0",
+ "multistream-select",
  "rand 0.10.2",
  "smallvec 1.15.2",
  "tokio",
@@ -3502,7 +3460,7 @@ dependencies = [
  "futures-timer",
  "if-watch",
  "libc",
- "libp2p-core 0.44.0",
+ "libp2p-core",
  "socket2",
  "tokio",
  "tracing",
@@ -3516,8 +3474,8 @@ checksum = "01dc85ad2bbc3506502f430a00dd913ec87f31e1894291cb9b923168babb6485"
 dependencies = [
  "futures",
  "futures-rustls",
- "libp2p-core 0.44.0",
- "libp2p-identity 0.3.0",
+ "libp2p-core",
+ "libp2p-identity",
  "rcgen",
  "ring",
  "rustls",
@@ -3536,7 +3494,7 @@ dependencies = [
  "futures",
  "futures-timer",
  "igd-next",
- "libp2p-core 0.44.0",
+ "libp2p-core",
  "libp2p-swarm",
  "tokio",
  "tracing",
@@ -3549,7 +3507,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "308e4033fd1ac9312c827405d3bf568ae335a7d8248071dc7c75c8c0b64977f9"
 dependencies = [
  "futures",
- "libp2p-core 0.44.0",
+ "libp2p-core",
  "thiserror 2.0.20",
  "tracing",
  "yamux",
@@ -3742,25 +3700,6 @@ dependencies = [
 
 [[package]]
 name = "multiaddr"
-version = "0.18.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe6351f60b488e04c1d21bc69e56b89cb3f5e8f5d22557d6e8031bdfd79b6961"
-dependencies = [
- "arrayref",
- "byteorder",
- "data-encoding",
- "libp2p-identity 0.2.14",
- "multibase",
- "multihash",
- "percent-encoding",
- "serde",
- "static_assertions",
- "unsigned-varint 0.8.0",
- "url",
-]
-
-[[package]]
-name = "multiaddr"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d96879ec0057cf5f99543c5333f6818c1473081684ae7ad55da21b6ea65ba214"
@@ -3769,13 +3708,13 @@ dependencies = [
  "byteorder",
  "bytes",
  "data-encoding",
- "libp2p-identity 0.3.0",
+ "libp2p-identity",
  "multibase",
  "multihash",
  "percent-encoding",
  "serde",
  "static_assertions",
- "unsigned-varint 0.8.0",
+ "unsigned-varint",
  "url",
 ]
 
@@ -3798,21 +3737,7 @@ version = "0.19.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "577c63b00ad74d57e8c9aa870b5fccebf2fd64a308a5aee9f1bb88e4aea19447"
 dependencies = [
- "unsigned-varint 0.8.0",
-]
-
-[[package]]
-name = "multistream-select"
-version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea0df8e5eec2298a62b326ee4f0d7fe1a6b90a09dfcf9df37b38f947a8c42f19"
-dependencies = [
- "bytes",
- "futures",
- "log",
- "pin-project",
- "smallvec 1.15.2",
- "unsigned-varint 0.7.2",
+ "unsigned-varint",
 ]
 
 [[package]]
@@ -3826,7 +3751,7 @@ dependencies = [
  "pin-project",
  "smallvec 1.15.2",
  "tracing",
- "unsigned-varint 0.8.0",
+ "unsigned-varint",
 ]
 
 [[package]]
@@ -4578,7 +4503,7 @@ dependencies = [
  "bytes",
  "prost",
  "thiserror 2.0.20",
- "unsigned-varint 0.8.0",
+ "unsigned-varint",
 ]
 
 [[package]]
@@ -4592,15 +4517,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "quick-protobuf"
-version = "0.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d6da84cc204722a989e01ba2f6e1e276e190f22263d0cb6ce8526fcdb0d2e1f"
-dependencies = [
- "byteorder",
 ]
 
 [[package]]
@@ -5078,17 +4994,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "rw-stream-sink"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8c9026ff5d2f23da5e45bbc283f156383001bfb09c4e44256d02c1a685fe9a1"
-dependencies = [
- "futures",
- "pin-project",
- "static_assertions",
-]
 
 [[package]]
 name = "rw-stream-sink"
@@ -5629,7 +5534,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -6032,12 +5937,6 @@ dependencies = [
  "crypto-common 0.2.2",
  "ctutils",
 ]
-
-[[package]]
-name = "unsigned-varint"
-version = "0.7.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6889a77d49f1f013504cec6bf97a2c730394adedaeb1deb5ea08949a50541105"
 
 [[package]]
 name = "unsigned-varint"
