@@ -501,7 +501,7 @@ pub fn store_received_message_envelope(
         "message_id": message_id,
         "sender_id": sender_id,
         "recipient_id": recipient_id,
-        "conversation_id": sender_id,
+        "conversation_id": local_conversation_id,
         "timestamp": timestamp,
         "plaintext": general_purpose::STANDARD.encode(decrypted_content),
     })
@@ -8816,7 +8816,7 @@ mod tests {
             Some(message_id.as_str())
         );
         assert_eq!(outbox_delivery["sender_id"].as_str(), Some("sender"));
-        assert_eq!(outbox_delivery["conversation_id"].as_str(), Some("sender"));
+        assert_eq!(outbox_delivery["conversation_id"].as_str(), Some("conv_sender"));
         assert_eq!(outbox_delivery["recipient_id"].as_str(), Some("recipient"));
         assert_eq!(outbox_delivery["timestamp"].as_i64(), Some(1));
         assert_eq!(
