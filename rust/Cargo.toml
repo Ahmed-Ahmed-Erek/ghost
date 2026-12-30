@@ -75,7 +75,7 @@ x25519-dalek = { version = "2.0", features = ["static_secrets"] }
 
 # ─── قاعدة البيانات (Database) ────────────────────────────
 hex = "0.4"
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 # Keep the app and vendored OpenMLS provider on one rusqlite/libsqlite3-sys version.
 # rusqlite 0.42 bundles the patched SQLCipher 4.20.0 source.
