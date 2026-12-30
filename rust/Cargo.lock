@@ -4056,6 +4056,7 @@ dependencies = [
  "libcrux-sha2 0.0.9",
  "libcrux-traits 0.0.9",
  "openmls_memory_storage",
+ "openmls_rust_crypto",
  "openmls_traits",
  "rand 0.10.2",
  "tls_codec",
