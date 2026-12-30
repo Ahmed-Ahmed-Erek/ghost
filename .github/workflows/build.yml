@@ -82,14 +82,9 @@ jobs:
         # cargo-audit reads Cargo.lock automatically; it has no --locked CLI option.
         run: cargo audit
 
-      - name: Install cargo-deny (pinned v0.22.3)
-        run: |
-          cargo install cargo-deny --version 0.22.3 --locked
-
-      - name: Run cargo deny
-        working-directory: rust
-        run: cargo deny check
-
+      # Run the test suite before the dependency-policy gate. A missing or
+      # incomplete cargo-deny allowlist must not prevent independent tests
+      # from producing results; the policy gate remains blocking below.
       - name: Install cargo-nextest (pinned v0.9.145)
         working-directory: rust
         run: |
@@ -108,6 +103,14 @@ jobs:
           -p p2p_network
           -p ghost_telemetry
           -p ghost_sfu_relay
+
+      - name: Install cargo-deny (pinned v0.22.3)
+        run: |
+          cargo install cargo-deny --version 0.22.3 --locked
+
+      - name: Run cargo deny
+        working-directory: rust
+        run: cargo deny check
 
   mlkem-acvp-cross-platform:
     name: ML-KEM-768 FIPS 203 ACVP (${{ matrix.arch }})
