@@ -30,7 +30,7 @@ jobs:
           toolchain: nightly
           cache: false
       - name: Cache cargo-fuzz binary
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-fuzz
           key: cargo-fuzz-nightly-${{ runner.os }}
