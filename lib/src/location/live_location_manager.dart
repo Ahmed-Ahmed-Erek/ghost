@@ -60,7 +60,7 @@ class LiveLocationManager {
       _expiresAt = DateTime.now().add(duration);
       _stopped = false;
       try {
-        await _sendUpdate();
+        await _sendUpdate(generation);
       } catch (_) {
         if (generation == _startGeneration) {
           _stopped = true;
@@ -73,7 +73,11 @@ class LiveLocationManager {
       if (generation != _startGeneration || !isSharing) return;
 
       _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-        unawaited(_sendUpdate().catchError((Object error, StackTrace stackTrace) {
+        unawaited(_sendUpdate(generation).catchError((
+          Object error,
+          StackTrace stackTrace,
+        ) {
+          if (generation != _startGeneration) return;
           _stopped = true;
           _timer?.cancel();
           _timer = null;
@@ -92,8 +96,8 @@ class LiveLocationManager {
     }
   }
 
-  Future<void> _sendUpdate() async {
-    if (_stopped || _sending) return;
+  Future<void> _sendUpdate(int generation) async {
+    if (_stopped || generation != _startGeneration || _sending) return;
     final expiresAt = _expiresAt;
     if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) {
       await stop();
@@ -107,7 +111,9 @@ class LiveLocationManager {
           timeLimit: Duration(seconds: 20),
         ),
       );
-      if (_stopped) return;
+      // stop() invalidates the generation while GPS lookup is pending. Do
+      // not publish a location update from a revoked sharing session.
+      if (_stopped || generation != _startGeneration) return;
       final remainingDuration = expiresAt.difference(DateTime.now());
       if (remainingDuration <= Duration.zero) {
         await stop();
