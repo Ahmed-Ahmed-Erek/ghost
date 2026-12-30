@@ -5,7 +5,7 @@ use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
 
 #[derive(Default)]
-pub struct JsonCodec;
+pub struct JsonCodec {}
 
 impl Codec for JsonCodec {
     type Error = serde_json::Error;
