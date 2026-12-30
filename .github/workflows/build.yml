@@ -191,7 +191,7 @@ jobs:
           cache: true
 
       - name: Cache Flutter pub dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
@@ -205,7 +205,7 @@ jobs:
         run: flutter gen-l10n
 
       - name: Cache Flutter Rust Bridge code generator
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/flutter_rust_bridge_codegen
           key: frb-${{ runner.os }}-2.13.0
@@ -556,7 +556,7 @@ jobs:
 
       - name: Cache cargo-ndk binary
         id: cargo-ndk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-ndk
           key: cargo-ndk-3.3.0-${{ runner.os }}
@@ -627,7 +627,7 @@ jobs:
           } > android/local.properties
 
       - name: Cache Flutter pub dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
@@ -843,7 +843,7 @@ jobs:
           cache: true
 
       - name: Cache Flutter pub dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
@@ -932,7 +932,7 @@ jobs:
           cache: true
 
       - name: Cache Flutter pub dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
