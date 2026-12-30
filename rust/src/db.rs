@@ -451,15 +451,12 @@ pub fn store_received_message_envelope(
     }
 
     let now = chrono::Utc::now().timestamp_millis();
-    let peer_id = if !recipient_id.trim().is_empty() {
-        recipient_id
-    } else {
-        sender_id
-    };
+    // This helper stores an incoming message: recipient_id is the local user,
+    // while sender_id is the remote peer that owns this conversation.
     tx.execute(
         "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at)
          VALUES (?1, ?2, ?3)",
-        params![conversation_id, peer_id, now],
+        params![conversation_id, sender_id, now],
     )
     .map_err(|e| e.to_string())?;
     tx.execute(
