@@ -8,7 +8,7 @@ import '../../services/rust_service.dart';
 
 class LiveLocationManager {
   LiveLocationManager({
-    required RustService rustService,
+    required RustService rustService, // ignore: prefer_initializing_formals
     required this.peerId,
     required this.conversationId,
     this.duration = const Duration(minutes: 15),
