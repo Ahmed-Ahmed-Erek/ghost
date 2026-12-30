@@ -8,13 +8,13 @@ import '../../services/rust_service.dart';
 
 class LiveLocationManager {
   LiveLocationManager({
-    required RustService rustService, // ignore: prefer_initializing_formals
+    required this.rustService,
     required this.peerId,
     required this.conversationId,
     this.duration = const Duration(minutes: 15),
-  }) : _rustService = rustService;
+  });
 
-  final RustService _rustService;
+  final RustService rustService;
   final String peerId;
   final String conversationId;
   final Duration duration;
@@ -120,7 +120,7 @@ class LiveLocationManager {
         return;
       }
       position.value = current;
-      await _rustService.sendLiveLocationUpdate(
+      await rustService.sendLiveLocationUpdate(
         peerId: peerId,
         conversationId: conversationId,
         liveLocationId: _liveLocationId,
