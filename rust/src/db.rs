@@ -8058,6 +8058,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn received_message_conversation_uses_remote_sender_as_peer() {
+        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
+        let directory = tempfile::tempdir().unwrap();
+        test_init_db(
+            directory
+                .path()
+                .join("received-conversation-peer.db")
+                .to_string_lossy()
+                .to_string(),
+        );
+
+        let suffix = uuid::Uuid::new_v4().to_string();
+        let message_id = format!("message-{suffix}");
+        let conversation_id = format!("conv-{suffix}");
+        let sender_id = format!("remote-peer-{suffix}");
+        let recipient_id = format!("local-user-{suffix}");
+        let session_key_id = format!("session-{suffix}");
+        let encrypted_payload = [0x11; 64];
+        let signature = [0x22; 64];
+        let root_key = [0x33; 64];
+        let chain_key = [0x44; 64];
+        let ratchet_state = [0x55; 64];
+
+        assert!(store_received_message_envelope(
+            &message_id,
+            &sender_id,
+            &recipient_id,
+            &conversation_id,
+            chrono::Utc::now().timestamp_millis(),
+            0,
+            &encrypted_payload,
+            &signature,
+            &session_key_id,
+            b"test plaintext",
+            &recipient_id,
+            &sender_id,
+            &root_key,
+            &chain_key,
+            &ratchet_state,
+        )
+        .unwrap());
+
+        let database = DB.get().unwrap();
+        let connection = database.lock().unwrap();
+        let stored_peer_id: String = connection
+            .query_row(
+                "SELECT peer_id FROM conversations WHERE conversation_id = ?1",
+                [&conversation_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_peer_id, sender_id);
+    }
+
+    #[test]
     fn device_pairing_claim_is_persistent_and_expires() {
         let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
