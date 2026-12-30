@@ -431,6 +431,15 @@ pub fn store_received_message_envelope(
 ) -> Result<bool, String> {
     let sequence_number = i64::try_from(sequence_number)
         .map_err(|_| "Message sequence exceeds SQLite INTEGER range".to_string())?;
+    if sender_id.trim().is_empty()
+        || recipient_id.trim().is_empty()
+        || conversation_id.trim().is_empty()
+    {
+        return Err("Incoming message identifiers must not be empty".to_string());
+    }
+    // The authenticated wire conversation ID is sender-local (conv_<recipient>).
+    // Persist this message under the receiver's local view, conv_<sender>.
+    let local_conversation_id = format!("conv_{sender_id}");
     let conn = DB
         .get()
         .ok_or_else(|| r#"Database not initialized "#.to_string())?;
@@ -451,12 +460,12 @@ pub fn store_received_message_envelope(
     }
 
     let now = chrono::Utc::now().timestamp_millis();
-    // This helper stores an incoming message: recipient_id is the local user,
-    // while sender_id is the remote peer that owns this conversation.
+    // recipient_id is local; sender_id is the remote peer. Keep each
+    // sender in a distinct receiver-local conversation.
     tx.execute(
         "INSERT OR IGNORE INTO conversations (conversation_id, peer_id, updated_at)
          VALUES (?1, ?2, ?3)",
-        params![conversation_id, sender_id, now],
+        params![&local_conversation_id, sender_id, now],
     )
     .map_err(|e| e.to_string())?;
     tx.execute(
@@ -468,7 +477,7 @@ pub fn store_received_message_envelope(
             message_id,
             sender_id,
             recipient_id,
-            conversation_id,
+            &local_conversation_id,
             timestamp,
             sequence_number,
             encrypted_payload,
@@ -490,6 +499,10 @@ pub fn store_received_message_envelope(
     let delivery = serde_json::json!({
         "type": "mailbox_delivery",
         "message_id": message_id,
+        "sender_id": sender_id,
+        "recipient_id": recipient_id,
+        "conversation_id": sender_id,
+        "timestamp": timestamp,
         "plaintext": general_purpose::STANDARD.encode(decrypted_content),
     })
     .to_string();
@@ -8058,61 +8071,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn received_message_conversation_uses_remote_sender_as_peer() {
-        let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
-        let directory = tempfile::tempdir().unwrap();
-        test_init_db(
-            directory
-                .path()
-                .join("received-conversation-peer.db")
-                .to_string_lossy()
-                .to_string(),
-        );
-
-        let suffix = uuid::Uuid::new_v4().to_string();
-        let message_id = format!("message-{suffix}");
-        let conversation_id = format!("conv-{suffix}");
-        let sender_id = format!("remote-peer-{suffix}");
-        let recipient_id = format!("local-user-{suffix}");
-        let session_key_id = format!("session-{suffix}");
-        let encrypted_payload = [0x11; 64];
-        let signature = [0x22; 64];
-        let root_key = [0x33; 64];
-        let chain_key = [0x44; 64];
-        let ratchet_state = [0x55; 64];
-
-        assert!(store_received_message_envelope(
-            &message_id,
-            &sender_id,
-            &recipient_id,
-            &conversation_id,
-            chrono::Utc::now().timestamp_millis(),
-            0,
-            &encrypted_payload,
-            &signature,
-            &session_key_id,
-            b"test plaintext",
-            &recipient_id,
-            &sender_id,
-            &root_key,
-            &chain_key,
-            &ratchet_state,
-        )
-        .unwrap());
-
-        let database = DB.get().unwrap();
-        let connection = database.lock().unwrap();
-        let stored_peer_id: String = connection
-            .query_row(
-                "SELECT peer_id FROM conversations WHERE conversation_id = ?1",
-                [&conversation_id],
-                |row| row.get(0),
-            )
-            .unwrap();
-        assert_eq!(stored_peer_id, sender_id);
-    }
-
-    #[test]
     fn device_pairing_claim_is_persistent_and_expires() {
         let _guard = GLOBAL_DB_TEST_LOCK.blocking_lock();
         let directory = tempfile::tempdir().unwrap();
@@ -8827,6 +8785,23 @@ mod tests {
             )
             .unwrap();
         assert_eq!(stored_content, b"verified-plaintext");
+        let local_conversation_id = "conv_sender";
+        let stored_peer_id: String = conn
+            .query_row(
+                "SELECT peer_id FROM conversations WHERE conversation_id = ?1",
+                [local_conversation_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_peer_id, "sender");
+        let stored_conversation_id: String = conn
+            .query_row(
+                "SELECT conversation_id FROM message_envelopes WHERE message_id = ?1",
+                [&message_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored_conversation_id, local_conversation_id);
         let outbox_delivery: String = conn
             .query_row(
                 "SELECT message FROM dart_outbox_spool WHERE dedup_key = ?1",
@@ -8840,6 +8815,10 @@ mod tests {
             outbox_delivery["message_id"].as_str(),
             Some(message_id.as_str())
         );
+        assert_eq!(outbox_delivery["sender_id"].as_str(), Some("sender"));
+        assert_eq!(outbox_delivery["conversation_id"].as_str(), Some("sender"));
+        assert_eq!(outbox_delivery["recipient_id"].as_str(), Some("recipient"));
+        assert_eq!(outbox_delivery["timestamp"].as_i64(), Some(1));
         assert_eq!(
             outbox_delivery["plaintext"].as_str(),
             Some(
