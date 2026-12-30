@@ -82,9 +82,9 @@ jobs:
         # cargo-audit reads Cargo.lock automatically; it has no --locked CLI option.
         run: cargo audit
 
-      - name: Install cargo-deny (pinned v0.16.3)
+      - name: Install cargo-deny (pinned v0.22.3)
         run: |
-          cargo install cargo-deny --version 0.16.3 --locked
+          cargo install cargo-deny --version 0.22.3 --locked
 
       - name: Run cargo deny
         working-directory: rust
