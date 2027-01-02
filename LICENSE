@@ -43,7 +43,7 @@ third-party component or asset.
 
 “Official Distribution Channel” means only the official Releases page of
 the GHOST GitHub repository at:
-https://github.com/ma12222333333-ctrl/ghost
+https://github.com/Ahmed-Ahmed-Erek/ghost
 and only for executable builds expressly published there by the verified
 Rights Holder. The repository source tree is not itself an executable
 release channel.
@@ -247,10 +247,14 @@ Rights Holder owns or controls the applicable rights and has legal authority
 to grant them, any approval or representation required by applicable law has
 been secured, the end user is presented with the terms before use and validly
 accepts them, and the relevant restrictions are permitted by mandatory law.
-A pre-use acceptance flow has not yet been implemented in the Application;
-therefore, do not represent that an end user has accepted this License until
-that flow is implemented and an affirmative acceptance is properly recorded.
-Nothing in this section claims that legal review, proof of ownership, or any
-required representative approval has already occurred.
+The Application presents this License before starting application services
+or the authenticated/onboarding interface, requires the reader to reach the
+end of the text and affirmatively confirm acceptance, and records the license
+version, SHA-256 content digest, and UTC timestamp in platform secure storage.
+That local technical record does not establish the actor's identity, legal
+capacity, required representative approval, ownership, licensing authority,
+or contractual enforceability. Do not treat the record alone as proof that a
+valid contract was formed. Nothing in this section claims that legal review,
+proof of ownership, or any required representative approval has occurred.
 
 END OF LICENSE

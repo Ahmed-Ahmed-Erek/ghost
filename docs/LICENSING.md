@@ -8,7 +8,7 @@ GHOST's original source code and project materials remain proprietary and all ri
 
 That permission does not grant a source-code license. It does not permit users to copy or publish source code, modify the Application, create derivative works, redistribute or sell the Application, sublicense it, or use it commercially.
 
-The intended permission model is: obtain an official executable only from the Releases page of the current GHOST GitHub repository, install it on a device the user owns or is authorized to use, and use it personally and non-commercially. The repository source tree is not the binary distribution channel. The current app displays the LICENSE text in Settings, but that screen does not present a pre-use agreement or record affirmative acceptance. A reviewed acceptance flow must be implemented before the first use of any distributed executable; the fact that the source repository later becomes public does not change that ordering.
+The intended permission model is: obtain an official executable only from the Releases page of the current GHOST GitHub repository, install it on a device the user owns or is authorized to use, and use it personally and non-commercially. The repository source tree is not the binary distribution channel. The application now places a pre-use license gate before application services and the authenticated/onboarding UI. The gate loads the bundled root LICENSE, requires the reader to scroll to its end and explicitly confirm acceptance, then stores a version-bound SHA-256 digest and UTC timestamp in platform secure storage. The gate fails closed if the license cannot be loaded or the record cannot be saved and read back. This local record is technical evidence of an action on that installation only; it does not establish identity, legal capacity, representative approval, rights ownership, or enforceability.
 
 ## 2. Rights ownership and project contributors
 
@@ -62,7 +62,7 @@ catalogue.
 ## 5. Hosting and repository visibility
 
 The intended official channel is the Releases page of this repository:
-https://github.com/ma12222333333-ctrl/ghost
+https://github.com/Ahmed-Ahmed-Erek/ghost
 It is intended only for official executable builds. The source repository is
 separate from binary distribution. If the repository is made public, GitHub's
 Terms of Service allow users to view and fork it. A proprietary license does
@@ -116,8 +116,9 @@ persons who have discernment but have not attained the age of majority.
 Because legal capacity and a minor's ability to grant or enter into this
 license require fact-specific assessment, a legal representative and
 qualified Egyptian counsel must review and approve the final arrangement
-before publication or reliance. A pre-use EULA acceptance flow must be
-implemented before first use of an official executable. A separate privacy
+before publication or reliance. The application now implements a pre-use
+acceptance gate, but its local record does not replace the required legal
+review or representative approval. A separate privacy
 policy and any service terms are also required for account, messaging,
 telemetry, hosted-service, or personal-data processing. This policy is not
 legal advice and does not guarantee enforceability.
@@ -154,7 +155,7 @@ or legal enforceability.
 - Official binary channel: only this repository's GitHub Releases page; no other channel designated.
 - Contact: no project-specific public contact route designated; personal contact details are not published.
 - Intended governing law: Egypt, subject to mandatory protections; no exclusive court or venue is selected.
-- End-user acceptance: not implemented; must occur before first use of an official executable.
+- End-user acceptance: implemented as a pre-use gate for the bundled LICENSE v1.0. The gate is version- and content-digest-bound, requires scrolling to the end and an affirmative checkbox, and stores a UTC timestamp in platform secure storage. This is a local technical record, not proof of identity, legal capacity, required representative approval, ownership, or enforceability. Release validation must still test the gate on each supported target and verify secure-storage behavior.
 - Public repository: GitHub permits platform users to view and fork public repositories; the proprietary notice does not prevent those actions.
 - Outside contributors: maintainer reports none; history and file provenance still require review.
 - Third-party inventory: preliminary and incomplete.
